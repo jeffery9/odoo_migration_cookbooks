@@ -3,11 +3,11 @@
 
 Each canonical 16->17 token must appear in BOTH the cookbook (human narrative)
 and at least one reference file (machine-readable mapping). Case-insensitive.
-Exit code 1 on any missing token (CI gate), 0 when fully aligned.
+Every reference file must also be cited by the cookbook (no orphan reference).
+Exit code 1 on any failure (CI gate), 0 when fully aligned.
 
 Stdlib only.
 """
-import re
 import sys
 from pathlib import Path
 
@@ -16,34 +16,33 @@ COOKBOOK = ROOT / "Odoo_Migration_Cookbook_16_to_17.md"
 REFS_DIR = ROOT / "Odoo16to17Migration" / "references"
 
 # Tokens (lowercased) that MUST appear in both the cookbook and the references.
-# These encode the verified 16->17 breaking surface; drift between the two
-# artifacts means one was edited without the other.
+# They encode the verified 16->17 breaking surface plus the red lines that keep
+# the pair honest; drift means one artifact was edited without the other.
 TOKENS = [
-    "attrs",                 # attrs attr removed
-    "states",                # states attr removed
-    "column_invisible",      # list invisible->column_invisible
-    "message_post",          # mail body change
-    "body_is_html",          # html flag
-    "post_init_hook",        # hook env
-    "uninstall_hook",        # hook env
-    "get_resource_path",     # removed
-    "file_path",             # replacement
-    "active_id",             # context rewrite
-    "active_model",          # context rewrite
-    "active_ids",            # context rewrite
-    "o_setting",             # settings panes removed
-    "python 3.10",           # runtime floor
-    "odoo/upgrade_code/",    # proven absent in 17.0
-    "libsass",               # SCSS still compiles in 17.0
-    "name_get",              # deprecated (not removed)
-    "_compute_display_name", # replacement
-    "tree",                  # still valid in 17.0 (scope guard)
-    "mail.channel",          # still valid in 17.0
-    "group_operator",        # still valid in 17.0
-    "web_editor",            # still usable in 17.0
-    "bootstrap",             # [verify] frontend scope
-    "jquery",                # [verify] frontend scope
-    "werkzeug",              # [verify] 2.0.2 floor
+    # views
+    "attrs", "states", "column_invisible", "o_setting", "invisible",
+    # orm / framework
+    "post_init_hook", "uninstall_hook", "get_resource_path", "file_path",
+    "name_get", "_compute_display_name", "python 3.10", "upgrade_code",
+    "libsass", "sql()",
+    # discuss / mail
+    "mail.channel", "discuss.channel", "message_post", "body_is_html",
+    "mail.alias.domain", "mail.message.translation",
+    # accounting
+    "account.tax.template", "_get_chart_template_data", "account.invoice.send",
+    "account.move.send", "ir.server.object.lines", "update_path",
+    "l10n_generic_coa",
+    # payment
+    "payment.method", "payment.icon", "payment_icon_ids", "payment_method_ids",
+    # business models
+    "repair.fee", "note.note", "project_todo", "sms.api", "smsapi",
+    "mail.activity.plan", "hr.plan", "product.document", "sale.order.discount",
+    "stock.immediate.transfer", "mrp.immediate.production",
+    "mailing.subscription", "spreadsheet.mixin", "ir.model.inherit",
+    "sale_quotation_builder", "sale_pdf_quote_builder",
+    # red lines / scope guards
+    "tree", "kanban-box", "group_operator", "check_access_rights",
+    "bootstrap", "jquery", "werkzeug",
 ]
 
 
@@ -77,13 +76,10 @@ def main():
         for t in missing_refs:
             print(f"   - {t}")
 
-    # Reverse: ensure every reference file is actually cited by the cookbook
-    # (no orphan reference shipped without narrative coverage).
     orphan = []
     for f in ref_files:
-        stem = f.stem
-        if stem not in cookbook:
-            orphan.append(stem)
+        if f.stem.lower() not in cookbook:
+            orphan.append(f.stem)
     if orphan:
         ok = False
         print(f"\n[FAIL] reference files NOT cited in cookbook ({len(orphan)}):")
@@ -94,9 +90,8 @@ def main():
         print(f"\nPASS: all {len(TOKENS)} tokens present in BOTH cookbook and "
               f"references; all {len(ref_files)} reference files cited.")
         sys.exit(0)
-    else:
-        print("\nCONSISTENCY FAILED — fix drift between cookbook and references.")
-        sys.exit(1)
+    print("\nCONSISTENCY FAILED — fix drift between cookbook and references.")
+    sys.exit(1)
 
 
 if __name__ == "__main__":
