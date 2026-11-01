@@ -1,41 +1,64 @@
-# 16→17 upgrade_code codemod status
+# 16→17: no codemod, and where the manual work goes
 
-## Reality: 17.0 has NO upgrade_code codemod
+## 1. Reality: 16.0 and 17.0 have no `upgrade_code`
 
-Verified: the `odoo/upgrade_code/` module **does not exist** in the 17.0 branch
-(GitHub directory listing 404; `odoo/upgrade_code/__init__.py` 404). The
-`odoo-bin upgrade_code` tooling and its bundled scripts (`17.5-*` etc.) were
-introduced in **18.0**. Therefore:
-
-- There is **no `odoo-bin upgrade_code --from 16.0`** step for 16→17.
-- All fixes are **manual** (no `auto` mode in this skill's scanner).
-- This is the lowest-automation pair of the workspace (vs 17→18: 1 codemod;
-  18→19: many codemods).
-
-## What to do instead
-
-1. **Triage** with the bundled scanner (`scripts/scan_addon.py`) — flags every
-   16→17 break with the 17.0 replacement.
-2. **Manual mappings** from the other reference files
-   (views-qweb / orm-api / http-rpc-mail / security / modules-mapping).
-3. **Data/structure migrations** go in each module's `migrations/17.0/`
-   directory:
-   - `pre-17.0.py` (db pre-processing), `post-17.0.py` (post-install data),
-     `end-17.0.py` (finalize).
-   - Each script is single-responsibility, idempotent; receives `cr`/`env`.
-4. **Validate**: re-run scanner (expect 0), `odoo-bin -u MY_MODULE
-   --test-tags /MY_MODULE`, start with `--dev=all` and clear every
-   `DeprecationWarning` (`name_get`, `get_resource_path` warnings are 17→18
-   precursors). Module data migrations live under `MY_MODULE/migrations/17.0/`.
-
-## Writing your own migration scripts
-
-Place under `<module>/migrations/17.0/`. Example `post-17.0.py`:
-
-```python
-def migrate(cr, version):
-    # idempotent data fixup; use cr.execute / env
-    pass
+```bash
+git ls-tree -d --name-only 16.0 odoo/ | grep -c upgrade_code   # 0
+git ls-tree -d --name-only 17.0 odoo/ | grep -c upgrade_code   # 0
+git ls-tree -d --name-only 18.0 odoo/ | grep -c upgrade_code   # 1
 ```
 
-Commit the resulting `git diff` with the relevant `references/*.md` anchor cited.
+The tool (and its bundled `*.1-00-*` scripts) ships in 18.0. Therefore:
+
+- no `odoo-bin upgrade_code --from 16.0` step;
+- every scanner finding is `manual` — there is no auto mode;
+- 16→17 is the lowest-automation pair in this workspace (17→18 has 1 codemod, 18→19 many).
+
+## 2. What to do instead
+
+1. **Triage** with `scripts/scan_addon.py` — it reports file:line, the 17.0 replacement
+   and the reference anchor for every finding.
+2. **Manual mappings** from the reference files: `views-qweb.md`, `orm-api.md`,
+   `account-chart.md`, `payment-methods.md`, `http-rpc-mail.md`, `business-models.md`,
+   `modules-mapping.md`, `security.md`.
+3. **Data / structure migrations** in each module's `migrations/17.0/`
+   (`pre-17.0.py`, `post-17.0.py`, `end-17.0.py`).
+4. **Validate**: re-run the scanner (expect 0), then
+   `odoo-bin -u MY_MODULE --test-tags /MY_MODULE`, and start with `--dev=all` to clear
+   every `DeprecationWarning` (`name_get`, `active_*` in expressions, field `states`).
+
+## 3. The five migrations you will almost certainly write
+
+| Scenario | What the script does |
+|---|---|
+| `mail.channel` → `discuss.channel` | rewrite `mail_message.model`, `mail_followers.res_model`, `mail_activity.res_model`, and `ir_model_data.res_model` from `mail.channel*` to `discuss.channel*` |
+| chart templates | not SQL: rewrite `*.template` records as `data/template/*.csv` and register the template code |
+| `payment.icon` → `payment.method` | create `payment.method` rows from icons, rebuild `payment_provider_payment_method_rel` |
+| `note` → `project_todo` | convert `note_note` rows into `project_task` (custom note extensions need their own mapping) |
+| `repair` | `repair_fee` rows → `sale_order_line`; `repair_line` rows → `stock_move` |
+
+## 4. Writing the scripts
+
+```python
+# <module>/migrations/17.0/post-17.0.py
+def migrate(cr, version):
+    if not version:
+        return
+    cr.execute("""
+        UPDATE mail_message SET model = 'discuss.channel'
+         WHERE model = 'mail.channel'
+    """)
+```
+
+Rules:
+
+- idempotent (safe to re-run);
+- one purpose per script;
+- check the target model exists in 17.0 before rewriting references to it;
+- for `ir_model_data` renames, keep `res_model` in sync or XML-id resolution breaks;
+- batch large tables (`cr.commit()` every ~1000 rows) to avoid long locks.
+
+## 5. Record keeping
+
+Commit each migration with the `references/*.md` anchor it implements, and note the
+residual `[verify]` / `[EE-verify]` items in the per-module report.

@@ -1,48 +1,60 @@
 # Odoo 16 → 17 Migration Skill
 
-This is the **16→17** member of the multi-version migration workspace
-(see the root README.md). The 17→18 member lives in
-`../Odoo17to18Migration/` and the 18→19 member in `../Odoo18to19Migration/`.
+The **16→17** member of the multi-version migration workspace (see the root
+`README.md`). The 17→18 member lives in `../Odoo17to18Migration/`, the 18→19 member in
+`../Odoo18to19Migration/`.
 
-## What changed between 16.0 and 17.0
+## What actually changed between 16.0 and 17.0
 
-16→17 is a **view-declaration-syntax + Python-runtime-base** double upgrade,
-and uniquely has **zero `upgrade_code` codemods** (the codemod tooling ships in
-18.0). Headline breaks:
+16→17 is a **view-declaration-syntax upgrade plus four business-domain rewrites**, and it
+uniquely has **zero `upgrade_code` codemods** (16.0 and 17.0 both lack the module; it
+ships in 18.0). Ranked by blast radius:
 
-- **Views**: `attrs`/`states` attributes **hard-rejected** (ValidationError
-  "Since 17.0...") → inline `invisible`/`readonly`/`required` expressions;
-  list-field `invisible="1"` → `column_invisible="1"`; `res.config.settings`
-  simplified (`<setting>`, drop `o_setting_*_pane`); `active_id`/`active_model`
-  context rewritten.
-- **Python/ORM**: `name_get` deprecated (→ `_compute_display_name`); hook
-  signatures `(cr, registry)` → `env`; `get_resource_path` removed →
-  `file_path`; `message_post` body defaults to text/Markdown (HTML needs
-  `body_is_html=True`); Python 3.10+ floor.
-- **NOT changed in 16→17** (red lines): `tree`→`list` (17→18), name_get
-  *removal* (17→18), SCSS removal (post-17.0), Bootstrap5/jQuery (disputed,
-  [verify]), `res.groups`/`ir.model.access.csv` (19→20).
+1. **Views**: `attrs` / `states` are **hard-rejected** (`ValidationError: Since 17.0, the
+   "attrs" and "states" attributes are no longer used.`) → inline
+   `invisible` / `readonly` / `required` Python expressions.
+2. **Discussion**: `mail.channel` → `discuss.channel` (with `.member`, `.rtc.session`).
+   This is a 17.0 rename, not 18.0.
+3. **Accounting**: the `account.*.template` family is removed; chart templates become
+   `data/template/*.csv` driven by `_get_chart_template_data()`. `l10n_generic_coa` and
+   `l10n_multilang` no longer exist.
+4. **Payment**: `payment.icon` → `payment.method`; `payment_icon_ids` →
+   `payment_method_ids`; provider `fees_*` and `payment.transaction.fees` removed.
+5. **Removed families**: `note` (→ `project_todo`), `hr.plan` (→ `mail.activity.plan`),
+   `repair.fee` / `repair.line`, `sms.api` (→ `SmsApi` class),
+   `stock.immediate.transfer`, `mrp.immediate.production`, `ir.server.object.lines`,
+   `account.invoice.send` (→ `account.move.send`).
 
-See `SKILL.md` for the full workflow and hard rules, and the companion
-`Odoo_Migration_Cookbook_16_to_17.md` (same directory as the root README) for
-the human-readable, source-verified narrative.
+Framework side: hooks `(cr, registry)` → `env`, `get_resource_path` → `file_path`,
+`name_get` deprecation, `message_post` body defaults to text/Markdown, Python 3.10+.
+
+**Not 16→17** (red lines): `tree`→`list`, `kanban-box`→`card`, `name_get` *removal*,
+`check_access_rights`/`user_has_groups`/`check_recursion`/`inselect` removal,
+`group_operator`→`aggregator`, `type='json'`→`jsonrpc`, `column_invisible` (existed in
+16.0), SCSS removal, `res.groups` / `ir.model.access.csv` (19→20).
+
+See `SKILL.md` for workflow and hard rules, and `Odoo_Migration_Cookbook_16_to_17.md`
+(repository root) for the human-readable, source-cited narrative.
 
 ## Layout
 
 ```
 Odoo16to17Migration/
-├── SKILL.md              # frontmatter + workflow + hard rules
-├── README.md             # this file
-├── references/           # source-verified mapping tables
-│   ├── views-qweb.md      # attrs/states, column_invisible, settings, [verify] BS5/jQuery
-│   ├── orm-api.md         # name_get deprecation, hooks env, get_resource_path->file_path
-│   ├── http-rpc-mail.md   # message_post body, [verify] Werkzeug 2
-│   ├── security.md        # 16→17 unchanged (res.groups / access.csv red lines)
-│   ├── modules-mapping.md # framework-level rename table + symptom index
-│   └── upgrade-code.md    # 17.0 has NO codemod; migrations/17.0/ pattern
+├── SKILL.md                 # frontmatter + workflow + hard rules
+├── README.md                # this file
+├── references/              # source-verified mapping tables (9 files)
+│   ├── views-qweb.md        # attrs/states, expressions, <setting>, red lines
+│   ├── orm-api.md           # name_get, hooks env, file_path, field states, SQL()
+│   ├── account-chart.md     # template family removal, invoice sending, update_path
+│   ├── payment-methods.md   # payment.icon->payment.method, provider/tx field diffs
+│   ├── http-rpc-mail.md     # mail.channel->discuss.channel, message_post, alias/translation
+│   ├── business-models.md   # product.document, sale discount, stock/mrp, repair, hr, note, sms
+│   ├── modules-mapping.md   # module renames/removals, model families, EE removals
+│   ├── security.md          # unchanged format; ACL rows for renamed models
+│   └── upgrade-code.md      # no codemod; migrations/17.0/ recipes
 └── scripts/
-    ├── scan_addon.py      # 16→17 tailored scanner (stdlib only)
-    ├── check_markdown.py  # markdown lint gate (must exit 0)
+    ├── scan_addon.py        # 16→17 tailored scanner (stdlib only, 28 rules)
+    ├── check_markdown.py    # markdown lint gate (must exit 0)
     └── normalize_markdown.py
 ```
 
@@ -51,9 +63,18 @@ Odoo16to17Migration/
 ```bash
 # 1. scan
 python3 Odoo16to17Migration/scripts/scan_addon.py /path/to/addons --addon my_module
-# 2. apply manual mappings from references/* (no codemod exists for 16->17)
-# 3. write data migrations in my_module/migrations/17.0/
-# 4. validate
+# 2. fix view attrs/states first — nothing else is testable until views install
+# 3. work through the family rewrites (discuss / accounting / payment / business models)
+# 4. write data migrations in my_module/migrations/17.0/
+# 5. validate
 odoo-bin -u my_module --test-tags /my_module
-# 5. clear every DeprecationWarning with --dev=all
+# 6. clear every DeprecationWarning with --dev=all
 ```
+
+## Scanner contract
+
+- 28 rules, every finding marked `manual` (no codemod exists for this pair).
+- Each finding prints the 17.0 replacement and a `references/*.md` anchor.
+- Exit code 1 when findings exist, 0 when clean — usable as a CI gate.
+- Deliberately silent on later-version items (`tree`, `kanban-box`, `aggregator`,
+  `jsonrpc`) and on 16.0-era idioms that stay valid (`column_invisible`, `t-attf-`).
