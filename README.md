@@ -20,7 +20,7 @@
 | **16.0 → 17.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_16_to_17.md`（单卷原创，11 章 + 3 附录） | `Odoo16to17Migration/`（SKILL + 9 份参考表 + 扫描器） |
 | **17.0 → 18.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_17_to_18.md`（单卷原创，11 章 + 3 附录） | `Odoo17to18Migration/`（SKILL + 9 份参考表 + 扫描器） |
 | **18.0 → 19.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_18_to_19.md`（单卷原创，13 章 + 3 附录） | `Odoo18to19Migration/`（SKILL + 10 份参考表 + 49 条规则扫描器） |
-| **19.0 → 20.0** | ✅ 已完成 | 第一卷（修复版）+ 第二卷《Closing the Gaps》 + `Odoo_Migration_Cookbook_19_to_20.md`（Markdown 统一卷） | `Odoo19to20Migration/` |
+| **19.0 → 20.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_19_to_20.md`（单卷原创，14 章 + 3 附录，全量源码重写） + 早期第一卷/第二卷 PDF 留档 | `Odoo19to20Migration/`（SKILL + 11 份参考表 + 66 条规则扫描器） |
 
 > 每条迁移路径共用同一套方法论（扫描 → codemod → 人工映射 → 校验 → 报告）。技能将逐步参数化为**按目标版本加载对应映射表**，各版本差异表（ORM、安全、视图、API 等）复用本仓库已验证的格式与脚本。
 
@@ -187,7 +187,7 @@ odoo_migration/
 │   └── scripts/                                   # 版本无关扫描器（30 条规则 + 17 条依赖规则）+ Markdown 工具
 └── Odoo19to20Migration/                        # 智能体技能（agent skill），含独立 README.md
     ├── SKILL.md                                   # 技能 frontmatter + 工作流 + 硬规则
-    ├── references/                                # 渐进式披露的源码校验映射表
+    ├── references/                                # 11 份源码校验映射表（security-groups / runtime-and-orm / constraints-and-fields / inventory-uom / account-banking / hr-and-payroll / business-models / views-frontend / http-auth-binary / modules-mapping / upgrade-code）
     └── scripts/                                   # 扫描器与 Markdown 工具（纯标准库）
 ```
 
@@ -239,7 +239,7 @@ odoo_migration/
 
 | 技能目录 | 覆盖 | 状态 |
 |---|---|---|
-| `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、扫描器） |
+| `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（`SKILL.md` 20.2.0 + `README.md` + **11 份参考表** + 66 条代码规则 / 74 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_19_to_20.md`，14 章 + 3 附录） |
 | `Odoo18to19Migration/` | 18.0 → 19.0 | ✅ 已完成（`SKILL.md` 19.1.0 + `README.md` + **10 份参考表** + 49 条代码规则 / 39 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_18_to_19.md`） |
 | `Odoo17to18Migration/` | 17.0 → 18.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、30 条规则的扫描器 + 17 条依赖规则；配套 `Odoo_Migration_Cookbook_17_to_18.md`） |
 | `Odoo16to17Migration/` | 16.0 → 17.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_16_to_17.md`） |
@@ -287,16 +287,21 @@ odoo_migration/
 
 **5→6 工作流**：① 数据库迁移（OpenUpgrade 社区版 / 官方升级服务）→ ② 扫描（triage，`Odoo5to6Migration/scripts/scan_addon.py`，**无 codemod**，全部手工）→ ③ 应用 `Odoo5to6Migration/references/` 人工映射（`__terp__.py`→`__openerp__.py`、`init_xml` / `update_xml` / `demo_xml`→`data` / `demo` / `test`、manifest 键规范化）→ ④ 数据迁移写模块 `migrations/6.0/` → ⑤ 校验（重扫期望 0、`-u` + 测试）→ 出报告。
 
-**19→20 工作流**：扫描（triage）→ 跑 codemod（`upgrade_code --from 19.0`）→ 应用 `Odoo19to20Migration/references/` 人工映射 → 校验（`-u` + 测试）→ 出报告。
+**19→20 工作流**：扫描（triage，`scan_addon.py`，66 条规则；先看 `depends` 命中——那是装不上的硬伤）→ 跑 codemod（在干净分支上 `upgrade_code --from 19.0`，先 `--dry-run`；**没有 `-m`**，退出码 1 表示有文件被改写）→ 应用 `Odoo19to20Migration/references/` 人工映射（安全、人力、单位、视图四块占大头）→ **写 `migrations/20.0/` 数据迁移**（`ir.access` 空组补 `base.group_everyone`、`holiday_status_id`→`work_entry_type_id`、`stock.scrap`→`stock.move.is_scrap`、`uom.rounding` 取整改算）→ 校验（重扫期望 0 + `-u` + 测试）→ 出报告。
 
-**六大参考表**（`Odoo19to20Migration/references/`）：
+**十一份参考表**（`Odoo19to20Migration/references/`）：
 
-- `security-and-orm.md` — `ir.access.csv`、ORM 重命名、domains / `read_group`
-- `binary-http-mail.md` — binary/Excel/PDF/时间、HTTP 路由、邮件、SQL 报告
-- `views-qweb-owl.md` — 视图 xpath、ribbon/icon、看板卡片、QWeb 与 Owl 3
-- `modules-mapping.md` — 各业务模块的模型/字段/xml-id 映射 + 症状索引
-- `api-deltas-vol2.md` — 运行时/导入、缓存与 SQL、模型 API、字段、测试
-- `upgrade-code.md` — `upgrade_code` 用法 + 脚本契约
+- `security-groups.md` — `ir.model.access`+`ir.rule` → `ir.access` 单表、列映射、空 `group_id` 语义、域必须落在存储字段
+- `runtime-and-orm.md` — `odoo/osv` 移除、`odoo/http` 成包、`odoo.tools`/`odoo.api` 导出面、`pytz`→`zoneinfo`、`read_group` 签名、缓存、被删方法
+- `constraints-and-fields.md` — `_sql_constraints` 现状、`group_operator` 硬失败、lint 禁用属性、`_table_query`→`_table_sql`、JSON 字段、`res.partner` 字段
+- `inventory-uom.md` — `stock.scrap` 合并、`uom.rounding` 删除、`product_uom`→`uom_id`、标签报表、`show_produce_all`
+- `account-banking.md` — `account.group` 折叠、`res.bank` 合并、`acc_*` 字段、`checked`→`review_state`、`payment.provider.state`
+- `hr-and-payroll.md` — `hr.leave.type` 并入 `hr.work.entry.type`、`hr.work.entry`→`hr.time.rule`、加班规则族移除、EE 薪酬
+- `business-models.md` — 销售/会员/邮件/网站侧模型与 mixin 变动、测试工具
+- `views-frontend.md` — Owl 3、`<card>` 新增视图类型、图标（`data-icon` / Material Symbols）、xpath 规则
+- `http-auth-binary.md` — 路由与 `type='json'`、`request.website`、`BinaryValue`/`BinaryBytes`、`xlwt`
+- `modules-mapping.md` — CE 63 删/58 增、EE 91 删/166 增，按业务分组
+- `upgrade-code.md` — `upgrade_code` CLI 契约 + 19 个脚本 + `19.4-00-ir-access` 十步内部机制
 
 **快速试用**：
 
@@ -316,7 +321,7 @@ odoo-bin -u my_module --test-tags /my_module
 
 ## 数据来源与校验
 
-- 映射表条目均对照 `github.com/odoo/odoo` 的**对应版本分支**（如 19→20 对照 `19.0` / `20.0`，18→19 对照 `18.0` / `19.0`，5→6 对照 `5.0` / `6.0`，依此类推）核实（19→20 基准日 2026-10-11；5→11 各版本对的核实日见各自 `work/<version>/RESEARCH_SOURCES.md`）。
+- 映射表条目均对照 `github.com/odoo/odoo` 的**对应版本分支**（如 19→20 对照 `19.0` / `20.0`，18→19 对照 `18.0` / `19.0`，5→6 对照 `5.0` / `6.0`，依此类推）核实（19→20 基准日 2026-11-01；5→11 各版本对的核实日见各自 `work/<version>/RESEARCH_SOURCES.md`）。
 - 标注 **[EE-verify]** 的条目仅适用于 Enterprise；部署前必须对照**目标版本的 Enterprise 源码树**复核，不得当作已验证内容呈现。
 - 不要臆造 XML-ID 或方法名：均须在上游目标版本树或带源码出处的映射表中查证；无法核实的 EE id 保持标记，绝不静默"补全"。
 
