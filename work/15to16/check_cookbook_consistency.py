@@ -18,26 +18,61 @@ REF_DIR = ROOT / "Odoo15to16Migration" / "references"
 # Each concept: a label and a list of regex alternatives. The concept passes only
 # if at least one alternative is found in the cookbook AND in >=1 reference file.
 CONCEPTS = [
+    # --- payment ---------------------------------------------------------
     ("payment.acquirer -> payment.provider", [r"payment\.acquirer", r"payment\.provider"]),
     ("acquirer_id -> provider_id", [r"acquirer_id", r"provider_id"]),
     ("acquirer_reference -> provider_reference", [r"acquirer_reference", r"provider_reference"]),
     ("acquirer_ref -> provider_ref", [r"acquirer_ref", r"provider_ref"]),
-    ("_handle_feedback_data -> _handle_notification_data", [r"_handle_feedback_data", r"_handle_notification_data"]),
+    ("acquirer provider field -> code", [r"`code`", r"provider\.code"]),
+    ("_handle_feedback_data -> _handle_notification_data",
+     [r"_handle_feedback_data", r"_handle_notification_data"]),
+    ("payment_test -> payment_demo", [r"payment_test", r"payment_demo"]),
+    ("payment_transfer -> payment_custom", [r"payment_transfer", r"payment_custom"]),
+    # --- loyalty ---------------------------------------------------------
     ("coupon.program -> loyalty.program", [r"coupon\.program", r"loyalty\.program"]),
     ("coupon.reward -> loyalty.reward", [r"coupon\.reward", r"loyalty\.reward"]),
-    ("coupon.rule -> loyalty.rule", [r"coupon\.rule", r"loyalty\.rule"]),
     ("coupon.coupon -> loyalty.card", [r"coupon\.coupon", r"loyalty\.card"]),
+    ("gift.card -> loyalty.card", [r"gift\.card", r"loyalty\.card"]),
+    ("discount fields moved program -> reward", [r"discount_percentage", r"discount_mode"]),
+    ("product.tag added (16.0)", [r"product\.tag"]),
+    # --- accounting / analytic -------------------------------------------
+    ("account.financial.html.report removed -> account.report",
+     [r"account\.financial\.html\.report", r"account\.report"]),
+    ("account.tax.report -> account.report", [r"account\.tax\.report", r"account\.report\.line"]),
+    ("account.account.type removed -> account_type", [r"account\.account\.type", r"account_type"]),
+    ("analytic tags -> analytic_distribution", [r"analytic_tag_ids", r"analytic_distribution"]),
+    ("account.analytic.group -> account.analytic.plan",
+     [r"account\.analytic\.group", r"account\.analytic\.plan"]),
+    ("tax_totals_json -> tax_totals (Binary)", [r"tax_totals_json", r"tax_totals"]),
+    # --- model renames ---------------------------------------------------
     ("stock.production.lot -> stock.lot", [r"stock\.production\.lot", r"stock\.lot"]),
-    ("account_analytic.group -> account_analytic.plan", [r"account_analytic\.group", r"account_analytic\.plan"]),
-    ("mail.channel.partner -> mail.channel.member", [r"mail\.channel\.partner", r"mail\.channel\.member"]),
-    ("account.tax.report -> account.report", [r"account\.tax\.report", r"account\.report"]),
-    ("user_type_id -> account_type", [r"user_type_id", r"account_type"]),
-    ("track_visibility -> tracking", [r"track_visibility", r"\btracking\s*=\s*True"]),
-    ("api.multi removed", [r"api\.multi"]),
-    ("ir_translation removed", [r"ir_translation"]),
-    ("zero upgrade_code codemod (16.0)", [r"upgrade_code", r"no .*codemod", r"ABSENT", r"404"]),
-    ("attrs/states still valid in 16 (scope guard)", [r"attrs", r"states"]),
-    ("<tree> still valid in 16 (scope guard)", [r"<tree>", r"tree"]),
+    ("stock.location.route -> stock.route", [r"stock\.location\.route", r"stock\.route"]),
+    ("mail.channel.partner -> mail.channel.member",
+     [r"mail\.channel\.partner", r"mail\.channel\.member"]),
+    ("cancel models -> template.reset.mixin", [r"sms\.cancel", r"template\.reset\.mixin"]),
+    # --- translation -----------------------------------------------------
+    ("ir_translation removed -> jsonb", [r"ir_translation"]),
+    ("get_field_translations / update_field_translations",
+     [r"get_field_translations", r"update_field_translations"]),
+    # --- ORM / API -------------------------------------------------------
+    ("get_access_action -> _get_access_action", [r"get_access_action", r"_get_access_action"]),
+    ("fields_view_get -> get_view", [r"fields_view_get", r"get_view"]),
+    ("flush/invalidate recordset added in 16.0", [r"invalidate_recordset", r"flush_recordset"]),
+    ("fields.Json / Properties added", [r"fields\.Json", r"fields\.Properties"]),
+    ("@api.private added", [r"api\.private"]),
+    # --- EE --------------------------------------------------------------
+    ("sale.subscription -> sale.order family (EE)",
+     [r"sale\.subscription", r"sale\.order\.template"]),
+    ("calendar.appointment -> appointment (EE)", [r"calendar\.appointment", r"appointment\.type"]),
+    ("rental.pricing -> product.pricing (EE)", [r"rental\.pricing", r"product\.pricing"]),
+    # --- scope guards ----------------------------------------------------
+    ("zero upgrade_code codemod (16.0)", [r"upgrade_code"]),
+    ("attrs/states still valid in 16 (scope guard)", [r"attrs"]),
+    ("<tree> still valid in 16 (scope guard)", [r"tree"]),
+    ("api.multi is NOT 15->16 (counter-example)", [r"api\.multi"]),
+    ("track_visibility is NOT 15->16 (counter-example)", [r"track_visibility"]),
+    ("t-raw NOT removed (counter-example)", [r"t-raw"]),
+    ("group_expand already in 15.0 (counter-example)", [r"group_expand"]),
 ]
 
 
