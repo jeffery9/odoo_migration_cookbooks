@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
-"""Scan Odoo addons for 16-only APIs that Odoo 17 removed/renamed.
+"""Scan Odoo addons for 16-only APIs that Odoo 17.0 removed, renamed or changed.
 
 Part of the odoo_16_to_17_migration skill. Stdlib only.
 Usage:
     python3 scan_addon.py /path/to/addons [--addon NAME] [--json] [--quiet]
 Exit code: 1 when findings exist (CI gate), 0 when clean.
-Each finding carries: file, line, pattern id, the 17.0 replacement, whether a
-bundled `odoo-bin upgrade_code` codemod fixes it, and the reference file.
 
-IMPORTANT — version scope / red lines:
-  17.0 has NO `upgrade_code` codemod module (verified: odoo/upgrade_code is
-  absent in the 17.0 branch). So EVERY finding here is 'manual' — there is no
-  automated rewrite for 16->17. Also, do NOT flag 17->18 concerns here:
-  tree->list, name_get REMOVAL, check_access_rights/user_has_groups/
-  check_recursion REMOVAL, inselect REMOVAL, group_operator->aggregator,
-  type='json'->jsonrpc — those belong to the 17->18 skill. This scanner only
-  looks for 16->17 breaks (attrs/states, column_invisible, settings views,
-  hooks env, get_resource_path->file_path, active_* context, message_post body).
+Each finding carries: file, line, pattern id, the 17.0 replacement, whether a
+bundled codemod fixes it, and the reference file.
+
+VERSION SCOPE / RED LINES
+  16.0 and 17.0 both lack `odoo/upgrade_code/` (it ships in 18.0), so EVERY
+  finding here is 'manual'.
+
+  Deliberately NOT flagged (they are legal in 17.0 or predate 16.0):
+    * <tree> / kanban-box            -> renamed in 18.0
+    * column_invisible               -> existed in 16.0, unchanged
+    * t-attf-                        -> deprecated since Owl 2 (16.0)
+    * name_get removal               -> 18.0 (only a DeprecationWarning in 17.0)
+    * check_access_rights / user_has_groups / check_recursion / inselect
+    * field group_operator, @http.route(type='json')
+    * ir.model.access.csv format, res.groups fields
+  The scanner reports `name_get` as an advisory finding only where it is
+  *defined* (def name_get), because 17.0 still runs it.
 """
 import argparse
 import json
@@ -24,36 +30,82 @@ import re
 import sys
 from pathlib import Path
 
-# id, extensions, regex, mode(always 'manual' for 16->17), fix, reference
+# id, extensions, regex, fix, reference
 PATTERNS = [
-    # --- views / qweb ----------------------------------------------------
+    # --- views -----------------------------------------------------------
     ('view-attrs-xml', {'xml'}, re.compile(r'\battrs\s*='),
-     'manual', "rewrite as inline invisible=/readonly=/required= Python expr (attrs attr rejected since 17.0)", 'views-qweb.md'),
+     "rewrite as inline invisible=/readonly=/required= Python expression (attrs is rejected since 17.0)", 'views-qweb.md'),
     ('view-states-xml', {'xml'}, re.compile(r'\bstates\s*='),
-     'manual', "remove states=; use invisible=/readonly= condition (states attr rejected since 17.0)", 'views-qweb.md'),
-    ('view-col-invisible', {'xml'}, re.compile(r'invisible\s*=\s*["\']1["\']'),
-     'manual', "if inside a tree/list view use column_invisible='1' (invisible='1' shows an empty column in 17)", 'views-qweb.md'),
+     "remove states=; use invisible=\"state not in (...)\" (states is rejected since 17.0)", 'views-qweb.md'),
+    ('view-expr-domain', {'xml'}, re.compile(r'\b(invisible|readonly|required|column_invisible)\s*=\s*["\']\s*\['),
+     "a domain list is not a valid expression; write Python (e.g. invisible=\"state == 'done'\") — a list is always truthy and fails silently", 'views-qweb.md'),
+    ('view-active-expr', {'xml'},
+     re.compile(r'\b(invisible|readonly|required)\s*=\s*["\'][^"\']*\bactive_(id|ids|model)\b'),
+     "active_id/active_ids/active_model in view expressions are deprecated in 17.0; use id or context.get('active_id')", 'views-qweb.md'),
     ('view-settings-pane', {'xml'}, re.compile(r'o_setting_(right|left)_pane'),
-     'manual', "remove o_setting_right_pane / o_setting_left_pane divs; use <setting> (res.config.settings simplified)", 'views-qweb.md'),
+     "drop the o_setting_*_pane divs; wrap fields in <setting title=... help=...>", 'views-qweb.md'),
     ('view-app-setting-block', {'xml'}, re.compile(r'app_setting_block'),
-     'manual', "replace app_setting_block with <block> (res.config.settings simplified)", 'views-qweb.md'),
-    ('view-active-context', {'xml'}, re.compile(r'active_(id|ids|model)'),
-     'manual', "replace active_id->id, active_model->hardcoded model name; rewrite active_ids per intent (context warning since 17.0)", 'views-qweb.md'),
-    ('view-t-attf', {'xml'}, re.compile(r't-attf-'),
-     'manual', "use t-att=\"f'...'\" f-string expression (t-attf- deprecated since Owl 2 / 16; verify)", 'views-qweb.md'),
-    # --- orm / python -----------------------------------------------------
-    ('orm-name-get', {'py'}, re.compile(r'def\s+name_get\b'),
-     'manual', "_compute_display_name + display_name stored field (name_get deprecated since 16.4, removed in 18)", 'orm-api.md'),
-    ('hook-init-cr-registry', {'py'}, re.compile(r'def\s+(pre_init_hook|post_init_hook|uninstall_hook)\s*\([^)]*(cr|registry)'),
-     'manual', "change signature to def hook(env): (hook arg is now env since 17.0)", 'orm-api.md'),
-    ('orm-get-resource-path', {'py'}, re.compile(r'get_resource_path'),
-     'manual', "from odoo.tools import file_path; file_path('module/path/file.xml') (get_resource_path removed in 17.0)", 'orm-api.md'),
-    ('http-message-post-body', {'py'}, re.compile(r'message_post\s*\('),
-     'manual', "body now defaults to text/Markdown; pass body_is_html=True for HTML (message_post body format change 17.0)", 'http-rpc-mail.md'),
-    # --- frontend [verify] ------------------------------------------------
-    ('fe-jquery', {'js', 'xml'}, re.compile(r'(?<![\w$.])\$\s*\(|jQuery\s*\('),
-     'manual', "if jQuery removed in your 17.0 bundle, rewrite to native/Owl (version scope disputed: verify against web.assets_frontend)", 'views-qweb.md'),
+     "replace app_setting_block with <block>", 'views-qweb.md'),
+    # --- orm / python ----------------------------------------------------
+    ('orm-name-get', {'py'}, re.compile(r'\bdef\s+name_get\b'),
+     "override _compute_display_name instead (name_get warns since 17.0, removed in 18.0)", 'orm-api.md'),
+    ('orm-field-states', {'py'}, re.compile(r'^\s*states\s*=\s*\{', re.M),
+     "field states no longer applies in 17.0 (warning only, no modifier): move the condition into the view", 'orm-api.md'),
+    ('hook-init-cr-registry', {'py'},
+     re.compile(r'def\s+(pre_init_hook|post_init_hook|uninstall_hook)\s*\(\s*(cr|registry)\b'),
+     "change the signature to def hook(env): (hook argument is env since 17.0)", 'orm-api.md'),
+    ('orm-get-resource-path', {'py'}, re.compile(r'\bget_resource_path\b'),
+     "from odoo.tools import file_path; file_path('module/path/file.xml') (get_resource_path removed in 17.0)", 'orm-api.md'),
+    # --- accounting ------------------------------------------------------
+    ('acct-template-model', {'py', 'xml'},
+     re.compile(r'\baccount\.(account|tax|group|fiscal\.position(\.account|\.tax)?|reconcile\.model(\.line)?|tax\.repartition\.line)\.template\b'),
+     "the *.template model family is removed: chart templates are data/template/*.csv loaded by _get_chart_template_data()", 'account-chart.md'),
+    ('acct-invoice-send', {'py', 'xml'}, re.compile(r'\baccount\.invoice\.send\b'),
+     "replaced by account.move.send (multi-invoice wizard; the old fields do not exist)", 'account-chart.md'),
+    ('acct-server-action-lines', {'py', 'xml'}, re.compile(r'\bir\.server\.object\.lines\b'),
+     "ir.server.object.lines is removed; use ir.actions.server update_path / update_field_id", 'account-chart.md'),
+    # --- payment ---------------------------------------------------------
+    ('pay-icon-model', {'py', 'xml'}, re.compile(r'\bpayment\.icon\b|\bpayment_icon_ids\b'),
+     "payment.icon -> payment.method; provider.payment_icon_ids -> payment_method_ids", 'payment-methods.md'),
+    ('pay-provider-fees', {'py'},
+     re.compile(r'\b(support_fees|fees_active|fees_dom_fixed|fees_dom_var|fees_int_fixed|fees_int_var)\b'),
+     "provider fee fields were removed in 17.0; implement charging yourself or use payment.method data", 'payment-methods.md'),
+    ('pay-tx-fees', {'py'}, re.compile(r'\bfees\b\s*=\s*fields\.|\.fees\b'),
+     "payment.transaction.fees was removed; use payment_method_id / payment_method_code", 'payment-methods.md'),
+    # --- discuss / mail --------------------------------------------------
+    ('mail-channel-model', {'py', 'xml'}, re.compile(r'\bmail\.channel\b'),
+     "renamed in 17.0: mail.channel -> discuss.channel (also .member, .rtc.session, and stored mail.message.model values)", 'http-rpc-mail.md'),
+    ('mail-message-post-body', {'py'}, re.compile(r'message_post\s*\([^)]*body\s*=\s*["\'][^"\']*<'),
+     "body defaults to text/Markdown in 17.0; pass a markupsafe.Markup body (body_is_html=True only as a bridge)", 'http-rpc-mail.md'),
+    ('mail-contact-subscription', {'py', 'xml'}, re.compile(r'\bmailing\.contact\.subscription\b'),
+     "renamed to mailing.subscription in 17.0", 'business-models.md'),
+    # --- business models -------------------------------------------------
+    ('stock-immediate', {'py', 'xml'},
+     re.compile(r'\bstock\.immediate\.transfer\b|\bimmediate_transfer\b|\bshow_mark_as_todo\b|\bshow_validate\b'),
+     "immediate-transfer wizard and picking flags were removed; call button_validate() and drive visibility from state", 'business-models.md'),
+    ('mrp-immediate', {'py', 'xml'}, re.compile(r'\bmrp\.immediate\.production\b'),
+     "mrp.immediate.production was removed; use the mrp.production action", 'business-models.md'),
+    ('repair-models', {'py', 'xml'}, re.compile(r'\brepair\.(fee|line)\b|\bfees_lines\b'),
+     "repair.fee/repair.line were removed: fees -> sale.order.line, operations -> stock.move", 'business-models.md'),
+    ('hr-plan', {'py', 'xml'}, re.compile(r'\bhr\.plan\b'),
+     "hr.plan family removed; use mail.activity.plan / .template / mail.activity.schedule (all new in 17.0)", 'business-models.md'),
+    ('note-model', {'py', 'xml'}, re.compile(r'\bnote\.(note|stage|tag)\b'),
+     "the note app was removed; notes become project.task via the new project_todo module", 'business-models.md'),
+    ('sms-api-model', {'py', 'xml'}, re.compile(r'\bsms\.api\b'),
+     "sms.api is gone: subclass SmsApi (odoo.addons.sms.tools.sms_api) and override res.company._get_sms_api_class()", 'business-models.md'),
+    # --- manifest --------------------------------------------------------
+    ('dep-removed-module', {'py'},
+     re.compile(r'["\'](l10n_generic_coa|l10n_multilang|account_sequence|pos_cache|note|sale_quotation_builder|website_payment_paypal|l10n_de_skr03|l10n_de_skr04|purchase_price_diff|association)["\']'),
+     "module removed/merged/renamed in 17.0 — see references/modules-mapping.md before keeping it in depends", 'modules-mapping.md'),
+    # --- enterprise ------------------------------------------------------
+    ('ee-voip-phonecall', {'py', 'xml'}, re.compile(r'\bvoip\.phonecall\b'),
+     "[EE] voip.phonecall -> voip.call in 17.0", 'modules-mapping.md'),
+    ('ee-hr-advantage', {'py', 'xml'}, re.compile(r'\bhr\.contract\.salary\.advantage\b'),
+     "[EE] hr.contract.salary.advantage -> hr.contract.salary.benefit in 17.0", 'modules-mapping.md'),
 ]
+
+# Patterns that only make sense inside __manifest__.py
+MANIFEST_ONLY = {'dep-removed-module'}
 
 
 def scan(root: Path, addon_filter=None):
@@ -66,13 +118,16 @@ def scan(root: Path, addon_filter=None):
             continue
         if addon_filter and addon_filter not in path.parts:
             continue
+        is_manifest = path.name == '__manifest__.py'
         try:
             text = path.read_text(encoding='utf-8')
         except (UnicodeDecodeError, OSError):
             continue
         seen = set()
-        for pid, exts, rx, mode, fix, ref in PATTERNS:
+        for pid, exts, rx, fix, ref in PATTERNS:
             if ext not in exts:
+                continue
+            if pid in MANIFEST_ONLY and not is_manifest:
                 continue
             for m in rx.finditer(text):
                 line = text.count('\n', 0, m.start()) + 1
@@ -80,7 +135,7 @@ def scan(root: Path, addon_filter=None):
                     continue
                 seen.add((pid, line))
                 snippet = text[m.start():m.start() + 90].splitlines()[0].strip()
-                findings.append({'file': str(path), 'line': line, 'id': pid, 'mode': mode,
+                findings.append({'file': str(path), 'line': line, 'id': pid, 'mode': 'manual',
                                  'snippet': snippet, 'fix': fix, 'ref': ref})
     return findings
 
@@ -105,11 +160,12 @@ def main():
             for f in sorted(by_file[fname], key=lambda x: x['line']):
                 print(f"  L{f['line']:<5} [manual] {f['id']}: {f['snippet']}")
                 if not args.quiet:
-                    print(f"         → {f['fix']}  (ref: references/{f['ref']})")
-        print(f"\nSUMMARY: {len(findings)} finding(s) — ALL manual (17.0 has NO upgrade_code codemod).")
+                    print(f"         -> {f['fix']}  (ref: references/{f['ref']})")
+        print(f"\nSUMMARY: {len(findings)} finding(s) — ALL manual (16.0 and 17.0 have NO upgrade_code codemod).")
         if findings:
-            print('NEXT: apply manual mappings from references/* → git diff review → re-scan (expect 0). '
-                  'Write data migrations in module migrations/17.0/.')
+            print('NEXT: fix view attrs/states first (hard rejection), then the family rewrites '
+                  '(discuss / accounting / payment / repair / note / sms), then data migrations in '
+                  'module migrations/17.0/. Re-scan expecting 0.')
     sys.exit(1 if findings else 0)
 
 

@@ -17,7 +17,7 @@
 | **13.0 → 14.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_13_to_14.md`（单卷原创，12 章） | `Odoo13to14Migration/`（SKILL + 6 份参考表 + 扫描器） |
 | **14.0 → 15.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_14_to_15.md`（单卷原创，12 章） | `Odoo14to15Migration/`（SKILL + 6 份参考表 + 扫描器） |
 | **15.0 → 16.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_15_to_16.md`（单卷原创，17 章 + 2 附录） | `Odoo15to16Migration/`（SKILL + 8 份参考表 + 扫描器） |
-| **16.0 → 17.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_16_to_17.md`（单卷原创，11 章） | `Odoo16to17Migration/`（SKILL + 6 份参考表 + 扫描器） |
+| **16.0 → 17.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_16_to_17.md`（单卷原创，11 章 + 3 附录） | `Odoo16to17Migration/`（SKILL + 9 份参考表 + 扫描器） |
 | **17.0 → 18.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_17_to_18.md`（单卷原创，11 章） | `Odoo17to18Migration/`（SKILL + 6 份参考表 + 扫描器） |
 | **18.0 → 19.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_18_to_19.md`（单卷原创，10 章） | `Odoo18to19Migration/`（SKILL + 6 份参考表 + 扫描器） |
 | **19.0 → 20.0** | ✅ 已完成 | 第一卷（修复版）+ 第二卷《Closing the Gaps》 + `Odoo_Migration_Cookbook_19_to_20.md`（Markdown 统一卷） | `Odoo19to20Migration/` |
@@ -51,7 +51,7 @@ odoo_migration/
 ├── Odoo_Migration_Cookbook_5_to_6.md              # 烹饪书 5→6（单卷原创，14 章）
 ├── Odoo_Migration_Cookbook_18_to_19.md            # 烹饪书 18→19（单卷原创，10 章）
 ├── Odoo_Migration_Cookbook_17_to_18.md            # 烹饪书 17→18（单卷原创，11 章）
-├── Odoo_Migration_Cookbook_16_to_17.md            # 烹饪书 16→17（单卷原创，11 章）
+├── Odoo_Migration_Cookbook_16_to_17.md            # 烹饪书 16→17（单卷原创，11 章 + 3 附录）
 ├── Odoo_Migration_Cookbook_15_to_16.md            # 烹饪书 15→16（单卷原创，17 章 + 2 附录）
 ├── uploads/                                    # 原始素材
 │   ├── Odoo_Migration_Cookbook_19_to_20.pdf       # 原始第一卷（HeadlessChrome 打印，存在表格/代码行尾裁切）
@@ -173,7 +173,7 @@ odoo_migration/
 ├── Odoo16to17Migration/                         # 智能体技能（agent skill），16→17
 │   ├── SKILL.md                                   # 技能 frontmatter + 工作流 + 硬规则
 │   ├── README.md                                  # 技能说明
-│   ├── references/                                # 6 份参考表（views/orm/http/security/modules/upgrade-code）
+│   ├── references/                                # 9 份参考表（views/orm/account-chart/payment/http-mail/business-modules/modules/security/upgrade-code）
 │   └── scripts/                                   # 16→17 定制扫描器 + Markdown 工具
 ├── Odoo15to16Migration/                         # 智能体技能（agent skill），15→16
 │   ├── SKILL.md                                   # 技能 frontmatter + 工作流 + 硬规则
@@ -183,7 +183,7 @@ odoo_migration/
 ├── Odoo17to18Migration/                         # 智能体技能（agent skill），17→18
 │   ├── SKILL.md                                   # 技能 frontmatter + 工作流 + 硬规则
 │   ├── README.md                                  # 技能说明
-│   ├── references/                                # 6 份参考表（views/orm/http/security/modules/upgrade-code）
+│   ├── references/                                # 9 份参考表（views/orm/account-chart/payment/http-mail/business-modules/modules/security/upgrade-code）
 │   └── scripts/                                   # 版本无关扫描器 + Markdown 工具
 └── Odoo19to20Migration/                        # 智能体技能（agent skill），含独立 README.md
     ├── SKILL.md                                   # 技能 frontmatter + 工作流 + 硬规则
@@ -242,7 +242,7 @@ odoo_migration/
 | `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、扫描器） |
 | `Odoo18to19Migration/` | 18.0 → 19.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、扫描器；配套 `Odoo_Migration_Cookbook_18_to_19.md`） |
 | `Odoo17to18Migration/` | 17.0 → 18.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、扫描器；配套 `Odoo_Migration_Cookbook_17_to_18.md`） |
-| `Odoo16to17Migration/` | 16.0 → 17.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_16_to_17.md`） |
+| `Odoo16to17Migration/` | 16.0 → 17.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_16_to_17.md`） |
 | `Odoo15to16Migration/` | 15.0 → 16.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、8 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_15_to_16.md`） |
 | `Odoo14to15Migration/` | 14.0 → 15.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_14_to_15.md`） |
 | `Odoo13to14Migration/` | 13.0 → 14.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_13_to_14.md`） |
