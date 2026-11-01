@@ -22,7 +22,7 @@ Odoo19to20Migration/
 │   ├── modules-mapping.md        # per-module model/field/xml-id maps + symptom index
 │   └── upgrade-code.md           # odoo-bin upgrade_code usage + script contract
 └── scripts/
-    ├── scan_addon.py             # 66 rules + 74 depends rules, --self-test, CI exit code
+    ├── scan_addon.py             # 66 rules + 118 depends rules, --self-test, CI exit code
     ├── check_markdown.py         # markdown compatibility linter for these docs
     └── normalize_markdown.py     # inserts missing blank lines at block boundaries
 ```
