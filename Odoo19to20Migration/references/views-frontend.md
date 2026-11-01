@@ -1,63 +1,158 @@
-# Views, QWeb, Owl 3 (19 → 20)
+# Views, frontend, icons, and Owl 3 (19.0 → 20.0)
 
-## Kanban → cards
+## 1. Owl 2.8.4 → Owl 3.0.0 (this IS a 19→20 change)
 
-| Odoo 19 | Odoo 20 |
-|---|---|
-| `project.view_project_kanban` body | `project.view_project_card` |
-| `project.view_task_kanban` card/footer | `project.view_task_card`, xpath `//t[@t-name='card']//footer` |
-| kanban template name | `t-name="card"` |
-| `project.view_task_kanban` uses | `card_ids="%(project.view_task_card)d"` |
+```
+17.0  addons/web/static/lib/owl/owl.js  sha256 284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e  (2.8.4)
+18.0  addons/web/static/lib/owl/owl.js  sha256 284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e  (2.8.4)
+19.0  addons/web/static/lib/owl/owl.js  sha256 284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e  (2.8.4)
+20.0  addons/web/static/lib/owl/owl.js  sha256 7bda4f7bd4c71c91ce3219f6d4a063540f524feabc064ff725f36c46a1019eb4  (3.0.0)
+```
 
-## Ribbons & button icons
+Reproduce (note the zsh pitfall — `"$r:addons/…"` must be quoted with `${r}`):
 
-| Odoo 19 | Odoo 20 |
-|---|---|
-| `<button icon="fa-check"/>` | `<button icon="check"/>` — names from `web/icons.py` |
-| ribbon `text="Archived" bg_color="bg-info"` | `title="Archived" bg_color="text-bg-info"` + `invisible="active"` |
-| Font Awesome classes on website snippets (`fa fa-…`) | Material Symbols ligature; web client: `oi` + `data-icon` rendering |
-| `iconFromString` with `fa-` names | does not draw; use `oi`/`data-icon` |
+```bash
+cd /Volumes/ssd-1tb/_repos/odoo
+for r in 17.0 18.0 19.0 20.0; do
+  b=$(git rev-parse "${r}:addons/web/static/lib/owl/owl.js")
+  echo -n "$r "; git cat-file blob "$b" | shasum -a 256
+done
+```
 
-## Form/view xpaths (verified against 20.0 CE views)
+Other evidence: 20.0 adds `addons/web/static/lib/owl/owl.d.ts` (TypeScript
+declarations); the bundle changes from a closure-style build (260 333 B) to an esbuild
+IIFE (227 715 B).
 
-| Form | 19 xpath | 20 |
+## 2. `t-call` / `t-set` hoisting (codemod `19.1-00-t-call`)
+
+A `t-set` consumed by a `t-call` / `t-snippet-call` attribute must be **hoisted above**
+the call. If it stays inside, the called template reads `undefined` — no error, just a
+blank rendering. This is the classic 19→20 silent template failure.
+
+JS-side props:
+
+- `DropdownItem` accepts `attrs=` only; `href=` and `dataset=` are invalid props.
+- Full Owl 3 migration helper must be run explicitly:
+  `odoo-bin upgrade_code --script owl3-migration` (no version prefix, so `--from`
+  never selects it).
+
+## 3. `card` is a NEW view type (not a rename of `kanban`)
+
+| | 19.0 | 20.0 |
 |---|---|---|
-| Analytic account | `//header` | no header — insert `<header>` with workflow buttons |
-| Timesheet | add `button_box` | `div[@name='button_box']` already exists |
-| Calendar event | `button_box` | no button_box — buttons in `//sheet/widget[@name='web_ribbon']` area |
-| Employee | `oe_title` | `//h1` or `//h1[hasclass('o_employee_form_header_info')]` |
-| Job | `user_id` | after `department_id`; form already uses `recruiter_id` |
-| CRM | `//div[hasclass('oe_title')]/div` | `//div[hasclass('oe_title')]` |
-| Maintenance request | `archive_equipment_request`/`user_id` | `//header`; assignees `user_ids` |
-| Invoice totals | `@class='oe_subtotal_footer'` | `//group[hasclass('oe_subtotal_footer')]` |
-| Partner list / search | `complete_name` / `group[@name='group_by']` | `display_name` / `//search/group` |
-| User preferences | `group[@name='preferences']` | `//page[@name='preferences']` |
-| Product / action | `product.product_variant_easy_edit_view` / `product.product_normal_action` | removed / `product.product_variant_action` |
-| Sale config menu | `sale.prod_config_main` | `sale.menu_sale_config` |
-| Project form | `group[@name='extra_settings']` | `//page[@name='settings']` |
-| Timesheet kanban footer | `footer[@class='mt-0 pt-0']` | `div[@name='ts_footer']` |
-| Activity popup / POS session | `company_id` / `move_id` | after `summary` / `user_id` |
-| POS receipt | Owl `ReceiptHeader`/`pos-receipt-contact` | `point_of_sale.pos_order_receipt` |
-| Sale form / portal sidebar | `show_update_fpos` / `navspy` | `fiscal_position_id` / `div#sale_order_sidebar_button` |
-| Invoice/sale/purchase lines | `product_id`/`name` direct | inside `<column name="product_and_description">`; `//list/field[@name='product_id']` does not match; xpath a direct list child (`quantity`, `product_qty`, `analytic_distribution`, `account_id`) |
+| `ir.ui.view.type` selection | `list form graph pivot calendar kanban search qweb` | same **+ `('card', "Card")`** (`odoo/addons/base/models/ir_ui_view.py:164`) |
+| `<kanban>` views | 173 | **183 — still present** |
+| `<card>` **root** views | 0 | 8 (project, mrp, stock, maintenance…) |
+| card arch | `<kanban><t t-name="card">…</t></kanban>` | `<record id="view_task_card"><field name="arch"><card>…</card>` (`project_task_views.xml:678-681`) |
+| frontend parser | `kanban_arch_parser.js` | **`addons/web/static/src/views/card/card_arch_parser.js`**, `CARD_ATTRIBUTE = "card"` (`:6`) |
 
-Notes: view type/tag is `<list>` since 19 (no `<tree>` anywhere); `[class='X']` is an exact
-match — convert inherits only once the 20 parent class string no longer equals `X`;
-`string`/`title` are not valid inherit selectors — use `hasclass(...)`, `name`, `id`, `t-call`;
-xpath cannot enter a `t-call` body — inherit the called template or xpath the `t-call` node.
+`ir_ui_view.py:1742-1769`: `view_type == 'card'` is processed as a normal arch; a
+`kanban` view may fetch a separate `card` view through
+`_get_view(view_id=int(card_id), view_type='card')`.
 
-## QWeb & reports
+Note: `t-name="card"` already existed inside kanban in 19.0 (166 occurrences) — only the
+**standalone view type** and the xml-ids are new.
 
-- wkhtmltopdf no longer assumed inside `web`: modules `base_report_wkhtmltox` /
-  `base_report_paper_muncher` (verify availability in your deployment).
-- `<img t-attf-src="data:image/png;base64,#{rec.img}"/>` →
-  `<img t-att-src="image_data_uri(rec.img) if rec.img else '/web/static/img/placeholder.png"/>`.
-- `_render_qweb_pdf` takes the report **action** xmlid.
+### xml-id migration
 
-## Owl 3
+| 19.0 | 20.0 |
+|---|---|
+| `project.view_task_kanban` | `project.view_task_card` |
+| `project.view_project_kanban` | `project.view_project_card` |
 
-- `t-set` nodes consumed by a `t-call`/`t-snippet-call` attribute must be hoisted
-  **before** the call (codemod `19.1-00-t-call`).
-- `DropdownItem` takes `attrs=`; `href=` and `dataset=` are invalid props.
-- Full JS migration helper: `odoo-bin upgrade_code --script owl3-migration`
-  (not part of any version range — run explicitly).
+xpath inheritance targets must follow. `card_ids="%(project.view_task_card)d"` points at
+the new card view.
+
+## 4. Icons: Font Awesome / `oi-*` → Material Symbols + `data-icon`
+
+20.0 adds `odoo/addons/test_lint/tests/test_icons.py` (absent in 19.0):
+
+- Any `fa` / `fa-*` class in any XML → **error**
+  (`FA_CLASS_RE = (?<![\w-])fa(?:-[\w-]+)*(?![\w-])`, `:9`).
+- Any `oi-<name>` class not in `OI_MODIFIERS = ('filled','fw','stack','pulse','spin','rotate','flip','sm','lg',\d{1,2}x)` → **error**
+  (`OBSOLETE_OI_CLASS_RE`, `:18`).
+- Correct form: `<i class="oi" data-icon="person"/>`, `<i class="oi" data-icon="oi_view-kanban"/>`.
+- Whitelist currently has exactly one entry (`spreadsheet/static/src/o_spreadsheet/o_spreadsheet.xml`) — do not add yours.
+
+New file `addons/web/icons.py` (absent in 19.0): `ICONS` is a `frozendict` of
+`name → {has_fill, codepoint, tags}`, generated by
+`addons/web/tooling/icons/generate_icons.py`. `'check'` is at `:97` (`codepoint 0xE5CA`).
+
+### `icon=` attribute values (sampled from `sale` + `stock` views)
+
+| 19.0 | 20.0 |
+|---|---|
+| `icon="fa-warning text-warning"` | `icon="warning"` |
+| `icon="fa-undo"` | `icon="undo"` |
+| `icon="fa-history"` | `icon="history"` |
+| `icon="fa-area-chart"` | `icon="area_chart"` |
+| `icon="fa-refresh"` | `icon="refresh"` |
+| `icon="oi-arrow-right"` | **`icon="east"`** |
+| `icon="oi-arrow-up"` | **`icon="north"`** |
+
+**There is no mechanical mapping** — `oi-arrow-right` → `east`. Match against
+`ICONS[name]['tags']` or copy from the equivalent 20.0 view.
+
+## 5. `<card>` is a NEW view type — no kanban id was renamed
+
+Reproduce (`addons/*/views/*.xml`, occurrence counts, 1927 → 2007 files):
+
+```bash
+cd /Volumes/ssd-1tb/_repos/odoo
+for r in 19.0 20.0; do
+  for t in tree list kanban card; do
+    echo -n "$r <$t "; git grep -o "<$t[ >]" "$r" -- 'addons/*/views/*.xml' | wc -l
+  done
+done
+```
+
+```
+19.0:  <tree 0   <list 588   <kanban 167   <card 0   kanban-box 0
+20.0:  <tree 0   <list 617   <kanban 175   <card 6   kanban-box 0
+```
+
+`<kanban>` **went up**, not down: 20.0 adds `card` as a seventh view type that a
+kanban node can *inline* by reference.
+
+| Evidence | Where |
+|---|---|
+| `('card', "Card")` joins the `type` Selection right after `('kanban', 'Kanban')` | `odoo/addons/base/models/ir_ui_view.py:164` |
+| `<kanban card_id="%(project.view_task_card)d"/>` resolves and appends the card arch | `_postprocess_tag_kanban`, `ir_ui_view.py:1766-1770` |
+| both types are first-class in the visibility/arch logic | `ir_ui_view.py:2184` |
+| `project.view_task_card` is **new**, and `project.view_task_kanban` still exists | `addons/project/views/project_task_views.xml:677` / `:751` |
+
+Consequences for a 19→20 migration:
+
+- `inherit_id="project.view_task_kanban"` still resolves — do not panic-rename it.
+- What *does* move: the card markup. In 19.0 every kanban carried its own
+  `<templates><t t-name="card">…`; in 20.0 the card body can live in a separate
+  `<card>` view, so an xpath aimed at the kanban's inner content may now have to
+  target the card view (or the `card_id` attribute).
+- Do **not** write a scanner rule on `view_*_kanban`: 103 files in 19.0 vs 111 in
+  20.0 — the string is unchanged and the count went up.
+
+`<tree>` and `kanban-box` are zero in **both** versions (removed in 17.5 and 18.0
+respectively) — never cite them as 19→20 items.
+
+## 6. xpath rules that hold across versions
+
+- View tag is `<list>` since 19.0; there is no `<tree>`.
+- `[class='X']` is an **exact** match; when the parent's class string changes you must
+  switch to `hasclass(...)`.
+- `string` / `title` are **not** valid inheritance selectors — use `hasclass(...)`,
+  `name`, `id`, or `t-call`.
+- xpath cannot enter a `t-call` body: inherit the called template, or xpath the
+  `t-call` node itself.
+
+## 7. Form-view xpaths — `[verify]`
+
+The 20-row table of form xpath changes that previous drafts carried (`oe_title` → `//h1`,
+`oe_subtotal_footer` → `//group[hasclass('oe_subtotal_footer')]`, `navspy` →
+`div#sale_order_sidebar_button`, `project.view_task_kanban//footer` →
+`//t[@t-name='card']//footer`, …) has **not** been re-verified line by line in this
+round. Treat each as `[verify]` and confirm against the 20.0 view before shipping.
+
+Verified exception: the ribbon markup change
+(`<ribbon text="Archived" bg_color="bg-info"/>` → `title=… bg_color="text-bg-info"`
+plus `invisible="active"`) is bootstrap-5 driven and applies to `web_ribbon`, but the
+exact 20.0 attribute set should still be copied from the target view.

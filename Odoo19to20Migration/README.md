@@ -9,15 +9,20 @@ to **20.0**, CE and EE.
 ```
 Odoo19to20Migration/
 ├── SKILL.md                      # frontmatter + workflow + hard rules
-├── references/                   # progressive-disclosure tables (source-verified)
-│   ├── security-and-orm.md       # ir.access.csv, ORM renames, domains/read_group
-│   ├── binary-http-mail.md       # binary/Excel/PDF/time, routes, mail, SQL reports
-│   ├── views-qweb-owl.md         # view xpaths, ribbons/icons, kanban cards, Owl 3
+├── references/                   # 11 progressive-disclosure tables (source-verified)
+│   ├── security-groups.md        # ir.model.access + ir.rule -> ir.access (the #1 break)
+│   ├── runtime-and-orm.md        # odoo/osv, odoo/http pkg, exports, pytz, read_group
+│   ├── constraints-and-fields.md # _sql_constraints, group_operator, _table_sql, JSON
+│   ├── inventory-uom.md          # stock.scrap, uom.rounding, product_uom -> uom_id
+│   ├── account-banking.md        # account.group, res.bank, acc_* fields, review_state
+│   ├── hr-and-payroll.md         # hr.leave.type -> hr.work.entry.type, hr.time.rule
+│   ├── business-models.md        # sale / membership / mail / website model churn
+│   ├── views-frontend.md         # Owl 3, the new <card> view type, icons, xpaths
+│   ├── http-auth-binary.md       # routes, request.website, BinaryValue, xlwt
 │   ├── modules-mapping.md        # per-module model/field/xml-id maps + symptom index
-│   ├── api-deltas-vol2.md        # runtime/imports, cache & SQL, model API, fields, tests
 │   └── upgrade-code.md           # odoo-bin upgrade_code usage + script contract
 └── scripts/
-    ├── scan_addon.py             # stdlib scanner, CI-friendly exit code
+    ├── scan_addon.py             # 66 rules + 74 depends rules, --self-test, CI exit code
     ├── check_markdown.py         # markdown compatibility linter for these docs
     └── normalize_markdown.py     # inserts missing blank lines at block boundaries
 ```
