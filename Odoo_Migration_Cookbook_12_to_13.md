@@ -47,7 +47,7 @@ Odoo 13.0（2019-10）是一次**"会计大合并 + 旧装饰器出清 + 动作/
 | `attrs`/`states` 硬拒 | 16→17 | ❌ 排除（13 仍用 `attrs`/`states`） |
 | `<tree>` → `<list>` | 17→18 | ❌ 排除（13 仍是 `tree`） |
 | `name_get` 移除 / `_name_search` 返回 ids | 17→18 / 13→14 | ❌ 排除（`_name_search` 返回 ids 是 **13→14**） |
-| `ir.model*` 访问移除 / `t-raw` 移除 / 资产进 manifest | 14→15 | ❌ 排除 |
+| `ir.model*` 访问移除 / `t-raw` 弃用（指令至今未移除）/ 资产进 manifest | 14→15 | ❌ 排除 |
 | `payment.acquirer` → `payment.provider`、`coupon` → `loyalty` | 15→16 | ❌ 排除 |
 | `track_visibility` → `tracking` | **12→13** | ✅ 本版本对（常见误归于 15→16，见第 5 章） |
 
@@ -359,7 +359,7 @@ tax.type_tax_use
 - **jQuery 3.x / Bootstrap 4.x / FontAwesome 5.x** 就位；FA 图标改名（如 `area-chart` → `chart-area`、
   `address-book-o` → `address-book`），自定义模板/SCSS 需复核。
 - **JavaScript：jQuery Promise (`$.Deferred`) → 原生 `Promise`**（OCA 13.0 明确要求）。
-- 更大的前端跃进（Owl 框架、QWeb `t-raw` 移除）在 **14→15**，不在 12→13。
+- 更大的前端跃进（Owl 框架、QWeb `t-raw` 弃用）在 **14→15**，不在 12→13。
 
 ### 6.3 视图机制
 
@@ -426,7 +426,7 @@ tax.type_tax_use
 
 **本版本对不涉及**的重大重命名（红线）：`payment.acquirer`→`payment.provider`（15→16）、
 `coupon`→`loyalty`（15→16）、`stock.production.lot`→`stock.lot`（15→16）、
-`ir.model*` 访问移除（14→15）、`t-raw` 移除（14→15）、`attrs`/`states` 硬拒（16→17）。
+`ir.model*` 访问移除（14→15）、`t-raw` 弃用（14→15，指令本身至今未移除）、`attrs`/`states` 硬拒（16→17）。
 
 ---
 

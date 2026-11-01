@@ -25,9 +25,9 @@
 
 - FontAwesome 5 图标改名：`area-chart`→`chart-area`、`address-book-o`→`address-book` 等。
 - **JavaScript：jQuery Promise (`$.Deferred`) → 原生 `Promise`**（OCA 13.0 明确要求）。
-- jQuery 3.x / Bootstrap 4.x 就位；更大前端跃进（Owl / `t-raw` 移除）在 **14→15**。
+- jQuery 3.x / Bootstrap 4.x 就位；更大前端跃进（Owl / `t-raw` 弃用（指令至今未移除））在 **14→15**。
 
 ## 红线
 
-- `attrs`/`states` 硬拒 → 16→17；`tree`→`list` → 17→18；`t-raw` 移除 → 14→15；
+- `attrs`/`states` 硬拒 → 16→17；`tree`→`list` → 17→18；`t-raw` 弃用（指令至今未移除） → 14→15；
 - `invisible`/`readonly` 动态表达式收紧（仅 context 直查可用）→ 13→14。12→13 全部保留旧写法。

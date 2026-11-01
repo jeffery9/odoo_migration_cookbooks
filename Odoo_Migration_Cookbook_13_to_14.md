@@ -44,7 +44,7 @@ Odoo 14.0（2020-10）是一次**"视图表达式收紧 + 动作访问 sudo 化 
 | `attrs`/`states` **硬拒**（改为内联表达式） | 16→17 | ❌ 排除（14 仍用 `attrs`/`states`） |
 | `<tree>` → `<list>` | 17→18 | ❌ 排除（14 仍是 `tree`） |
 | `name_get` **移除** | 17→18 | ❌ 排除（14 反而要求用 `name_get`） |
-| `ir.model*` 访问移除 / `t-raw` 移除 / 资产进 manifest | 14→15 | ❌ 排除 |
+| `ir.model*` 访问移除 / `t-raw` 弃用（指令至今未移除）/ 资产进 manifest | 14→15 | ❌ 排除 |
 | `SavepointCase`/`Environment.manage` 移除 | 14→15 | ❌ 排除（14 仍可用） |
 | `payment.acquirer`→`payment.provider`、`coupon`→`loyalty` | 15→16 | ❌ 排除 |
 | `track_visibility`→`tracking` | **12→13** | ❌ 排除（常见于 14→15 误传，实为 13.0） |
@@ -297,7 +297,7 @@ picking.move_ids_without_package   # 14.0（[verify]）
 
 **本版本对不涉及**的重大重命名（红线）：`payment.acquirer`→`payment.provider`（15→16）、
 `coupon`→`loyalty`（15→16）、`stock.production.lot`→`stock.lot`（15→16）、
-`ir.model*` 访问移除（14→15）、`t-raw` 移除（14→15）、`attrs`/`states` 硬拒（16→17）、`tree`→`list`（17→18）。
+`ir.model*` 访问移除（14→15）、`t-raw` 弃用（14→15，指令本身至今未移除）、`attrs`/`states` 硬拒（16→17）、`tree`→`list`（17→18）。
 
 ---
 
@@ -345,7 +345,7 @@ picking.move_ids_without_package   # 14.0（[verify]）
 - **odoo/odoo 提交** f0481392（`selection_add` ondelete）、1f48130（`_name_search` 返回 ids）、
   6835aeb0（`src_model`→`binding_model`/`binding_view_types` 后续，12→13 已覆盖）。
 - **版本作用域红线**：对照 12→13 / 15→16 / 16→17 / 17→18 烹饪书，确认 account.move、`attrs` 硬拒、
-  `name_get` 移除、`ir.model*` 移除、`t-raw` 移除、payment.provider 等**均不属于 13→14 首发**。
+  `name_get` 移除、`ir.model*` 移除、`t-raw` 弃用、payment.provider 等**均不属于 13→14 首发**。
 
 > 标注 `[verify]` 的项（`stock.picking` 字段改名）为需实机确认的库存子模块改动，建议以 14.0 源码
 > （`stock.picking` 模型定义）最终确认后再固化到技能 references。

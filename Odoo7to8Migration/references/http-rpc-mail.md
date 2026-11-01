@@ -29,7 +29,7 @@
 - `message_post(body_is_html=...)` → 16→17
 - `subtype` → `subtype_xmlid` → 14→15
 - `get_resource_path` → `file_path` → 16→17
-- `t-raw` 移除 / `ir.model*` 访问移除 → 14→15
+- `t-raw` 弃用（指令至今未移除） / `ir.model*` 访问移除 → 14→15
 - 资产进 `__manifest__.py` `assets` 键 → 14→15
 - `type='json'` → `jsonrpc` → 18.1
 

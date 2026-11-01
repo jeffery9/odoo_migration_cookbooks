@@ -34,7 +34,7 @@ CSS/JS 资产也随之前端化。自定义模块若依赖 7.0 时代的老 CSS 
 
 8.0 的 form / tree / kanban 视图语法与 7.0 高度兼容：`<tree>`、`<field>`、`attrs`、
 `states`、`<button type="object"|"action">`、`<notebook>` 等均保留。本对**没有**
-`tree`→`list`（17→18）、`t-raw` 移除（14→15）、`t-field-options`→`t-options`（11→12）
+`tree`→`list`（17→18）、`t-raw` 弃用（指令至今未移除）（14→15）、`t-field-options`→`t-options`（11→12）
 等视图破坏。Workflow 按钮（`<button type="workflow">`）在 8.0 仍存在（11.0 才移除）。
 
 ## 4. `ir.actions.act_window.view` 模型：8.0 仍存在  — CONFIRMED（红线提示）
@@ -46,7 +46,7 @@ CSS/JS 资产也随之前端化。自定义模块若依赖 7.0 时代的老 CSS 
 
 - `ir.actions.act_window.view` 移除 —— **11→12**。
 - `t-field-options` → `t-options` —— **11→12**。
-- `t-raw` 移除 / `ir.model*` 访问移除 / 资产进 `__manifest__.py` —— **14→15**。
+- `t-raw` 弃用（指令至今未移除） / `ir.model*` 访问移除 / 资产进 `__manifest__.py` —— **14→15**。
 - `<tree>` → `<list>` —— **17→18**。
 - `attrs` / `states` 动态表达式硬拒 —— **16→17** 区间。
 - 前端 Bootstrap 重大跃进（OWL 前第一代重构）—— **11.0** 起，更大跃进在 **13/14**。

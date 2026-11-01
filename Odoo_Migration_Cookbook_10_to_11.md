@@ -300,7 +300,7 @@ class ReportJournal(models.AbstractModel):
 11.0 前端从 Odoo 自研 JS 框架切换到 **OWL 之前的第一代重构**，同时 Bootstrap 升级。视图层面 10→11 变化相对温和，但需注意：
 
 - 同目录静态资源相对引入在 Python 3 下更严格；JS/CSS/SCSS 内 `import` 路径需为相对。
-- 老 `t-*` QWeb 指令基本兼容（大规模 QWeb 重写在 14→15 的 `t-raw` 移除潮，不属本卷）。
+- 老 `t-*` QWeb 指令基本兼容（大规模改写发生在 14→15 的 `t-raw`/`t-esc` 弃用潮，指令本身至今未移除，不属本卷）。
 - 报表模板（QWeb）的 `report` 调用接口见第 6 节。
 
 > `[verify]` 前端 Bootstrap 具体大版本号（3→4？）属社区描述，无官方 10→11 前端清单；建议以 11.0 源码 `package.json` / `web` 资产为准，必要时收紧本标注。
