@@ -7,27 +7,46 @@ This is the **15→16** member of the multi-version migration workspace
 ## What this skill is
 
 A machine-callable agent skill that migrates custom Odoo **15.0** addons to
-**16.0** (CE and EE), using verified manual mappings. It is the companion to the
-human-readable cookbook `../Odoo_Migration_Cookbook_15_to_16.md`.
+**16.0** (CE and EE), using mappings verified against the 15.0/16.0 source branches.
+It is the companion to the human-readable cookbook `../Odoo_Migration_Cookbook_15_to_16.md`.
 
-15→16 is a **"data-model rename + payment/coupon restructure"** dominant migration:
-the headline breaks are `payment.acquirer`→`payment.provider`, `coupon`→`loyalty`,
-`ir_translation` removed (→JSONB), and a batch of model/module renames
-(`stock.lot`, `account_analytic.plan`, `mail.channel.member`, `account.report`, …).
+15→16 is dominated by **an engine replacement plus model-family renames**:
+
+1. **Accounting report engine rewrite** — 15.0 EE's `account.financial.html.report` family
+   is gone; 16.0 has `account.report` (+`.line`/`.column`/`.expression`) and `*.report.handler`.
+   There is no successor parent class, so reports are rebuilt, not renamed.
+2. **Analytic de-tagging** — `account.analytic.tag` / `analytic_tag_ids` removed,
+   replaced by `analytic_distribution` (`fields.Json`). A data-shape change.
+3. **Payment + loyalty renames** — `payment.acquirer`→`payment.provider`,
+   `coupon.*`→`loyalty.*`, `gift.card`→`loyalty.card`; some discount fields moved from
+   `program` to `reward`.
+4. **EE subscription rewrite** — `sale.subscription` family → `sale.order` +
+   `sale.order.template`; `calendar.appointment.*`→`appointment.*`.
+5. **Translation storage** — `ir.translation` removed → jsonb columns.
+
 Unlike 16→17 (views) and 17→18 (removals), 15→16 has **no `upgrade_code` codemod**
-and the view syntax is almost unchanged.
+(it first ships in 18.0) and the view/QWeb syntax is unchanged.
+
+Measured scale (CE+EE merged): 1479 → 1647 models (−134 / +305); CE modules 465→517;
+EE modules 379→466.
 
 ## Contents
 
-- `SKILL.md` — frontmatter, workflow, and red lines for the 15→16 jump.
-- `references/` — condensed, source-verified mapping tables:
-  - `payment-loyalty.md` — payment.acquirer→provider + coupon→loyalty renames.
-  - `models-mapping.md` — other model/module renames + ir_translation→JSONB.
-  - `orm-api.md` — track_visibility→tracking, api.multi removal, website routing.
-  - `views-qweb.md` — what is unchanged in 16 (attrs/states/tree valid) + [verify] t-raw/html sanitize.
+- `SKILL.md` — frontmatter, workflow, model tables, and red lines for the 15→16 jump.
+- `references/` — condensed, source-verified mapping tables (file+line cited):
+  - `account-analytic-reports.md` — report engine rewrite + analytic de-tagging (the two
+    biggest areas, neither automatable).
+  - `payment-loyalty.md` — payment.acquirer→provider (+ module renames) and coupon→loyalty
+    (+ gift cards, moved fields).
+  - `ee-sales-service.md` — EE subscription / appointment / rental-pricing rewrites.
+  - `models-mapping.md` — other model/module renames, removals, additions,
+    `ir_translation`→jsonb.
+  - `orm-api.md` — the four silent breakers, new field types/decorators, and the
+    "disproved folklore" list.
+  - `views-qweb.md` — what is unchanged in 16 (attrs/states/tree, t-out since 15.0).
   - `security.md` — res.groups / ir.model.access.csv unchanged in 15→16.
-  - `upgrade-code.md` — 16.0 has zero codemods; use OpenUpgrade for DB renames.
-- `scripts/` — `scan_addon.py` (detects 15-only APIs), `check_markdown.py`,
+  - `upgrade-code.md` — 16.0 has zero codemods; what OpenUpgrade can and cannot do.
+- `scripts/` — `scan_addon.py` (25 rules, detects 15-only APIs), `check_markdown.py`,
   `normalize_markdown.py` (stdlib-only QA).
 
 ## Usage
@@ -42,8 +61,14 @@ Then apply the manual mappings from `references/*.md`, write data migrations in
 each module's `migrations/16.0/`, re-scan (expect 0), and run
 `odoo-bin -u <module> --test-tags /<module>` on a 16.0 sandbox.
 
+Fix order that saves the most time: the four **silent** breakers first
+(`tax_totals_json`, `get_access_action`, `fields_view_get`, `analytic_tag_ids`), then the
+loud renames, then the two rewrites (reports, subscriptions).
+
 ## Scope guard
 
 This skill is for **15.0 → 16.0 only**. Do NOT perform 16→17 work here
-(attrs/states rejection, tree still valid, get_resource_path→file_path, hooks env
-arg) — that belongs to `../Odoo16to17Migration/`. See `SKILL.md` "Hard rules".
+(attrs/states rejection, get_resource_path→file_path, Python ≥3.10) — that belongs to
+`../Odoo16to17Migration/`. And do **not** flag `@api.multi` (removed in 13.0),
+`track_visibility` (removed in 19.0), `t-raw` (never removed) or `group_expand`
+(already in 15.0) as 15→16 items. See `SKILL.md` "Hard rules".
