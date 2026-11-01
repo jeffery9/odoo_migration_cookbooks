@@ -1,565 +1,861 @@
 # Odoo 18.0 迁移烹饪书（17.0 → 18.0）
 
-> **适用范围**：Odoo **17.0 → 18.0** 自定义插件（CE 与 EE）升级。
-> **体例说明**：本烹饪书（Cookbook）为原创，无对应外部 PDF 底本，内容基于 Odoo 官方 ORM Changelog（odoo.com/18.0 与 saas-18.2 文档，含 PR 号）、GitHub `odoo/odoo` 18.0 分支源码核实（`odoo/addons/base/models/ir_ui_view.py`、`odoo/models.py`、`odoo/release.py`、`odoo/upgrade_code/` 目录），以及 OCA `maintainer-tools` 的《Migration to version 18.0》、Cybrosys《Odoo 18 v/s Odoo 17》等社区文交叉核实。本书与同目录 `Odoo17to18Migration/` 的机器可读映射表（Skill）保持事实一致——本书可读性强，Skill 可被 agent 直接调用。
-> **可信度标记**：`CONFIRMED` = 源码/官方 changelog 多源交叉核实；`[verify]` = 单一社区来源、待 18.0 源码最终确认；`[EE-verify]` = Enterprise 专属、需对照 EE 18.0 树复核。
+> 单卷本。所有结论以本地源码为唯一依据：CE `/Volumes/ssd-1tb/_repos/odoo` 分支 `17.0`/`18.0`，EE `/Volumes/ssd-1tb/_repos/odoo-enterprise` 同分支。
+> 标记约定：**CONFIRMED** = 已回源码逐行核实（附 `文件:行号`）；`[verify]` = 未定论，需在目标库复核。
+> 本版为 2026-11-01 全量复盘重写版，推翻了上一版 6 条结论（见 0.3）。
 
 ---
 
 ## 第 0 章 · 导言
 
-### 0.1 为什么是 17→18
+### 0.1 一句话概括
 
-与 18→19（"重底座"，ORM 包拆分 + Owl 3 + 安全模型重构 + 大量数据模型改名）和 19→20（XML-ID/API 收口）相比，**17→18 是被"移除"主导的一次升级**：Odoo 18 正式删除了 17 仅弃用的旧 API（`name_get`、`check_access_rights`、`user_has_groups`、`check_recursion`、`inselect` 运算符、`<tree>` 视图类型），并引入一批合并/替代 API（`check_access` / `has_access` / `_filtered_access`、`_search_display_name`、`aggregator`、`Domain`）。视图层的 `tree`→`list` 改名是工作量最大、最易遗漏的硬断裂；Python API 的移除次之。数据库转换本身通常顺利，真正的成本在自定义代码。
+17→18 的头号断裂**不是** `tree`→`list`（那只是最容易被发现的一条），而是 **`ir.property` 模型被删除、公司相关字段改为存在本表 jsonb 列**——这是一次存储层变更，凡是碰过 `company_dependent` 字段、写过 `env['ir.property']`、或依赖"属性表"做多公司配置的代码与数据，全部要过一遍。
 
-### 0.2 版本作用域纪律（最重要的一条）
+第二梯队是四条"整族消失"：`name_get`（并被构建级测试主动检测）、`ir.cron` 的 `numbercall`/`doall`、`product.detailed_type`、以及 EE 的预算/合并报表/文档/证书四个子系统。
 
-> **变更归属于它首次出现的版本。** 不要把 18→19 才引入的破坏性变更误带进 17→18。
+### 0.2 实测规模
 
-已被显式排除在 17→18 之外、属于**更晚版本（18→19 / 19→20）**的改动——它们将在对应技能中处理：
+口径：`_name` 声明式提取（正则要求 `_name` 前面不是标识符字符，避免把 `comodel_name='x'` 误当模型声明），模块按 `__manifest__.py` 路径提取。
 
-| 变更 | 真实归属版本 | 说明 |
+| 指标 | 17.0 | 18.0 | 净变化 | 移除 / 新增 |
+|---|---|---|---|---|
+| CE 模型 | 1186 | 1318 | +132 | −36 / +168 |
+| CE 模块 | 612 | 656 | +44 | −36 / +80 |
+| EE 模型 | 762 | 884 | +122 | −50 / +172 |
+| EE 模块 | 603 | 683 | +80 | −39 / +119 |
+| CE+EE 去重模型 | 1897 | 2141 | +244 | — |
+
+> **旧口径警告**：上一版本记录 1216/815/1951 等数字，是用 `_name *= *` 直接匹配得到的，会把 `comodel_name='account.account'`、`aa_name = 'aa.name'` 这类字符串当作模型声明，虚增约 30 个"模型"。上表为修正后口径。16→17 书的同类数字也已按此口径修正。
+
+### 0.3 十二条反例（本仓库旧结论 + 社区流传，逐条推翻）
+
+| # | 流传说法 | 实际 | 证据 |
+|---|---|---|---|
+| 1 | "17→18 只是 `tree`→`list` 换名，框架很轻" | 存储层有 `ir.property` 移除，模型 API 有 `name_get`/`_name_search`/`user_has_groups` 三条移除 | `fields.py:774`、`models.py:1885`、`test_deprecation.py:31` |
+| 2 | "`colors` 属性在 18.0 移除，改 `decoration-*`" | **不是 17→18 变更**。17.0 与 18.0 的 `colors=` 只出现在 `<progressbar colors='{json}'>`，与列表行着色无关；列表着色早已是 `decoration-*`（17.0 已有 520 处） | `crm_lead_views.xml:391`（两版同形） |
+| 3 | "`fields_view_get()` 在 17→18 改名为 `get_views()`" | **不是 17→18 变更**。18.0 的 `odoo/models.py` 里没有 `def fields_view_get`，它早在 17.0 前就没了；两版残留都只在测试函数名里 | `18.0` 全树 3 处，皆为测试名 |
+| 4 | "`kanban-box` 在 18.0 被移除，必须改 `card`" | **弃用而非移除**：仍能用，但安装/校验时打 warning 要求改 `card` | `ir_ui_view.py:1516-1517` |
+| 5 | "`group_operator` 在 18.0 移除" | **弃用但自动兼容**：写入 `group_operator` 会映射到 `aggregator` 并发 `DeprecationWarning` | `fields.py:480-482` |
+| 6 | "`check_access_rights` 在 18.0 移除，会 `AttributeError`" | **仍在**，只是标弃用：内部转调 `check_access`/`has_access` 并发 `DeprecationWarning` | `models.py:4503-4521` |
+| 7 | "`mrp.document` 移除后改挂 `ir.attachment`，无搬迁" | **有搬迁**：并入 `product.document`，由 `mrp` 追加 `attached_on_mrp` 选择字段 | `mrp/models/product_document.py:10,13` |
+| 8 | "Odoo 18 换掉了 OWL / 移除了 jQuery" | **OWL 运行时 17.0 与 18.0 逐字节相同**（同 SHA-256）；jQuery 仍在且行数一致，只是拆进独立 `web._assets_jquery` 包 | `owl.js` sha256 相同；`jquery.js` 10992 行两版一致 |
+| 9 | "18.0 有 `models.Constraint` / `models.Index` 声明式约束" | **18.0 没有**（两版均 0 命中）；那是 18.1+ 的 saas 分支能力，17→18 不必改 | 全树 0 命中 |
+| 10 | "`from odoo import Domain` 是 18 的新写法" | **18.0 没有**该导出（`odoo/__init__.py` 无此名）；属 18.1+ | `odoo/__init__.py` |
+| 11 | "`column_invisible` 是 18.0 新要求" | **16/17/18 一直都有**（`VIEW_MODIFIERS` 元组自 17.0 即含它） | `ir_ui_view.py:34`（18.0）、`:37`（17.0） |
+| 12 | "`attrs`/`states` 在 18.0 才被拒" | **17.0 就硬拒了**；18.0 只是沿用同一段校验 | `ir_ui_view.py:385-387`（18.0） |
+
+### 0.4 推荐工作流
+
+1. **先看数据形状**（第 2 章）：`ir.property` 是否有自定义 `company_dependent` 字段要迁？
+2. **跑 codemod**（第 1.3 节）：`17.5-01-tree-to-list` 是 18.0 树里**唯一**真实 codemod。
+3. **改 ORM API**（第 3 章）：`name_get` → `_compute_display_name`，`_name_search` → `_search_display_name`，权限三合一。
+4. **按领域过一遍**（第 4–9 章）：产品、会计、制造、邮件、支付、EE 四大子系统。
+5. **过静默失效清单**（11.3 节）——不报错但行为变了的那些，比报错的更贵。
+6. **收尾**：`odoo-bin -u MODULE --test-tags /MODULE`，特别注意 `deprecation` 标签的测试会主动扫全注册表。
+
+### 0.5 按爆炸半径排序（本次实测）
+
+| # | 变更 | 类型 | 谁受影响 |
+|---|---|---|---|
+| 1 | `ir.property` 移除 → 公司相关字段存 jsonb | 存储层 + 数据迁移 | 所有用 `company_dependent` 的模块与多公司配置 |
+| 2 | `<tree>` → `<list>`（视图类型枚举移除） | 硬断裂 | 所有自定义/继承视图、Studio 记录、`view_mode` |
+| 3 | `name_get` 移除 + 构建级检测 | 硬断裂 + 测试拦截 | 所有覆写 `name_get` 的模块 |
+| 4 | EE 预算整族重写（`crossovered.budget` → `budget.analytic`） | 整族重写 | EE 用户、预算报表定制 |
+| 5 | 产品类型重构（`detailed_type` 移除、`is_storable`、`type='combo'`） | 字段语义变更 | 产品/库存/销售/电商全部 |
+| 6 | `ir.cron` 调度字段重排（`numbercall`/`doall` 移除） | 硬断裂 | 所有带 cron 数据的模块（XML 与迁移脚本） |
+| 7 | `_name_search` / `user_has_groups` / `_check_recursion` 移除 | 硬断裂（静默降级） | 名称搜索与权限定制的模块 |
+| 8 | 会计模块合并（`account_lock`/`account_audit_trail` → `account`） | manifest 断裂 | `depends` 里写了这两个模块的 |
+| 9 | 5 个支付提供方模块移除 | manifest 断裂 | 用 Alipay/Ogone/PayU Latam/PayU Money/SIPS 的商户与定制 |
+| 10 | EE 文档 `documents.folder` → `documents.document(type='folder')` | 数据模型重写 | Documents 应用定制 |
+
+### 0.6 明确**不属于** 17→18 的项（照着改反而会改坏）
+
+| 项 | 真实归属 | 为什么容易被误当成 18.0 |
 |---|---|---|
-| ORM 包拆分 `odoo/orm/`、`from odoo.api import Meta` 等内部导入移除 | **19.0** | 17→18 的 `from odoo import models, fields, api` 写法不变 |
-| `@api.returns` 移除、`odoo/conf` 包移除、`get_module_resource` 移除 | **19.0** | 17→18 这些仍可正常用 |
-| Owl 2 → Owl 3（`setup()` 强制化） | **19.0** | 18 仍是 Owl 2，前端组件无需重写 |
-| `web_editor` → `html_editor` / `html_builder` | **19.0** | 18 里 `web_editor` 仍在 |
-| `res.groups` 的 `category_id`→`privilege_id` 重构、安全文件 `ir.model.access.csv`→`ir.access.csv` | **19.0 / 20.0** | 17→18 的 `res.groups` 与安全文件格式**不变** |
-| `t-esc`→`t-out`、`kanban-box`→`card`（Owl 3 重写） | **19.0** `[verify]` | 社区对版本归属有分歧，见第 4 章 |
-| `read_group`→`_read_group` 作为硬断裂、`type='json'`→`jsonrpc` | **18.1 / 18.2（Online）** | 见 0.3：18.1 项仍纳入本书，但标注版本 |
-
-**范围约定**：本书把"目标大版本 18"理解为 **18.0 及其 Online 小版本（18.1、18.2）**。因此 18.1 引入的改动（`type='json'`→`jsonrpc`、`Domain` API、`models.Constraint` 声明式约束）也纳入 17→18，并标注其精确小版本——它们对从 17 出发的迁移是新增的。每项变更都标出其首次出现版本，便于核对作用域。
-
-### 0.3 推荐工作流（详见第 10 章）
-
-1. **扫描（triage）** → 2. **跑 codemod**（`upgrade_code --from 17.0`，仅 `17.5-01-tree-to-list`）→ 3. **应用人工映射** → 4. **校验**（`-u` + 测试 + 清 DeprecationWarning）→ 5. **出报告**。
-
-> 17→18 的自动化程度**远低于** 18→19：18.0 树中唯一随版本发布的 codemod 是 `17.5-01-tree-to-list`（视图改名）。其余移除/重命名（name_get、check_access、user_has_groups…）**无 codemod**，必须手工改。
+| `colors=` → `decoration-*` | 早已完成（多版本前） | 两版都只有 `<progressbar colors='{json}'>`；列表着色一直是 `decoration-*` |
+| `fields_view_get()` → `get_views()` | 17.0 之前 | 18.0 `odoo/models.py` 里根本没有这个方法 |
+| `column_invisible` 新要求 | 16.0 起 | 17.0 的 `VIEW_MODIFIERS` 已含它 |
+| `attrs` / `states` 被拒 | 16→17 | 18.0 沿用 17.0 的同一段校验 |
+| `type='json'` → `jsonrpc` | 18.1+ | 18.0 `odoo/http.py:702` 仍写 `'json'` |
+| `models.Constraint` / `models.Index` | 18.1+ | 17.0 与 18.0 全树都是 0 命中 |
+| `from odoo import Domain` | 18.1+ | 18.0 `odoo/__init__.py` 无此导出 |
+| ORM 包拆分（`odoo/orm/`） | 18→19 | 18.0 顶层目录与 17.0 几乎一致（只多 `_monkeypatches`） |
+| OWL 3 / 组件重写 | 18→19 | `owl.js` 两版 sha256 相同 |
 
 ---
 
-## 第 1 章 · 框架与运行时
+## 第 1 章 · 视图层：`tree` → `list`（头号硬断裂）
 
-### 1.1 视图类型 `tree` → `list`（头号硬断裂）— CONFIRMED
+### 1.1 类型枚举里 `tree` 被删掉 — CONFIRMED
 
-Odoo 18 把 `<tree>` 视图类型正式更名为 `<list>`。18.0 的 `ir.ui.view.type` 选单**只含 `list`**（源码核实 `odoo/addons/base/models/ir_ui_view.py` 的 `selection=[('list','List'),('form','Form'),…]`，无 `'tree'`）。以 `<tree>` 为根标签会抛 `ValueError: Wrong value for ir.ui.view.type: 'tree'`。
+17.0 的 `ir.ui.view.type` 仍含 `tree`：
 
-`upgrade_code` 在 18.0 树中**唯一**内置的脚本就是 `odoo/upgrade_code/17.5-01-tree-to-list.py`（PR #159909）。它会在 **Python / JS / XML** 三处统一改名，但 **不**改含 `tree` 字样的 XML-ID（避免牵连依赖模块）。
-
-**三个易漏位置**（社区经验，任一遗漏都会报同样的 ValueError）：
-
-1. **视图定义**：`<tree>` → `<list>`，含 `editable` / `create` / `default_order` 等属性一并移到 `<list>` 上。
-2. **窗口动作的 `view_mode`**：`tree,form` → `list,form`。
-3. **继承视图的 XPath**：`//tree/...` → `//list/...`。
-
-```xml
-<!-- 17 -->
-<record id="view_my_model_tree" model="ir.ui.view">
-  <field name="arch" type="xml">
-    <tree editable="bottom" colors="red:state=='draft'">
-      <field name="name"/>
-      <field name="state"/>
-    </tree>
-  </field>
-</record>
-<record id="action_my" model="ir.actions.act_window">
-  <field name="view_mode">tree,form</field>
-</record>
-
-<!-- 18 -->
-<record id="view_my_model_tree" model="ir.ui.view">
-  <field name="arch" type="xml">
-    <list editable="bottom" decoration-danger="state=='draft'">
-      <field name="name"/>
-      <field name="state"/>
-    </list>
-  </field>
-</record>
-<record id="action_my" model="ir.actions.act_window">
-  <field name="view_mode">list,form</field>
-</record>
+```
+17.0  odoo/addons/base/models/ir_ui_view.py:163
+      type = fields.Selection([('tree', 'Tree'), ...])
 ```
 
-> **`colors` 属性移除**：旧 `<tree colors="red:cond">` 在 18 不再支持，改用 `decoration-*`（`decoration-danger` / `decoration-success` / `decoration-info` / `decoration-warning` / `decoration-muted` / `decoration-primary` / `decoration-bf` / `decoration-it`）。源码核实 18.0 `ir_ui_view.py` 只处理 `decoration-*`，已无 `colors` 处理分支 —— CONFIRMED（社区共识 + 源码缺失 colors 处理）。
->
-> **`tree_view_ref` → `list_view_ref`**：选择特定列表视图的 context key 一并改名（OCA 迁移指南，PR #159909）。
->
-> **`string` 属性**：`<tree string="...">` 的标题语义在 18 由动作/字段 `string` 承担；直接在 `<list>` 上的 `string` 应去掉或迁移。
+18.0 改成：
 
-**食谱**：先跑 codemod（见第 9 章），再对 `git diff` 逐文件检查——社区反馈 codemod 偶尔会把 `editable` / `create` / `default_order` 等属性移到标签外导致畸形 XML，必须人眼复核。
+```
+18.0  odoo/addons/base/models/ir_ui_view.py:153-161
+      type = fields.Selection([('list', 'List'),
+                               ('form', 'Form'),
+                               ('graph', 'Graph'), ...])
+```
 
-### 1.2 运行时要求
+**关键机制**：视图类型不是显式传的，而是从 arch 根标签推导：
 
-- **Python 3.10+**（17 与 18 同为 3.10 地板，无 Python 版本跳跃——与 19→20 的 3.12 不同）。
-- **PostgreSQL 14+**（Odoo 18 弃用了 PostgreSQL 12/13 支持，`[verify]`：具体下限以 `odoo/sql_db.py` 的版本校验为准）。迁移前先确认数据库版本。
-- **Longpolling → WebSocket**：实时更新（bus/im_livechat）改用 WebSocket 通道，属基础设施变更，自定义代码通常无需改动，但部署架构需跟上。
+```
+18.0  odoo/addons/base/models/ir_ui_view.py:506
+      values['type'] = etree.fromstring(values.get('arch') or values.get('arch_base')).tag
+```
 
-### 1.3 `upgrade_code` 在 17→18 只做一件事
+所以 `<tree>...</tree>` 的 arch 会推出 `type='tree'`，而这个值已不在 Selection 内 → **写入即报 `ValueError: Wrong value for ir.ui.view.type: 'tree'`**。
 
-17→18 没有 18→19 那样的"安全文件格式变更""ORM 包拆分"。18.0 树中 `odoo/upgrade_code/` 仅 `17.5-00-example.py`（模板，非真实 codemod）与 `17.5-01-tree-to-list.py`（真实）。其余破坏面全靠人工映射，见第 2–6 章。
+18.0 全树 `<tree` 在 XML 里 **0 命中**（17.0 是 3000+ 处），说明官方自己完成了全量迁移。
+
+### 1.2 必须一起改的五处
+
+| 位置 | 17.0 | 18.0 | 漏改后果 |
+|---|---|---|---|
+| arch 根标签 | `<tree>` | `<list>` | 安装即 `ValueError` |
+| `view_mode`（XML 字段值与 Python 字典值） | `tree,form` | `list,form` | **静默失效**：找不到 list 视图时回退默认，你的自定义列表视图被忽略 |
+| `ir.actions.act_window.view_mode` 默认值 | `'tree,form'`（17.0 `ir_actions.py:280`） | `'list,form'`（18.0 `:312`） | 同上 |
+| XPath | `//tree/field` | `//list/field` | 继承视图匹配不到 → 改动悄悄不生效 |
+| 视图引用 | `tree_view_ref` | `list_view_ref` | 取不到视图，回退默认 |
+| `<field mode="tree">`（o2m 内嵌） | `mode="tree"` | `mode="list"` | 内嵌列表用默认渲染 |
+
+`view_mode` 这一条特别阴：18.0 的 `_check_view_mode`（`ir_actions.py:294-300`）只校验重复与空格，**不校验取值合法性**，所以 `tree` 不报错，只是解析不出视图。
+
+### 1.3 codemod：`17.5-01-tree-to-list` 覆盖什么 — CONFIRMED
+
+18.0 树里 `odoo/upgrade_code/` 只有两个文件：
+
+```
+18.0  odoo/upgrade_code/17.5-00-example.py      ← 模板示例，非真实 codemod
+18.0  odoo/upgrade_code/17.5-01-tree-to-list.py ← 唯一对 17→18 生效的脚本
+```
+
+该脚本（`17.5-01-tree-to-list.py`）覆盖 11 类模式：
+
+- XML 根标签 `<tree>` / `</tree>` / `/>`（含 `,tree` 形式）
+- `<field name="view_mode">tree,form</field>`、`name="binding_view_types"`
+- `<xpath expr="//tree/...">`
+- `tree_view_ref` → `list_view_ref`
+- `mode="tree"` → `mode="list"`
+- XML 与 JS 里的 `view_mode` 字符串、`'views': {'tree': ...}`
+- `'tree view'` / `'Tree View'` 文案、`env.ref('..._tree')`
+
+**缺口（必须手工）**：
+
+| 缺口 | 例子 | 为什么 codemod 不管 |
+|---|---|---|
+| Python 里 `{'type': 'tree'}` 字典 | `env['ir.ui.view'].create({'type': 'tree', ...})` | 只匹配 `views` 键与 `mode=`，不管 `type=` |
+| 数据库存量视图 | Studio 改过的、`ir.ui.view` 表里 `type='tree'` 的行 | codemod 只改源码文件，不碰 DB |
+| 自定义 SQL / 报表 | `SELECT ... FROM ir_ui_view WHERE type='tree'` | 同上 |
+| `ir.model.data` 名含 tree 的 XML ID 引用 | 脚本刻意跳过，避免误改名 | 需人眼判断 |
+
+存量 DB 行的迁移属于数据迁移，写在 `migrations/18.0/pre-*.py`；OpenUpgrade 有对应脚本，但**自定义 Studio 视图要单独核对**。
+
+### 1.4 两个容易误判的"残留 tree"
+
+- **`odoo/tests/form.py` 内部键名仍是 `'tree'`**（`:130` 注释、`:262` 返回值字典）。`Form` 辅助器的 `f._view['tree']` 不是视图类型，是内部命名，别跟着改。
+- **`hr_timesheet/models/project_task.py:170`** 在 18.0 仍在判 `view[1] not in ['tree', 'kanban', 'form']`——这是官方自己漏改的死条件（永远为真）。看到它不代表 `tree` 还是合法类型。
+
+### 1.5 `kanban-box` → `card`（弃用，不是移除）— CONFIRMED
+
+```
+18.0  odoo/addons/base/models/ir_ui_view.py:1516-1517
+      if node.xpath("//t[@t-name='kanban-box']"):
+          _logger.warning("'kanban-box' is deprecated, define a 'card' template instead")
+```
+
+- 仍然可用，只打 warning。
+- 官方自己把 174 处压到 2 处（那 2 处就是这段检测代码）。
+- 迁移动作：`<t t-name="kanban-box">` → `<t t-name="card">`。属"该改但不阻塞"的一类。
 
 ---
 
-## 第 2 章 · ORM 与模型 API
+## 第 2 章 · 存储层：`ir.property` 消失，公司相关字段改存 jsonb
 
-### 2.1 `name_get()` 被移除 — CONFIRMED（弃用于 16.4 #122085，移除于 18.0）
+### 2.1 `ir.property` 模型被整个删除 — CONFIRMED
 
-`name_get` 自 16.4 弃用，18.0 正式删除。任何重写 `name_get` 控制记录显示名的模型都需改写——改用计算字段 `display_name` 或 `_compute_display_name`。
+```
+17.0  odoo/addons/base/models/ir_property.py:38
+      _name = 'ir.property'
+```
+
+18.0 全树 `ir.property` **0 命中**（17.0 是 77 处、35 个文件）。不是改名，是删除。
+
+### 2.2 新存储形态：本表 jsonb 列，以公司 id 为键 — CONFIRMED
+
+```
+18.0  odoo/fields.py:178-183（docstring）
+      :param bool company_dependent: ...
+      The value is stored on the model table as jsonb dict with the company id as the key.
+      The field's default values stored in model ir.default are used as fallbacks for
+      unspecified values in the jsonb dict.
+
+18.0  odoo/fields.py:774
+      return ('jsonb', 'jsonb') if self.company_dependent or self.translate else self._column_type
+```
+
+字段初始化时被强制约束（`18.0 odoo/fields.py:461-471`）：
+
+| 约束 | 行为 |
+|---|---|
+| `required=True` | 告警并忽略（company_dependent 不能 required） |
+| `translate=True` | 告警并忽略 |
+| 类型不在 `COMPANY_DEPENDENT_FIELDS` | 告警 |
+| `copy` | 强制 `False` |
+| `index` | 默认 `'btree_not_null'` |
+| `prefetch` | 默认 `'company_dependent'` |
+| `_depends_context` | 自动加 `('company',)` |
+
+默认值回退走 `ir.default`：
+
+```
+18.0  odoo/fields.py:785-792
+      def get_company_dependent_fallback(self, records):
+          fallback = records.env['ir.default'].with_user(SUPERUSER_ID) \
+              .with_company(records.env.company) \
+              ._get_model_defaults(records._name).get(self.name)
+```
+
+### 2.3 迁移动作
+
+**代码侧**（多数模块零改动，但要对一遍）：
+
+| 17.0 写法 | 18.0 处理 |
+|---|---|
+| `field = fields.Char(company_dependent=True)` | 不用改，自动切 jsonb 存储 |
+| `env['ir.property'].get(name, model)` | 直接读字段；或 `field.get_company_dependent_fallback(records)` 取默认 |
+| `env['ir.property'].search([...])` | 改读模型字段，`company_dependent` 字段已按公司过滤 |
+| `company_dependent=True, required=True` | 必须二选一：要么去掉 required，要么改普通字段 + 业务校验 |
+| 自定义 `ir.property` 报表/导出 | 改为按模型字段读取 |
+
+**数据侧（必须做）**：`ir_property` 表的数据要按公司拆进各模型表的 jsonb 列。这一步不能靠模块升级脚本自动完成，须在 `migrations/18.0/pre-*.py` 里用 SQL 搬：
 
 ```python
-# 17
-def name_get(self):
-    return [(rec.id, f"{rec.code} - {rec.name}") for rec in self]
+# migrations/18.0/pre-migrate_property_to_jsonb.py（示意）
+def migrate(cr, version):
+    # 1) 先按 (model, field, company) 聚合旧值
+    cr.execute("""
+        SELECT res_id, name, company_id, value_text, value_integer, value_float, value_reference, value_datetime
+          FROM ir_property
+         WHERE res_id IS NOT NULL
+    """)
+    # 2) 逐字段 UPDATE 目标表 SET <field> = jsonb_set(coalesce(<field>,'{}'), '{<company>}', <value>)
+    # 3) 校验行数一致后再 DROP TABLE ir_property
+```
 
-# 18
-display_name = fields.Char(compute='_compute_display_name', store=True)
+顺序上先备份 `ir_property` 全表（`CREATE TABLE ir_property_backup AS SELECT * FROM ir_property`），否则一旦升级失败无法回退。
+
+### 2.4 兼容面提示
+
+- `ir.default` **仍然存在**，仍是 company_dependent 的默认值来源，别一起删。
+- `ir.property` 的 ACL、菜单、视图在 18.0 里也一并没了；自定义模块若引用了它的 XML ID，`env.ref` 会抛 `ValueError`。
+
+---
+
+## 第 3 章 · ORM 与模型 API
+
+### 3.1 `name_get()` 被移除，且**构建级测试会主动抓它** — CONFIRMED
+
+```
+17.0  odoo/models.py:1694   def name_get(self):
+18.0  odoo/models.py        无 def name_get（全树仅剩测试与一行注释）
+```
+
+比"移除"更狠的是 18.0 新增了一个**弃用扫描测试**：
+
+```
+18.0  odoo/addons/base/tests/test_deprecation.py:31-37
+      def test_name_get(self):
+          for model_name, Model in self.registry.items():
+              if not hasattr(Model, 'name_get'):
+                  continue
+              module = inspect.getmodule(Model.name_get)
+              self.fail(f"Deprecated name_get method found on {model_name} in {module.__name__}, "
+                        f"you should override `_compute_display_name` instead")
+```
+
+只要注册表里**任何一个模型**还带 `name_get`，`--test-tags /base:TestModelDeprecations` 就红。这是"移除 + 主动巡检"的组合，别指望它沉默。
+
+迁移写法：
+
+```python
+# 17.0
+def name_get(self):
+    return [(r.id, f"{r.code} - {r.name}") for r in self]
+
+# 18.0
 @api.depends('code', 'name')
 def _compute_display_name(self):
     for rec in self:
         rec.display_name = f"{rec.code} - {rec.name}"
 ```
 
-### 2.2 `_name_search` → `_search_display_name` — CONFIRMED（18.0 #174967）
+### 3.2 同一测试还抓四个已删属性 — CONFIRMED
 
-按名称搜索在 18 统一为 `_search_display_name`，与其他字段的搜索实现一致。重写名称搜索的模型须迁移。
+```
+18.0  odoo/addons/base/tests/test_deprecation.py:7-12
+      DEPRECATED_MODEL_ATTRIBUTES = ['view_init', '_needaction', '_sql', '_execute_sql']
+```
+
+`getattr(Model, attr)` 拿得到就 `self.fail`。这四个在 17.0 就已边缘化，18.0 用测试把它们钉死。
+
+### 3.3 `_name_search` 移除 → `_search_display_name` — CONFIRMED
+
+```
+17.0  odoo/models.py:1773   def _name_search(self, name, domain=None, operator='ilike', limit=None, order=None)
+18.0  odoo/models.py:1823   def _search_display_name(self, operator, value)
+18.0  odoo/models.py:1885   def name_search(self, name='', args=None, operator='ilike', limit=100)
+```
+
+**18.0 的 `name_search` 不再回落到 `_name_search`**，而是直接对 `display_name` 建域搜索：
+
+```
+18.0  odoo/models.py:1911-1913
+      domain = expression.AND([[('display_name', operator, name)], args or []])
+      records = self.search_fetch(domain, ['display_name'], limit=limit)
+      return [(record.id, record.display_name) for record in records.sudo()]
+```
+
+这是**静默失效**的典型：模块里留着 `def _name_search` 不会报错，只是永远不被调用，客户端的联想搜索行为悄悄退化。
+
+迁移：
 
 ```python
-# 17
-@api.model
-def _name_search(self, name, args=None, operator='ilike', limit=100):
-    ...
+# 17.0
+def _name_search(self, name, domain=None, operator='ilike', limit=None, order=None):
+    domain = domain or []
+    if name:
+        domain = [('code', operator, name)] + domain
+    return self._search(domain, limit=limit, order=order)
 
-# 18
-@api.model
+# 18.0
 def _search_display_name(self, operator, value):
-    # 返回匹配 display_name 的 domain
     return [('code', operator, value)]
 ```
 
-### 2.3 访问权限 API 合并 — CONFIRMED（18.0 #179148）
+### 3.4 权限 API 三合一（含"弃用≠移除"的精确边界）— CONFIRMED
 
-| Odoo 17 | Odoo 18 | 说明 |
+| 17.0 | 18.0 | 状态 |
 |---|---|---|
-| `self.check_access_rights('read')` | `self.check_access('read')` | 权限+规则合并为 `check_access(operation)` |
-| `self.check_access_rule('write')` | `self.check_access('write')` | 同上 |
-| `self._filter_access_rules('read')` | `self._filtered_access('read')` | 返回有访问权的记录子集 |
-| `self._filter_access_rules_python('read')` | `self._filtered_access('read')` | 同上 |
-| — | `self.has_access('read')` → `bool` | 新增：返回布尔，便于嵌业务逻辑 |
-| `self.env.user.has_group('x')` 之外的 `self.user_has_groups('x')` | **删除** → `self.env.user.has_group('x')` | #151597，方法 `user_has_groups` 在 18 移除 |
+| `check_access_rights(op, raise_exception=True)` | `check_access(op)` / `has_access(op)` | **仍存在但弃用**，转调新 API 并发 `DeprecationWarning`（`models.py:4503-4521`） |
+| `check_access_rule(op)` | `check_access(op)` | 仍存在（`:4520`），规则校验已并入 `check_access` |
+| `_filter_access_rules(domain)` | `_filtered_access(operation, domain)` | 改名 |
+| `user_has_groups(groups)` | `env.user.has_group(xml_id)` / `has_groups(spec)` | **移除**（17.0 `models.py:1559` → 18.0 无；新 API 在 `res_users.py:1159,1191`） |
 
-```python
-# 17
-if record.check_access_rights('read') and record.check_access_rule('read'): ...
-if self.user_has_groups('base.group_system'): ...
-
-# 18
-if record.check_access('read'): ...
-if self.env.user.has_group('base.group_system'): ...
+```
+18.0  odoo/models.py:4442   def check_access(self, operation: str) -> None
+18.0  odoo/models.py:4459   def has_access(self, operation: str) -> bool
 ```
 
-> 源码核实 18.0 `odoo/models.py`：`check_access_rights` / `check_access_rule` / `user_has_groups` 的 `def` 均已不存在；`check_access`、`_filtered_access`、`has_group` 被调用。
+注意 `check_access_rights` 的**语义变化**：它内部改成 `self.browse().check_access(...)`——即从"模型级"变成"记录集级（空集）"，在 `raise_exception=False` 时返回 `has_access` 的布尔值。逻辑上等价，但如果你依赖它只看 `ir.model.access`、不触发记录规则，行为会变。
 
-### 2.4 `check_recursion()` → `has_cycle()` — CONFIRMED（OCA 18.0 迁移指南）
+### 3.5 `_check_recursion` → `_has_cycle` — CONFIRMED
 
-判断记录集是否成环的旧方法移除，改用 `has_cycle()`。
-
-```python
-# 17
-if self.check_recursion(parent='parent_id'): ...
-# 18
-if self.has_cycle(parent='parent_id'): ...
+```
+17.0  odoo/models.py:5657   def _check_recursion(self, parent=None)
+18.0  odoo/models.py:6012   def _has_cycle(self, field_name=None) -> bool
 ```
 
-### 2.5 `copy` / `copy_data` 支持多记录 — CONFIRMED（18.0 #154132）
+两者都是私有方法。18.0 版返回 `bool`（有环 = True），17.0 版行为相反（无环返回 True 用于 `@api.constrains`）。**签名与返回值语义都变了**，不能只改名。
 
-`copy_data` 现在返回**列表**（每条记录一个值字典），`self` 可能是多记录集。若有自定义 `copy_data` / `copy`，需处理 `self` 为多记录的情况。
+### 3.6 `group_operator` → `aggregator`（弃用但兼容）— CONFIRMED
 
-```python
-# 18 正确的多记录写法
-def copy_data(self, default=None):
-    return [super(MyModel, rec).copy_data(default)[0] for rec in self]
+```
+18.0  odoo/fields.py:326   aggregator = None   # operator for aggregating values
+18.0  odoo/fields.py:480-482
+      if 'group_operator' in attrs:
+          warnings.warn("Since Odoo 18, 'group_operator' is deprecated, use 'aggregator' instead",
+                        DeprecationWarning, 2)
+          attrs['aggregator'] = attrs.pop('group_operator')
 ```
 
-### 2.6 字段属性 `group_operator` → `aggregator` — CONFIRMED（17.2 #127353）
+所以：改成 `aggregator` 是**该做**的事（否则 `--dev=all` 下满屏 warning），但不改也不会坏。上一版把它写成"CONFIRMED 移除"，过重了。
 
-> 首次出现于 **17.2（Online）**。对 17.0 CE 源码是新增改动，对 17.2+ 源码已是事实——两种起点都需在 17→18 处理。
+### 3.7 域运算符 `inselect` 移除 — CONFIRMED
 
-```python
-# 17
-allocated = fields.Float("Allocated %", group_operator='avg')
-# 18
-allocated = fields.Float("Allocated %", aggregator='avg')
+```
+17.0: 30 处   →   18.0: 0 处
 ```
 
-17.2 起还可对**未存储的 related 字段**分组/聚合/排序（需 `related_sudo=True` 或 `compute_sudo=True`）。
+`('field', 'inselect', query)` / `'not inselect'` 在 18.0 完全不存在。改用 `'in'` + `Query` 或 `SQL(...)` 对象。带 `inselect` 的 domain 在 18.0 会抛 `ValueError: Invalid domain term`。
 
-### 2.7 其他 ORM 行为变更
+### 3.8 多记录 `copy()` 与 related 搜索
 
-- **`inselect` 运算符移除**（17.4 #171371）：改用 `in` 配合 `Query` / `SQL` 对象。
-
-  ```python
-  # 17
-  operator_new = 'inselect' if ... else 'not inselect'
-  # 18
-  # 用 domain leaf ('field', 'in', query) 或 SQL(...)
-  ```
-
-- **搜索非存储 related 字段**：18 不再记警告而是**直接抛异常**；若要改写搜索结果，改覆写 `search_fetch`（而非 `search`，因 `search` 未必每次都被调用）。
-- **`_flush_search()` 弃用**（17.1 #144747）：刷新交由 `execute_query()` 完成；确认自定义重写已移除。
-- **翻译 `_()` 改为 `env._()`**（18.0 #174844）：`self.env._("text")` 更直接、基于环境的语言属性；` LazyTranslate` 工厂提升惰性翻译效率。
-- **`_sql_constraints` 同名校验更严**（DeployMonkey `[verify]`）：重复约束名在升级时直接报错；保留唯一命名。
-- **日期粒度**（17.3 #159528）：新增 `month_number` / `quarter_number` / `week_number`，可在 `read_group` / `_read_group` / domain 中跨年分组，如 `('date_field.month_number','=','2')`。
+- `copy()` / `copy_data()` 在 18.0 支持对记录集调用（17.0 需单记录循环）。属**能力增强**，旧写法仍可用。
+- 对非存储 related 字段做搜索，18.0 由"警告后忽略"改为**抛错**，须覆写 `search_fetch`/`_search_*`。`[verify]`——本条未逐行取证，实施时以 `--dev=all` 实测为准。
 
 ---
 
-## 第 3 章 · 安全与 res.groups（17→18 基本不变）
+## 第 4 章 · 产品与组合
 
-> **关键结论**：17→18 的**安全文件格式与 `res.groups` 模型都不变**。以下仅在"清理 17 代码"时相关，切勿套用 18→19 的 `privilege_id` / `ir.access.csv` 改动（那是 19→20 的事）。
+### 4.1 `detailed_type` 被删除 — CONFIRMED
 
-- `security/ir.model.access.csv` 列格式**不变**（`perm_read/perm_write/perm_create/perm_unlink`）。
-- `res.groups.category_id` / `groups_id` / `users` 字段**不变**（18→19 才会改）。
-- 本步唯一与安全相关的 API 改动是第 2.3 章的 `check_access` / `has_access` / `_filtered_access` 合并——它简化权限检查，但**不改变**模型/字段结构。
-
----
-
-## 第 4 章 · 视图、QWeb 与前端
-
-### 4.1 `tree` → `list`（视图层头号改动）— CONFIRMED
-
-见第 1.1 章。这是 17→18 视图层 90% 的工作量。
-
-### 4.2 `colors` 属性移除 → `decoration-*` — CONFIRMED（见 1.1，`[verify]` 兜底）
-
-`<tree colors="red:state=='draft'">` → `<list decoration-danger="state=='draft'">`。`decoration-*` 值支持新的 CSS 颜色类（`danger`/`success`/`info`/`warning`/`muted`/`primary`/`bf`/`it`）。
-
-### 4.3 视图中缺失字段自动补 `invisible` — CONFIRMED（18.0 #137031）
-
-在表达式（`invisible` / `column_invisible` / `readonly` / `required` / `context` / `domain`）中引用但视图未声明的字段，18 会**自动作为 invisible 字段加入**。因此遗留的 `invisible="1"` 显式字段多半可删减清理。
-
-### 4.4 窗口动作建议声明 `view_ids` / 字段路径 — CONFIRMED（OCA 18.0 指南）
-
-`ir.actions.act_window` 推荐声明字段路径（`res_model` 上的字段）以获得更友好的 URL；`tree_view_ref` → `list_view_ref`（context key，见 1.1）。
-
-### 4.5 `kanban-box` → `card`（版本归属有分歧，标 `[verify]`）
-
-OCA《Migration to version 18.0》明确列出："The kanban views arch have been simplified: kanban-box is replaced by card definition."——即 18.0 把 kanban 根模板 `kanban-box` 简化为 `card`。**但**本工作台的 18→19 烹饪书（已对 19.0 源码核实）将 `kanban-box`→`card` 归因于 19.0 的 Owl 3 kanban 重写。
-
-> **作用域守卫**：若你的 17 代码出现 `t-name="kanban-box"` 或 kanban 模板里的 `kanban-box` 类名，请在 18.0 实际模板中核实它究竟改为 `card`（18.0 改动）还是仍保留到 19.0 才改。**建议**：现在就按 OCA 指南尝试 `kanban-box`→`card`；若 18.0 模板仍用 `kanban-box`，则保留并在 18→19 步骤处理。两项技能不得冲突——以 18.0 实际源码为准。
-
-### 4.6 `states` 字段属性移除 — `[verify]`（DeployMonkey）
-
-`states="draft,open"` 形式的字段 `states` 属性在 18 被移除，改用 `invisible` / `readonly` 条件表达式。若自定义字段用了 `states`，改为条件属性。`[verify]`：未在 18.0 官方 changelog 中找到明确条目，仅 DeployMonkey 报告。
-
-### 4.7 `fields_view_get()` → `get_views()` — `[verify]`（DeployMonkey）
-
-旧式 `fields_view_get` / `_fields_view_get` 在 18 移除，改用 `get_views()`。自定义需读取视图结构的代码须迁移。`[verify]`：OCA 18.0 指南未明确列出，仅 DeployMonkey 报告。
-
-### 4.8 前端资源（asset / SCSS）— `[verify]`
-
-DeployMonkey 报告 18 更新了资源打包：部分子 bundle 重组、`web.assets_backend` 保留但子 bundle 调整、主题 SCSS 变量重命名、`__manifest__.py` 的 asset 声明语法更新。自定义前端若依赖特定 bundle 名或旧 SCSS 变量，需复核。`[verify]`：属前端破坏性，建议实机升级时人眼核对。
-
-### 4.9 Owl 框架：仍是 Owl 2 — CONFIRMED（与 18→19 区分）
-
-**Odoo 18 仍使用 Owl 2**，前端组件**无需**重写为 `setup()`（那是 19.0 的 Owl 3 断裂）。17→18 的前端工作量集中在 `tree`→`list` 的 XML/JS 改名，而非框架升级。
-
----
-
-## 第 5 章 · HTTP、邮件与二进制
-
-### 5.1 控制器 `type='json'` → `type='jsonrpc'` — CONFIRMED（18.1 #183636）
-
-> 首次出现于 **18.1（Online）**。纳入本书（见 0.2 范围约定），因为对从 17 出发的迁移是新增。
-
-```python
-# 17 / 18.0
-@app.route('/my/endpoint', type='json', auth='user')
-def my_endpoint(self): ...
-# 18.1+
-@app.route('/my/endpoint', type='jsonrpc', auth='user')
-def my_endpoint(self): ...
+```
+17.0  addons/product/models/product_template.py:50-59
+      detailed_type = fields.Selection([('consu', 'Consumable'), ('service', 'Service')], ...)
+      type = fields.Selection([('consu', ...), ('service', ...)], compute='_compute_type', store=True, ...)
+18.0  addons/product/models/product_template.py
+      detailed_type: 0 命中（全树）
 ```
 
-- **线协议完全相同**，无需改任何 JavaScript，只改 Python 的 `type=` 值（mindscript 升级审计器："线协议相同，无需改 JS"）。
-- 仅 `@http.route(type='json')` 受影响；`type='http'` 不变。外部 `/json/2/...` 与 XML-RPC 端点无 17→18 变化。
-- 18.1 起旧别名仍可用但会记 `DeprecationWarning`。
+17.0 里 `type` 是 `detailed_type` 的计算镜像（storable 值由 `stock` 追加），18.0 把两者合成一个新枚举：
 
-### 5.2 邮件与 server action — 稳定
+```
+18.0  addons/product/models/product_template.py:59-71
+      type = fields.Selection(string="Product Type",
+          selection=[('consu', "Goods"), ('service', "Service"), ('combo', "Combo")],
+          required=True, default='consu')
+      combo_ids = fields.Many2many(string="Combo Choices", comodel_name='product.combo', check_company=True)
+```
 
-`mail.thread`、消息/活动 API 在 17→18 基本稳定。`mail.thread.cc` 移除、`mail_post` server-action 重构都是 **19→20** 改动，不在此步。
+注意 18.0 的 `consu` 显示名从 "Consumable" 变成 **"Goods"**（语义扩了），并且**不再有 `'product'` 这个值**。
 
-### 5.3 二进制 / Excel / PDF / 时间
+### 4.2 "是否可库存"改用 `is_storable`（在 `stock`，不在 `product`）— CONFIRMED
 
-17→18 无报告破坏性变更：`fields.Binary`、PyTZ/`zoneinfo`、`xlsxwriter` 报表渲染、服务端时间辅助均稳定跨版本。
+```
+18.0  addons/stock/models/product.py:714   is_storable = fields.Boolean(...)
+```
 
-### 5.4 实时通信：Longpolling → WebSocket
+所以：
 
-bus/im 的实时推送改用 WebSocket（基础设施层），自定义代码一般无需改动，但部署需启用对应通道。
+- 判断可库存：`product.is_storable`（17.0 写法 `detailed_type == 'product'` 在 18.0 恒为 False → **静默失效**）
+- 装了 `stock` 才有该字段；纯 `product` 环境下访问会 `AttributeError`
+- `sale.order.line` / `purchase.order.line` / `stock.move` 上有 `is_storable` 的 related 镜像（`sale_stock/models/sale_order_line.py:28` 等）
+
+### 4.3 `pos.combo` → `product.combo`（POS 专属上移到核心）— CONFIRMED
+
+```
+17.0  addons/point_of_sale/models/pos_combo.py:19        _name = "pos.combo"
+17.0  addons/point_of_sale/models/pos_combo_line.py:5    _name = "pos.combo.line"
+18.0  addons/product/models/product_combo.py:8           _name = 'product.combo'
+18.0  addons/product/models/product_combo_item.py:8      _name = 'product.combo.item'
+18.0  addons/point_of_sale/models/product_combo.py:6     _name = 'product.combo'  + _inherit ['product.combo','pos.load.mixin']
+```
+
+数据要从 `pos_combo` / `pos_combo_line` 表迁到 `product_combo` / `product_combo_item`，并给 `product.template.type` 补 `'combo'`。销售侧同时新增 `sale.order.line.combo_item_id` / `selected_combo_items` / `linked_line_id` 等字段。
+
+### 4.4 `priority` → `is_favorite` — CONFIRMED
+
+```
+17.0  addons/product/models/product_template.py:148   priority = fields.Selection([('0','Normal'),('1','Favorite')])
+18.0  addons/product/models/product_template.py:174   is_favorite = fields.Boolean(string="Favorite")
+```
+
+类型从 Selection 变 Boolean。域里 `('priority','=','1')` 在 18.0 会因字段不存在而报错；Python 里 `if p.priority == '1'` 直接 `AttributeError`。数据迁移：`priority='1'` → `is_favorite=True`。
 
 ---
 
-## 第 6 章 · 模块 / 模型 / 字段映射（框架轻，EE 模型有硬断裂）
+## 第 5 章 · 会计
 
-> OCA 18.0 指南明确：**本步聚焦框架变更，不罗列数据模型变更**（后者因模块而异，且极其庞大）。数据模型改名请查 OpenUpgrade 项目的 `upgrade_analysis.txt`。
->
-> 但要纠正一个常见误读：**"不罗列"不等于"没有"**。17→18 对 Enterprise 用户有一处硬断裂——预算模型族整体重写（`crossovered.budget` 全族 → `budget.analytic` 族，kept=0），详见 6.3.1。CE 用户可跳过 6.3.1，但 6.3.2–6.3.5 与 CE 相关。
+### 5.1 `account.move` 字段重排（含一处语义反转）— CONFIRMED
 
-### 6.1 通用字段/属性改名（框架级）— CONFIRMED
-
-| Odoo 17 | Odoo 18 | 版本 | 来源 |
-|---|---|---|---|
-| `<tree>` 视图类型 | `<list>` | 18.0 | PR #159909（codemod `17.5-01`） |
-| `<tree colors="...">` | `<list decoration-*` | 18.0 | 源码核实 |
-| `tree_view_ref` (context) | `list_view_ref` (context) | 18.0 | OCA |
-| `name_get()` | `display_name` 计算 / `_compute_display_name` | 18.0 | #122085→移除 |
-| `_name_search()` | `_search_display_name()` | 18.0 | #174967 |
-| `check_access_rights()` / `check_access_rule()` | `check_access(operation)` | 18.0 | #179148 |
-| `_filter_access_rules*()` | `_filtered_access(operation)` | 18.0 | #179148 |
-| `user_has_groups()` | `self.env.user.has_group()` | 18.0 | #151597 |
-| `check_recursion()` | `has_cycle()` | 18.0 | OCA |
-| `field.group_operator` | `field.aggregator` | 17.2 | #127353 |
-| `domain` 运算符 `inselect` | `in` + `Query`/`SQL` | 17.4 | #171371 |
-| `_()`（模块级） | `self.env._()` | 18.0 | #174844 |
-| `translations` 取用 | `self.env.translations` | 18.0 | #174844 |
-| `@http.route(type='json')` | `@http.route(type='jsonrpc')` | 18.1 | #183636 |
-| `copy_data` 单条返回 | `copy_data` 返回列表 | 18.0 | #154132 |
-
-### 6.2 模块改名（manifest `depends`）— 17→18 基本无
-
-与 18→19（web_editor 拆分）不同，**17→18 没有核心模块改名**。`web_editor` 在 18 仍可用（19 才拆）。第三方应用是主要阻塞点：每个付费/OCA 应用都需有 18.0 分支，否则无法完成升级（ODIWARE 指南）。
-
-### 6.3 核心领域模型变更（本版本对必查）— CONFIRMED
-
-OCA 18.0 指南说"不罗列数据模型变更"，是指不为每个业务模块穷举字段。但**核心领域模型的断裂必须单独查**——17→18 有一处对 EE 用户是硬断裂（预算整族重写），OCA 那种通用清单不会覆盖。本节条目均以 17.0 / 18.0 源码模型集 diff 核实，与 `Core_Models_Changelog.md` 同源。
-
-#### 6.3.1 Enterprise 预算模型族整体重写（EE 头号断裂）
-
-EE 的 `account_budget` 模块在 18.0 被**整体重建**，不是改名：模型集 diff 显示 `kept = 0`，旧模型全删、新模型全建。
-
-| 17.0（EE） | 18.0（EE） | 状态 |
+| 17.0 | 18.0 | 性质 |
 |---|---|---|
-| `crossovered.budget` | — | 移除 |
-| `crossovered.budget.lines` | — | 移除 |
-| `account.budget.post` | — | 移除 |
-| — | `budget.analytic` | 新增（含 `parent_id` 修订链） |
-| — | `budget.line` | 新增 |
-| — | `budget.report` | 新增 |
-| — | `budget.split.wizard` | 新增 |
+| `to_check`（Boolean） | `checked`（Boolean） | **语义反转**：`to_check=True` ≈ `checked=False` |
+| `made_sequence_hole` | `made_sequence_gap` | 改名 |
+| `payment_id`（Many2one） | `origin_payment_id` / `matched_payment_ids` / `reconciled_payment_ids` | 一拆三 |
+| `reversal_move_id`（One2many） | `reversal_move_ids` | 改名（单数→复数） |
+| `send_and_print_values`（Json） | `sending_data`（Json） | 改名 |
+| `string_to_hash` | — | 移除（发票哈希改走 `secured` + 审计轨迹） |
+| — | `secured`、`audit_trail_message_ids`、`move_sent_values`、`status_in_payment`、`invoice_currency_rate`、`expected_currency_rate` | 新增 |
 
-**影响面**：所有 EE 用户的预算数据都要重建。旧 `crossovered.budget` 是"按科目跨期对比实际/理论金额"，新 `budget.analytic` 改为挂在**分析计划**上（`analytic_plan_fields_mixin`），语义从"科目预算"变成"分析账户预算"。这不是字段映射能解决的，需要重新设计预算结构。
+`to_check` → `checked` 是最容易写错的一条：直接改名换字段，**逻辑必须取反**。
 
-**迁移动作**：
+```python
+# 17.0
+invoices.filtered(lambda m: m.to_check)
+# 18.0
+invoices.filtered(lambda m: not m.checked)
+```
 
-1. 先导出 `crossovered.budget` 与 `crossovered.budget.lines` 全量数据（SQL 直读，升级前必做）；
-2. 18.0 中按 `budget.analytic` + `budget.line` 重建，`budget.analytic` 支持 `parent_id` 做修订版本链，可把历史预算转为基线；
-3. 自定义模块若引用 `crossovered.budget`，改指向 `budget.analytic`，注意字段语义不等价（旧模型有 `theoritical_amount`/`practical_amount`，新模型走 `budget.line` 的期间拆分）；
-4. 预算报表（`budget.report`）是新增的，旧的预算对比视图需重写。
+### 5.2 `account.move.line` 的税务内部字段被清掉 — CONFIRMED
 
-> **不要被 `.po` 误导**：18.0 的 `account_budget/i18n/*.po` 里仍能看到 `crossovered_budget` 字样，那是翻译文件没重新生成，模型本身已不存在。判断模型是否存在的唯一依据是 `*.py` 源码。
+移除：`blocked`、`compute_all_tax`（Binary）、`compute_all_tax_dirty`、`tax_key`（Binary）。
+新增：`is_imported`、`account_code`、`account_name`、`product_category_id`、`journal_group_id`、`today`。
 
-#### 6.3.2 组合产品进入 product 核心
+`compute_all_tax` 是 17.0 缓存税额明细的内部 Binary 字段，18.0 换成实时计算。任何读它做报表的定制都会断。
 
-`product.combo` / `product.combo.item` 在 18.0 新增。17.0 的组合逻辑在 POS（`pos.combo`），18.0 上移到 `product` 核心，销售/电商也能用。
+### 5.3 伙伴对账状态字段移除 — CONFIRMED
 
-**迁移动作**：自定义模块若自建"套餐/组合"模型，评估是否改用 `product.combo`；POS 侧的 `pos.combo` 数据需迁移到新模型（OpenUpgrade 有部分脚本）。
+```
+has_unreconciled_entries        17.0: 6 处 → 18.0: 0
+last_time_entries_checked       17.0: 6 处 → 18.0: 0
+```
 
-#### 6.3.3 产品类型回归单一 `type`
+改用 `account.move.line` 上 `('reconciled','=',False)` 聚合。注意旧字段是**缓存值**（有延迟），新做法是实时计算，报表性能要重新评估。
 
-17.0 的 `product.template.detailed_type`（consu/product/service）在 18.0 移除，产品类型回到单一 `type`；"是否可库存"改由 `is_storable` 判断。
+### 5.4 两个模块并入 `account`（manifest 断裂）— CONFIRMED
 
-**迁移动作**：
+`account_lock`（不可逆锁账）与 `account_audit_trail`（审计轨迹）在 18.0 **不再是独立模块**，逻辑并入 `account`：
 
-- `detailed_type` 的读取点全部改 `type`；
-- 判断"可库存"的地方从 `detailed_type == 'product'` 改成 `is_storable`（注意 `is_storable` 18.0 定义在 `stock` 模块，不是 `product`）；
-- 自定义视图里 group by `detailed_type` 的需删除。
+```
+18.0  addons/account/models/account_lock_exception.py   ← 原 account_lock 的模型
+18.0  addons/account/models/company.py                  ← SOFT_LOCK_DATE_FIELDS
+18.0  addons/account/models/ir_ui_menu.py
+```
 
-> 这条是 14→15 新增字段的"回撤"。从 14→15 看是新增，从 17→18 看是移除——两个版本对都要处理，别只改一处。
+迁移：`depends: ['account_lock']` / `['account_audit_trail']` 全部删掉（`account` 已是依赖）。`account.lock.exception` 模型仍在，只是换了模块归属。
 
-#### 6.3.4 三个向导模型移除
+### 5.5 `account.unreconcile` 向导移除 — CONFIRMED
 
-| 17.0 模型 | 18.0 | 替代 |
-|---|---|---|
-| `stock.assign.serial` | 移除 | 序列号改在 `stock.move.line` 上直接录入 |
-| `account.unreconcile` | 移除 | 核销撤销走 `account.move` 的撤销/重置方法，无同名模型 |
-| `mrp.document` | 移除 | 制造文档改挂 `ir.attachment`（CE 与 EE 均无搬迁） |
+17.0: 1 处定义 → 18.0: 0。撤销核销改走 `account.move` / `account.move.line` 上的 reset 方法，无同名模型可平替。自定义按钮若 `return {'res_model': 'account.unreconcile', ...}`，点击即 500。
 
-**影响面**：自定义按钮、服务端 action 若调这些向导的 `action_*`，升级后点击无反应或 `AttributeError`。
+---
 
-#### 6.3.5 伙伴对账状态字段移除
+## 第 6 章 · 制造、库存与调度
 
-`res.partner.has_unreconciled_entries`、`res.partner.last_time_entries_checked` 在 18.0 移除。对账状态改由 `account.move` 侧实时判断。
+### 6.1 `mrp.document` 并入 `product.document` — CONFIRMED（推翻"无搬迁"说法）
 
-**迁移动作**：自定义报表若用这两个字段做"未对账伙伴"筛选，改为对 `account.move.line` 做 `('reconciled','=',False)` 聚合。注意旧字段是缓存值（有延迟），新做法是实时计算，性能敏感处需加索引或物化。
+```
+17.0  addons/mrp/models/mrp_document.py:11   _name = 'mrp.document'   （_inherits ir.attachment）
+18.0  addons/product/models/product_document.py:8   _name = 'product.document'
+18.0  addons/mrp/models/product_document.py:10,13
+      def _default_attached_on_mrp(self): ...
+      attached_on_mrp = fields.Selection(...)
+```
 
-#### 6.3.6 本章与其他文档的关系
+即：18.0 用 `product.document` + `attached_on_mrp ∈ {hidden, bom, ...}` 表达"这份文档挂在 BOM 还是产品上"。数据要按 `_inherits` 的 `ir_attachment_id` 关系搬，并补 `attached_on_mrp` 值。
 
-| 需求 | 去处 |
+### 6.2 `stock.assign.serial` 向导移除 — CONFIRMED
+
+```
+17.0  addons/stock/wizard/stock_assign_serial_numbers.py:9   _name = 'stock.assign.serial'
+18.0  文件与模型均无（仅 i18n .po 残留旧字段名）
+```
+
+18.0 的序列号录入改在 `stock.move.line` 的明细里直接填（`lot_name` / `lot_id`），无向导。自定义"批量分配序列号"按钮要重写。
+
+> 冷知识：18.0 自己的 `addons/mrp/tests/test_performance.py:96` 仍在 `self.env['stock.assign.serial']`——官方漏改的测试，不代表模型还在。
+
+### 6.3 `stock.move` 字段变更 — CONFIRMED
+
+移除：`product_type`（related Selection）、`show_reserved`（Boolean）。
+新增：`is_storable`、`location_final_id`、`never_product_template_attribute_value_ids`。
+
+`product_uom` 在 18.0 **没有**改成 `product_uom_id`（仍是 `stock_move.py:68` 的 `product_uom`）——这一改名属 19.0，别提前改。
+
+### 6.4 `ir.cron` 调度字段重排（重灾区）— CONFIRMED
+
+| 17.0 | 18.0 |
 |---|---|
-| 某业务模块的逐字段改名 | OpenUpgrade `upgrade_analysis.txt` |
-| 跨版本模型演变全局索引 | `Core_Models_Changelog.md` |
-| 本对框架级 API 改名 | 本章 6.1 |
-| EE 模块专属变更 | 需对照 EE 仓库，CE 源码查不到 |
+| `numbercall`（Integer） | **移除** → `remaining`（Integer）+ `done`（Integer） |
+| `doall`（Boolean） | **移除** → `remaining` 语义化 |
+| `past_nextcall`（Datetime） | **移除** |
+| — | `deactivate`（Boolean）、`failure_count`、`first_failure_date`、`timed_out_counter` 新增 |
 
-### 6.4 症状 → 修复索引
+任何写 `numbercall` 的 cron XML 在 18.0 安装时即报错（字段不存在）。数据迁移：`numbercall = -1` → `remaining = -1`；`numbercall = N` → `remaining = N`。
 
-| 18 安装/运行时症状 | 可能原因 | 修复锚点 |
+---
+
+## 第 7 章 · 邮件、讨论与设备
+
+### 7.1 `mail.partner.device` → `res.device`（从 mail 迁到 base）— CONFIRMED
+
+```
+17.0  addons/mail/models/partner_devices.py:17   _name = 'mail.partner.device'
+18.0  odoo/addons/base/models/res_device.py:176  _name = "res.device"
+18.0  odoo/addons/base/models/res_device.py:16   _name = "res.device.log"
+18.0  odoo/addons/base/models/res_users.py:388   device_ids = fields.One2many('res.device', 'user_id', ...)
+```
+
+设备（推送用的浏览器/手机注册）从 `mail` 提到 `base`，并多了一张 `res.device.log`（登录设备历史）。自定义推送模块要改模型名与模块依赖（`base` 而非 `mail`）。
+
+### 7.2 `mail.notification.web.push` → `mail.push` — CONFIRMED
+
+```
+17.0  addons/mail/models/web_push.py:14      _name = 'mail.notification.web.push'
+18.0  addons/mail/models/mail_push.py:15     _name = 'mail.push'
+```
+
+### 7.3 `mail.shortcode` 彻底移除 — CONFIRMED
+
+17.0: 4 处 → 18.0: **0 处**（全树，含 `.py` 与 `.xml`）。SMS 营销的快捷短语功能随之消失，无同名替代模型。自定义短信模板若用 `shortcode` 占位，需改成普通字段。
+
+### 7.4 `mail.message.description` 移除
+
+17.0 有 `description`（Char）→ 18.0 无。属低频字段，但报表/导出若引用会断。
+
+---
+
+## 第 8 章 · 支付与模块合并
+
+### 8.1 五个支付提供方模块被移除 — CONFIRMED
+
+| 17.0 有 | 18.0 |
+|---|---|
+| `payment_alipay` | 移除 |
+| `payment_ogone` | 移除 |
+| `payment_payulatam` | 移除 |
+| `payment_payumoney` | 移除 |
+| `payment_sips` | 移除 |
+| — | `payment_nuvei` 新增 |
+
+18.0 剩下的提供方：`adyen / aps / asiapay / authorize / buckaroo / custom / demo / flutterwave / mollie / nuvei / paypal / razorpay / stripe / worldline / xendit`。
+
+对国内用户最直接的影响是 **Alipay 不再随 CE 发行**：要么留在 17.0，要么自建 `payment_custom` 子类。
+
+### 8.2 `payment.provider` 的 9 个 `show_*` 字段全移除 — CONFIRMED
+
+`show_credentials_page`、`show_allow_tokenization`、`show_allow_express_checkout`、`show_auth_msg`、`show_cancel_msg`、`show_done_msg`、`show_pending_msg`、`show_pre_msg`、`require_currency` —— 18.0 全无（字段数 42 → 33）。可见性改由视图层按 `state` / `payment_method_ids` 条件控制。自定义 provider 模块里覆写这些字段的地方要删。
+
+### 8.3 `payment.transaction` 的 `callback_*` 全移除 — CONFIRMED
+
+`callback_hash`、`callback_is_done`、`callback_method`、`callback_model_id`、`callback_res_id` —— 18.0 无。旧的"支付完成回调到指定模型记录"机制被移除，改由各 provider 自己实现 `_process_notification_data` 后的业务挂钩。
+
+### 8.4 三个 product_configurator 模块并入宿主 — CONFIRMED
+
+| 17.0 模块 | 18.0 去向 | 证据 |
 |---|---|---|
-| `ValueError: Wrong value for ir.ui.view.type: 'tree'` | `<tree>` 未改 `<list>` | 第 1.1 / 4.1 章 |
-| 列表行不着色 | `colors="..."` 未改 `decoration-*` | 第 1.1 / 4.2 章 |
-| 安装时 `AttributeError: name_get` / 视图显示名异常 | `name_get` 已移除 | 第 2.1 章 |
-| 按名称搜索失效 | `_name_search` 已移除 | 第 2.2 章 |
-| `AttributeError: check_access_rights` | 改用 `check_access` | 第 2.3 章 |
-| `AttributeError: user_has_groups` | 改用 `env.user.has_group` | 第 2.3 章 |
-| `AttributeError: check_recursion` | 改用 `has_cycle` | 第 2.4 章 |
-| 字段 `group_operator` 告警/失效 | 改用 `aggregator` | 第 2.6 章 |
-| 搜索非存储 related 字段抛异常 | 改覆写 `search_fetch` | 第 2.7 章 |
-| 路由 import 时记弃用 | `type='json'`→`jsonrpc` | 第 5.1 章 |
-| 窗口动作仍显示 tree 视图 | `view_mode` 未改 | 第 1.1 章 |
-| 继承视图 XPath 失效 | `//tree` 未改 `//list` | 第 1.1 章 |
-| EE 升级后预算菜单消失 / `crossovered.budget` 报错 | 预算模型族已重写为 `budget.analytic` | 第 6.3.1 章 |
-| 产品 `detailed_type` 报 `AttributeError` | 该字段 18.0 移除 | 第 6.3.3 章 |
-| 无法批量分配序列号 | `stock.assign.serial` 向导移除 | 第 6.3.4 章 |
-| 核销撤销按钮点击无反应 | `account.unreconcile` 向导移除 | 第 6.3.4 章 |
-| "未对账伙伴"筛选失效 | `has_unreconciled_entries` 字段移除 | 第 6.3.5 章 |
+| `sale_product_configurator` | 并入 `sale` | `18.0 addons/sale/controllers/product_configurator.py`、`static/src/js/product_configurator_dialog/` |
+| `pos_sale_product_configurator` | 并入 `pos_sale` | `pos_sale/` 下无独立模块 |
+| `website_sale_product_configurator` | 并入 `website_sale` | 模块集 diff 中已移除 |
+
+`depends` 里的这三项要删；代码不用改（模型与 JS 都在）。
+
+### 8.5 测试模块合并（不是业务变更）
+
+`test_impex` / `test_xlsx_export` / `test_base_import` → 合并为新的 `test_import_export`。`export.group_operator` 等"模型消失"其实是**测试夹具模型**消失，不是业务模型——别写进迁移清单。
 
 ---
 
-## 第 7 章 · 缓存 / SQL、字段与域
+## 第 9 章 · EE 专属断裂
 
-### 7.1 SQL 安全拼接 — CONFIRMED（17.0 引入，18 沿用）
-
-`SQL(...)` 包装对象自 17.0（#134677）引入，17→18 **不变**。务必用 `SQL()` 组合 SQL，绝不拼接 f-string，避免注入。`inselect` 运算符已在 17.4 移除（见 2.7），改用 `SQL(..., field, [values])` 或 domain `in`。
-
-### 7.2 字段与域
-
-- `aggregator`（17.2）取代 `group_operator`（见 2.6）。
-- `Domain` API（`from odoo import Domain`，18.1 #170009）：优先用 `Domain.AND` / `Domain.OR` / `Domain.TRUE` / `Domain.FALSE` 替代 `expression.AND/OR`。
-- 声明式约束/索引（`models.Constraint` / `models.Index`，18.1 #175783）：**可选**新写法，覆盖旧 `_sql_constraints`；非强制。
-
-  ```python
-  # 18.1+ 可选
-  _name_unique = models.Constraint('UNIQUE(name)', 'Name must be unique.')
-  ```
-
-  > 注意：`_sql_constraints` 在 17→18 **仍可正常工作**，声明式 `models.Constraint` 是 18.1 起的可选现代写法，不强求。18→19 的 codemod `18.1-00-sql-constraint` 才会自动重写它。
-
-- 非存储 related 字段搜索抛出而非警告（见 2.7）。
-- `_read_group` 新签名自 16.3（#110737）已在 17 使用；18.2 起 `read_group` 被弃用、推荐 `_read_group`（属 18.2 Online，纳入本书范围约定）。
-
----
-
-## 第 8 章 · 认证 / 测试与校验
-
-- **安装时视图校验更严**：畸形 XPath / 缺失字段引用会在安装时抛错（见第 4.3 章自动补字段）。加一道视图 RNG 检查。
-- 以可见弃用警告启动服务（`--dev=all`），清掉**每一个** `DeprecationWarning`——它们是 18→19 的硬断裂前兆（Owl 3、ORM 包拆分等）。
-- 在 18.0 沙箱跑 `odoo-bin -u <module> --test-tags /<module>`；domain `TypeError` 与视图 RNG 错误放最后修（最"吵"）。
-- 17→18 对外部 JSON-2 / XML-RPC 测试契约**无改动**。
-
----
-
-## 第 9 章 · upgrade_code codemod
-
-### 9.1 运行 codemod
-
-`odoo-bin upgrade_code` 是 Odoo 自带源码重写工具。17→18 **只需从 18.0 安装**对 17 源码运行——但 18.0 树中唯一有效的脚本是 `17.5-01-tree-to-list`：
-
-```bash
-# 先 dry-run，在干净 git 分支上
-odoo-bin upgrade_code --from 17.0 \
-  --addons-path /path/to/addons --dry-run
-
-# 再真实运行（只重写 tree→list）
-odoo-bin upgrade_code --from 17.0 \
-  --addons-path /path/to/addons
-
-# 也可单跑该脚本
-odoo-bin --addons-path=${YOUR_PROJECT} upgrade_code \
-  --script 17.5-01-tree-to-list.py
-```
-
-- Codemod 只重写 **Python/XML/JS 源码**，不做数据迁移；数据升级留在模块 `migrations/18.0/` 脚本。
-- 逐文件审查 `git diff` 并在专用分支提交（社区反馈：`editable` / `create` / `default_order` 属性有时被移到标签外导致畸形 XML，必须人眼复核）。
-
-### 9.2 哪些脚本对 17→18 真正运行
-
-18.0 树 `odoo/upgrade_code/` 目录清单（已核实）：
-
-| Script | 重写内容 | 是否对 17→18 生效 |
-|---|---|---|
-| `17.5-00-example.py` | 模板示例，**非真实 codemod** | 否 |
-| `17.5-01-tree-to-list.py` | `<tree>`→`<list>`（XML/Python/JS 三处，跳过含 tree 的 XML-ID） | **是（唯一）** |
-
-> **作用域守卫**：`18.1-00-sql-constraint`、`18.1-02-route-jsonrpc`、`18.5-*` 等脚本**不在 18.0 树**中（它们随 19.0 发布，供 18→19 使用）。17→18 的 `type='json'`→`jsonrpc`（18.1）和 `models.Constraint`（18.1）**没有 codemod**，须手工改（见第 5.1 / 7.2 章）。
-
-### 9.3 Codemod 修不了、需手工的项
-
-- `name_get` → `display_name` / `_search_display_name`（第 2.1–2.2 章）。
-- `check_access_rights`/`check_access_rule`/`user_has_groups`/`check_recursion` → 新 API（第 2.3–2.4 章）。
-- `group_operator` → `aggregator`（第 2.6 章）。
-- `colors` → `decoration-*`（第 1.1 章）。
-- `type='json'` → `type='jsonrpc'`（第 5.1 章）。
-- `kanban-box` → `card`（第 4.5 章，`[verify]` 版本归属）。
-- `states` / `fields_view_get` / asset-SCSS（第 4.6–4.8 章，`[verify]`）。
-
-### 9.4 Scanner 契约
-
-随附的 `Odoo17to18Migration/scripts/scan_addon.py`（版本无关，从 19→20 技能逐字复制）标记发现项并打印 18.0 替换 + 是否有 codemod 覆盖：
-
-```bash
-python3 Odoo17to18Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
-# 退出码 1 = 有发现项
-```
-
-### 9.5 写自己的脚本
-
-要新增自定义 17→18 重写，放到 18.0 `odoo/upgrade_code/` 布局下（或本地 `migrations/18.0/` 的 pre/init 数据脚本）再跑。每个脚本单一职责、幂等；提交结果 `git diff` 时附上相关 `references/*.md` 的锚点。
-
----
-
-## 第 10 章 · 迁移实战清单
-
-### 10.1 Grep 速查（pattern → 动作 → 见章节）
+### 9.1 预算整族重写（EE 头号断裂）— CONFIRMED
 
 ```
-<tree                        → <list（第 1.1 / 4.1 章）
-colors="                     → decoration-*（第 1.1 章）
-tree_view_ref                → list_view_ref（第 1.1 章）
-view_mode.*tree             → list（第 1.1 章）
-//tree                      → //list（XPath，第 1.1 章）
-def name_get                → display_name 计算（第 2.1 章）
-def _name_search            → _search_display_name（第 2.2 章）
-check_access_rights(        → check_access(（第 2.3 章）
-check_access_rule(          → check_access(（第 2.3 章）
-_filter_access_rules        → _filtered_access(（第 2.3 章）
-user_has_groups(            → env.user.has_group(（第 2.3 章）
-check_recursion(            → has_cycle(（第 2.4 章）
-group_operator=             → aggregator=（第 2.6 章）
-inselect                   → in + Query/SQL（第 2.7 章）
-module-level _(            → self.env._(（第 2.7 章）
-type='json' 路由            → jsonrpc（第 5.1 章，18.1）
-kanban-box                 → card（第 4.5 章，[verify]）
-states= 字段属性            → invisible/readonly 条件（第 4.6 章，[verify]）
-fields_view_get(           → get_views(（第 4.7 章，[verify]）
-depends: ['web_editor']     → 18 仍可用，勿动（见第 4.9 章）
+17.0  account_budget/models/account_budget.py:16   _name = "account.budget.post"
+17.0  account_budget/models/account_budget.py:35   _name = "crossovered.budget"
+17.0  account_budget/models/account_budget.py:71   _name = "crossovered.budget.lines"
+
+18.0  account_budget/models/budget_analytic.py:10       _name = "budget.analytic"
+18.0  account_budget/models/budget_line.py:10           _name = 'budget.line'
+18.0  account_budget/reports/budget_report.py:7         _name = 'budget.report'
+18.0  account_budget/wizards/budget_split_wizard.py:11  _name = 'budget.split.wizard'
+18.0  account_budget/models/analytic_plan_fields_mixin.py
 ```
 
-### 10.2 端到端工作流
+语义变了：旧模型按**会计科目跨期**对比理论/实际金额；新模型挂在**分析计划**上（`analytic_plan_fields_mixin`），是"分析账户预算"。字段不是一一映射，需重新设计预算结构，并把历史预算转成基线（`budget.analytic` 支持 `parent_id` 修订链）。
 
-1. **Triage（扫描）**：`python3 Odoo17to18Migration/scripts/scan_addon.py /path/to/addons`——按文件分组列出发现项、行号、18.0 替换、是否被 codemod 覆盖。
-2. **Codemod（仅 tree→list）**：干净 git 分支上，从 18.0 安装跑 `odoo-bin upgrade_code --from 17.0 --dry-run` 再真实跑；逐文件审查 `git diff`（重点查 `editable`/`create`/`default_order` 是否畸形）。
-3. **人工映射**：对 scanner 标 `manual` 的项，套用对应章节替换（视图 → 第 1.1/4 章；ORM/API → 第 2 章；HTTP → 第 5.1 章；字段属性 → 第 2.6/7.2 章）。
-4. **校验**：重跑 scanner（期望 0 发现）；`odoo-bin -u <module> --test-tags /<module>`；用 `--dev=all` 启动清掉每个 `DeprecationWarning`（它们是 18→19 硬断裂）；最后修 domain `TypeError` 与视图 RNG 错误。
-5. **报告**：逐模块汇总——codemod 改动、人工编辑（附所用章节锚点）、剩余 `[verify]`/`[EE-verify]` 项、测试状态。
+> 判断模型存在性只看 `*.py`。18.0 的 `account_budget/i18n/*.po` 里仍有 `crossovered_budget` 字样，那是没重生成的翻译文件。
+
+### 9.2 `documents.folder` 并入 `documents.document` — CONFIRMED
+
+```
+17.0  documents/models/documents_folder.py:9    _name = 'documents.folder'
+18.0  无 documents.folder
+18.0  documents/models/documents_document.py:87
+      type = fields.Selection([('url','URL'), ('binary','File'), ('folder','Folder')], ...)
+18.0  documents/models/documents_document.py:131-134
+      folder_id = fields.Many2one('documents.document', ...)
+      children_ids = fields.One2many('documents.document', 'folder_id')
+```
+
+文件夹从独立模型降级为 `documents.document` 的一种 `type`，自引用 `folder_id` 建树。**所有 `documents.folder` 的权限行、菜单、报表都要改**。
+
+同时移除：`documents.workflow.rule`、`documents.workflow.action`、`documents.share`、`documents.facet`、`documents.shared.spreadsheet`；新增 `documents.access`（`documents_access.py:7`，按文档+伙伴授 viewer/editor 角色，带 `expiration_date`）。
+
+### 9.3 `account_consolidation` 整模块移除 — CONFIRMED
+
+17.0 的 `consolidation.chart/account/group/journal/journal.line/period/period.composition/rate/company_period/trial.balance.report.handler` 共 10 个模型 → 18.0 全无（`account_consolidation` 模块整个不在模块集中）。合并报表用户需评估替代方案。
+
+### 9.4 `sale_ebay` 整模块移除 — CONFIRMED
+
+`ebay.category / item.condition / link.listing / policy / site` → 18.0 全无。
+
+### 9.5 各国证书模型统一到 `certificate` 模块 — CONFIRMED
+
+```
+18.0  addons/certificate/__manifest__.py     depends ['base_setup'], category Hidden/Tools
+18.0  addons/certificate/models/certificate.py:21   _name = 'certificate.certificate'
+18.0  addons/certificate/models/key.py
+```
+
+17.0 各本地化模块自建的证书模型（`l10n_es_edi.certificate`、EE 的 `l10n_es_edi_facturae.certificate`、`l10n_cl.certificate`、`l10n_ec_edi.certificate`、`l10n_it_edi.certificate`、`l10n_mx_edi.certificate`、`l10n_pe_edi.certificate`）在 18.0 统一为 `certificate.certificate`。自定义证书读取/上传逻辑要改。
+
+### 9.6 EE 其余整模块移除
+
+`account_bacs` / `account_sepa` / `hr_payroll_account_sepa`（SEPA 迁走）、`hr_payroll.advice*` 与 `hr.salary.attachment.*`（工资条附件重构）、`data_merge`、`account_taxcloud` 全家、`l10n_br_edi_services` 等一批本地化服务模块。
 
 ---
 
-## 溯源附录（Provenance）
+## 第 10 章 · 前端与资源
 
-- **官方 ORM Changelog**：`odoo.com/documentation/18.0/developer/reference/backend/orm/changelog.html` 与 saas-18.2 版（PR #122085, #127353, #137031, #144747, #151597, #154132, #159528, #159909, #170009, #171371, #174844, #174967, #175783, #179148, #183636）。
-- **GitHub 18.0 源码核实**：`odoo/addons/base/models/ir_ui_view.py`（`type` 选单仅含 `list`、处理 `decoration-*`、无 `colors`）；`odoo/models.py`（`check_access`/`_search_display_name`/`has_group` 存在，`name_get`/`_name_search`/`check_access_rights`/`user_has_groups`/`check_recursion` 的 `def` 已移除）；`odoo/release.py`（`version_info = (18, 0, 0, ...)`）；`odoo/upgrade_code/`（仅 `17.5-00-example.py` 与 `17.5-01-tree-to-list.py`）。
-- **社区交叉核实**：OCA `maintainer-tools`《Migration to version 18.0》；Cybrosys《Odoo 18 v/s Odoo 17》；ODIWARE《17 to 18 Migration Guide》；DeployMonkey《Odoo 18 Breaking Changes》。
-- **核查日期**：2026-11-01。
-- **诚实标注**：`[verify]` 项（PG 地板、kanban-box 版本归属、states 属性、fields_view_get、asset/SCSS）源自单一社区来源，已注明待 18.0 源码最终确认，未以确证语气陈述。
+### 10.1 `html_editor` 成为独立模块 — CONFIRMED
+
+```
+18.0  addons/html_editor/__manifest__.py
+      'name': "HTML Editor" ... 'depends': ['base', 'bus', 'web'], 'auto_install': True
+18.0  addons/web_editor/__manifest__.py:12
+      'depends': ['bus', 'web', 'html_editor'],
+```
+
+17.0 没有 `html_editor` 模块。18.0 把富文本编辑器抽成"可扩展组件 + 插件系统"，`web_editor` 反而依赖它。自定义编辑器插件（原 `wysiwyg` 体系）要迁到新插件 API；只调 `HtmlField` 的业务代码不受影响。
+
+### 10.2 资源包新增三个键 — CONFIRMED
+
+| 18.0 新键 | 说明 |
+|---|---|
+| `web.assets_jquery` | jQuery 从核心包拆出独立 bundle |
+| `web.assets_backend_lazy` | 后端懒加载包 |
+| `web.assets_backend_lazy_dark` | 暗色模式的懒加载包 |
+
+17.0 只有 `web.assets_backend` / `web.assets_frontend*` 等。自定义模块若往 `assets_backend` 塞重型 JS，建议改挂 `assets_backend_lazy`。
+
+### 10.3 OWL 运行时**没有**变化 — CONFIRMED（重要红线）
+
+```
+17.0  addons/web/static/lib/owl/owl.js  sha256 = 284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e
+18.0  addons/web/static/lib/owl/owl.js  sha256 = 284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e
+```
+
+逐字节相同。同理 `jquery.js` 两版都是 10992 行。所以：
+
+- "Odoo 18 升级了 OWL 导致前端全崩"——**不成立**
+- "Odoo 18 移除了 jQuery"——**不成立**（只是拆包）
+- OWL 3 / ORM 包拆分属 18→19，别提前改
 
 ---
 
-*本烹饪书（单卷）覆盖 17.0 → 18.0 的视图层（tree→list 头号改动）、ORM/模型 API（name_get/check_access/user_has_groups/check_recursion 移除与替代）、字段属性（aggregator）、HTTP 路由（jsonrpc）、以及有限的 codemod 面。机器可读的映射表与扫描器见同目录 `Odoo17to18Migration/`。下一跳 18→19（Owl 3 / ORM 包拆分 / 安全模型重构）由对应技能处理。*
+## 第 11 章 · 迁移实战清单
+
+### 11.1 grep 速查
+
+```
+<tree                          → <list（含 </tree>、/> 自闭合）
+view_mode.*tree                → view_mode.*list（XML 字段值也要改）
+tree_view_ref                  → list_view_ref
+//tree                         → //list（XPath）
+mode="tree"                    → mode="list"
+'type': 'tree'                 → 'type': 'list'（codemod 不管，手工）
+kanban-box                     → card（弃用警告，可延后）
+def name_get                   → @api.depends(...) def _compute_display_name
+def _name_search               → def _search_display_name
+user_has_groups(               → env.user.has_group( / has_groups(
+check_access_rights(           → check_access( / has_access(
+_filter_access_rules           → _filtered_access
+_check_recursion               → _has_cycle（注意返回值语义反向）
+group_operator=                → aggregator=
+detailed_type                  → type + is_storable
+priority.*Favorite             → is_favorite
+pos.combo / pos.combo.line     → product.combo / product.combo.item
+mrp.document                   → product.document + attached_on_mrp
+mail.partner.device            → res.device
+mail.notification.web.push     → mail.push
+numbercall / doall             → remaining / done
+to_check                       → checked（逻辑取反）
+made_sequence_hole             → made_sequence_gap
+reversal_move_id               → reversal_move_ids
+send_and_print_values          → sending_data
+has_unreconciled_entries       → account.move.line 聚合
+crossovered.budget             → budget.analytic + budget.line（EE）
+documents.folder               → documents.document(type='folder')（EE）
+account_lock / account_audit_trail  → 删依赖，逻辑已在 account
+```
+
+### 11.2 端到端流程
+
+1. **备份 `ir_property`**：`CREATE TABLE ir_property_backup AS SELECT * FROM ir_property;`（第 2 章）
+2. **跑 codemod**：18.0 安装下 `odoo-bin upgrade_code --from 17.0 --addons-path ... --dry-run`，只跑 `17.5-01-tree-to-list`；逐文件审 `git diff`（重点 `editable`/`create`/`default_order` 是否被挪出标签）
+3. **手工补 codemod 缺口**：Python 的 `{'type':'tree'}`、DB 存量视图、`view_mode` 字符串
+4. **改 ORM 三件套**：`name_get` → `_compute_display_name`；`_name_search` → `_search_display_name`；权限 API
+5. **按领域过**：产品（第 4）、会计（第 5）、制造库存（第 6）、邮件（第 7）、支付（第 8）、EE（第 9）
+6. **过静默失效清单**（11.3）
+7. **测试**：`odoo-bin -u MODULE --test-tags /MODULE`，并额外跑 `--test-tags /base:TestModelDeprecations,deprecation`（会主动抓 `name_get` 等四属性）
+8. **清 warning**：`--dev=all` 启动，`group_operator` / `kanban-box` / `check_access_rights` 都会提示
+
+### 11.3 静默失效清单（不报错但行为变了）
+
+| # | 现象 | 根因 | 检查点 |
+|---|---|---|---|
+| 1 | 自定义列表视图不生效，显示默认列表 | `view_mode="tree,form"` 在 18.0 解析不到 tree 视图，回退默认 | 搜索所有 `view_mode` |
+| 2 | 继承视图的改动"消失" | XPath `//tree/...` 匹配不到 | 搜索 `//tree` |
+| 3 | 下拉联想搜索行为退化 | `_name_search` 不再被调用 | 搜索 `def _name_search` |
+| 4 | 非存储相关字段过滤"不过滤了" | 该字段判断被跳过（18.0 相关字段搜索行为变化） | 用 `[verify]` 实测 |
+| 5 | 产品"可库存"判断恒为假 | `detailed_type == 'product'` 在 18.0 永假 | 搜索 `detailed_type` / `== 'product'` |
+| 6 | 多公司配置读不到值 | `ir.property` 数据未搬到 jsonb 列 | 升级后核对目标表 jsonb 内容 |
+| 7 | 会计"待检查"筛选结果反了 | `to_check` 语义被 `checked` 反转 | 搜索 `to_check` |
+| 8 | cron 不跑 / 跑一次就停 | `numbercall` 未迁到 `remaining` | 检查 `ir_cron` 表 `remaining` |
+| 9 | 设备推送收不到 | `mail.partner.device` 数据未迁到 `res.device` | 检查 `res_device` 行数 |
+| 10 | Documents 目录树全平 | `documents.folder` 数据未转 `documents.document(type='folder')` | 检查 `documents_document` 的 `folder_id` |
+
+---
+
+## 附录 A · 溯源
+
+- **CE 源码**：`/Volumes/ssd-1tb/_repos/odoo`，分支 `17.0` / `18.0`。
+- **EE 源码**：`/Volumes/ssd-1tb/_repos/odoo-enterprise`，分支 `17.0` / `18.0`。
+- **关键取证位置一览**：
+
+| 结论 | 位置 |
+|---|---|
+| 视图类型枚举去 `tree` | `18.0 odoo/addons/base/models/ir_ui_view.py:153-161` |
+| 类型由 arch 根标签推导 | `18.0 ir_ui_view.py:506` |
+| `attrs`/`states` 硬拒 | `18.0 ir_ui_view.py:385-387` |
+| `kanban-box` 弃用警告 | `18.0 ir_ui_view.py:1516-1517` |
+| `column_invisible` 两版都有 | `ir_ui_view.py:34`（18）、`:37`（17） |
+| act_window `view_mode` 默认值 | `18.0 ir_actions.py:312` / `17.0 :280` |
+| `ir.property` 定义 | `17.0 odoo/addons/base/models/ir_property.py:38` |
+| company_dependent 存 jsonb | `18.0 odoo/fields.py:178-183`、`:774` |
+| jsonb 字段约束 | `18.0 odoo/fields.py:461-471` |
+| 默认值回退走 `ir.default` | `18.0 odoo/fields.py:785-792` |
+| `name_get` 定义 / 移除 | `17.0 odoo/models.py:1694` → 18.0 无 |
+| 弃用巡检测试 | `18.0 odoo/addons/base/tests/test_deprecation.py:7-37` |
+| `_name_search` / `_search_display_name` | `17.0 models.py:1773` → `18.0 :1823` |
+| `name_search` 直接搜 display_name | `18.0 odoo/models.py:1911-1913` |
+| `check_access` / `has_access` | `18.0 odoo/models.py:4442,4459` |
+| `check_access_rights` 弃用实现 | `18.0 odoo/models.py:4503-4521` |
+| `_has_cycle` | `18.0 odoo/models.py:6012` |
+| `aggregator` 及兼容 shim | `18.0 odoo/fields.py:326,480-482` |
+| Python 版本地板 | `18.0 odoo/__init__.py:19-20`（`MIN_PY_VERSION = (3, 10)`，3.10 ≤ v < 3.14） |
+| 产品类型枚举 | `18.0 addons/product/models/product_template.py:59-71` |
+| `is_storable` | `18.0 addons/stock/models/product.py:714` |
+| `pos.combo` → `product.combo` | `17.0 pos_combo.py:19` → `18.0 product/models/product_combo.py:8` |
+| `mrp.document` → `product.document` | `17.0 mrp_document.py:11` → `18.0 mrp/models/product_document.py:10,13` |
+| `res.device` | `18.0 odoo/addons/base/models/res_device.py:16,176` |
+| `mail.push` | `18.0 addons/mail/models/mail_push.py:15` |
+| `certificate.certificate` | `18.0 addons/certificate/models/certificate.py:21` |
+| EE 预算新旧模型 | `17.0 account_budget/models/account_budget.py:16,35,71` → `18.0 budget_analytic.py:10` 等 |
+| `documents.folder` 并入 | `17.0 documents_folder.py:9` → `18.0 documents_document.py:87,131` |
+| `html_editor` 依赖关系 | `18.0 html_editor/__manifest__.py`、`web_editor/__manifest__.py:12` |
+| OWL 运行时未变 | 两版 `owl.js` 同 sha256 |
+| codemod 清单 | `18.0 odoo/upgrade_code/17.5-00-example.py`、`17.5-01-tree-to-list.py` |
+
+## 附录 B · 待核清单
+
+| # | 项 | 现状 | 核实方法 |
+|---|---|---|---|
+| V1 | 非存储 related 字段搜索是否改为抛错 | `[verify]` | 在 18.0 对 related 非存储字段做 domain 搜索实测 |
+| V2 | `copy()` 多记录支持的确切边界 | `[verify]` | 读 `18.0 odoo/models.py` 的 `copy` 实现 |
+| V3 | PostgreSQL 最低版本 | `[verify]` | 18.0 未在 `release.py` 硬编码 PG 版本，需查官方 setup/文档 |
+| V4 | POS 前端是否已整体 OWL 化（自定义 widget 失效面） | 未取证 | 对比 `point_of_sale/static/src/` 目录结构 |
+| V5 | `payment.provider` 的 9 个 `show_*` 是否有视图层替代字段 | 部分 | 读 `payment/views/payment_provider_views.xml` |
+| V6 | EE `hr_payroll` 工资条附件重构的字段级差异 | 未取证 | 对比 EE 两版 `hr_payroll/models/hr_payslip.py` |
+| V7 | `l10n_*` 各本地化模块的证书迁移脚本是否存在 | 未取证 | 查各 `l10n_*` 的 `migrations/18.0/` |
+| V8 | `account.move.send` 向导在 18.0 是否再改 | 未取证 | 对比两版 `account/wizard/account_move_send.py` |
+| V9 | `ir.attachment` 与 `product.document` 的 `_inherits` 迁移路径 | 部分 | 读 OpenUpgrade 18.0 脚本 |
+
+## 附录 C · 配套参考表索引
+
+| 文件 | 内容 |
+|---|---|
+| `references/views-list.md` | tree→list 的五处改法、codemod 覆盖与缺口、存量 DB 处理、kanban-box |
+| `references/orm-api.md` | `name_get`/`_name_search`/权限三合一/`_has_cycle`/`aggregator`、弃用巡检测试 |
+| `references/ir-property-jsonb.md` | `ir.property` → jsonb 的存储机制、字段约束、数据迁移配方 |
+| `references/business-models.md` | 产品类型与 combo、`mrp.document`、`stock.move`、`ir.cron`、`account.move`、EE 预算与文档 |
+| `references/payment-modules.md` | 支付提供方移除、provider/tx 字段、三模块合并、测试模块合并 |
+| `references/http-rpc-mail.md` | 路由与 RPC、`res.device`、`mail.push`、`mail.shortcode` |
+| `references/modules-mapping.md` | 模块增删总表、manifest 依赖改法 |
+| `references/security.md` | 权限 API 迁移、模型改名后的 ACL 行、`documents.access` |
+| `references/upgrade-code.md` | codemod 用法、必写的数据迁移五类、迁移脚本骨架 |
+
+---
+
+*本烹饪书覆盖 17.0 → 18.0：存储层（`ir.property` → jsonb）、视图层（tree→list）、ORM API（`name_get`/`_name_search`/权限/`_has_cycle`/`aggregator`）、产品与会计字段重排、`ir.cron` 调度、邮件设备、支付模块收缩、EE 四大子系统（预算/文档/合并/证书）、前端 `html_editor`。机器可读映射与扫描器见同目录 `Odoo17to18Migration/`。下一跳 18→19（OWL 3 / ORM 包拆分）由对应技能处理。*
