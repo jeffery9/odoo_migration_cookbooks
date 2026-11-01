@@ -133,11 +133,19 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 | **EE** `sale.subscription` 族（11 个模型）**移除** → `sale.order` + `sale.order.template`/`.line`/`.option` + `sale.order.stage`/`.log`/`.alert`/`.close.reason` + `sale.temporal.recurrence` | **15 → 16** | 源码：EE 模型集 diff；`sale_subscription/models/sale_order.py:22`、`sale_order_template.py:9/66/82` |
 | **EE** `calendar.appointment.*` → `appointment.*`；`rental.pricing` → `product.pricing`（`sale_temporal`） | **15 → 16** | 源码：EE 模型集 diff |
 | `mail.resend.cancel` / `sms.cancel` / `snailmail.letter.cancel` **移除** → `template.reset.mixin`；`product.tag`、`onboarding.*`、`data_recycle.*`、`privacy.*`、`ir.binary`、`mail.message.schedule` **新增** | **15 → 16** | 源码：模型集 diff |
-| `account.*.template` 模型族**移除**（科目表模板改为 Python/CSV 数据） | **16 → 17** | 源码：16.0 存在，17.0 不存在 |
-| `account.invoice.send` → `account.move.send` | **16 → 17** | 源码：16.0 `invoice_send.py`，17.0 `move_send.py` |
-| `hr.plan` / `hr.plan.activity.type` / `hr.plan.wizard` **移除**（通用 `mail.activity.plan` 保留） | **16 → 17** | 源码：16.0 存在，17.0 不存在 |
-| `stock.immediate.transfer`、`mrp.immediate.production` 向导**移除** | **16 → 17** | 源码：16.0 存在，17.0 不存在 |
-| `res.partner.display_name` → `complete_name`（字段） | **16 → 17** | 源码：16.0 vs 17.0 `res_partner.py` |
+| `account.*.template` 模型族**移除**（10 个模板模型：`account.account/tax/tax.repartition.line/fiscal.position{,.account,.tax}/group/reconcile.model{,.line}.template`），科目表改由 `data/template/*.csv` + `_get_chart_template_data()` 装载；模块 `l10n_generic_coa`、`l10n_multilang`、`account_sequence` 消失（并入 `account`），`l10n_de_skr03/04` 并入 `l10n_de` | **16 → 17** | 源码：模型集 diff + `17.0 addons/account/models/chart_template.py:89/157/695`；16.0 `:518` |
+| `account.invoice.send` → `account.move.send`（**架构替换**：多发票 `move_ids`+`mode`、下载/打印/附件开关，字段不兼容） | **16 → 17** | 源码：`17.0 addons/account/wizard/account_move_send.py:10`；16.0 `account.invoice.send` 存在 |
+| `mail.channel` / `mail.channel.member` / `mail.channel.rtc.session` → `discuss.channel*` | **16 → 17** | 源码：`17.0 addons/mail/models/discuss/discuss_channel.py:32`；16.0 全树无 `discuss.channel` |
+| `payment.icon` **移除** → `payment.method`；`provider.payment_icon_ids` → `payment_method_ids`；provider `support_fees`/`fees_*` 移除；`transaction.fees` 移除、新增 `payment_method_id`/`payment_method_code` | **16 → 17** | 源码：`17.0 addons/payment/models/payment_method.py:10` + provider/transaction 字段集对照 |
+| `note.note` / `note.stage` / `note.tag` **移除**（`note` 模块整块消失），替代为新模块 `project_todo`（笔记 = 无项目的 `project.task`） | **16 → 17** | 源码：16.0 `addons/note/__manifest__.py`（`application: True`）；17.0 无该目录，新增 `addons/project_todo/` |
+| `repair.fee` / `repair.line` **移除** → 费用走 `sale.order.line`（`sale_order_id`/`sale_order_line_id`）、工序走 `stock.move`（`move_ids`）；`invoice_*`/`pricelist_id`/`amount_*` 一并移除 | **16 → 17** | 源码：模型集 diff + 16/17 `addons/repair/models/repair.py` 字段对照 |
+| `hr.plan` / `hr.plan.activity.type` / `hr.plan.wizard` **移除** → **17.0 新增**的 `mail.activity.plan` / `.template` / `mail.activity.schedule` | **16 → 17** | 源码：16.0 有、17.0 无；`mail.activity.plan*` 16.0 无、17.0 有 |
+| `sms.api` 模型**移除** → `SmsApi` 类 + `res.company._get_sms_api_class()`（`sms_twilio` 为样板）；新增 `sms.tracker` | **16 → 17** | 源码：`17.0 addons/sms/models/res_company.py:9`、`sms/models/sms_sms.py`（`_split_by_api`/`_send_with_api`） |
+| `ir.server.object.lines` **移除** → `ir.actions.server.update_field_id`/`update_path`/`update_boolean_value` | **16 → 17** | 源码：`17.0 odoo/addons/base/models/ir_actions.py:536-546` |
+| `stock.immediate.transfer`、`mrp.immediate.production` 向导**移除**；`stock.picking.immediate_transfer`/`show_validate`/`show_mark_as_todo` 字段移除（`signature` 仍在） | **16 → 17** | 源码：模型集 diff + `17.0 addons/stock/models/stock_picking.py:510`（signature 保留） |
+| `product.document` **新增**（`_inherits` `ir.attachment`）；`sale.order.discount` **新增**；`mail.alias.domain`、`mail.message.translation`、`spreadsheet.mixin`、`ir.model.inherit` **新增** | **16 → 17** | 源码：`product/models/product_document.py:8`、`sale/wizard/sale_order_discount.py:11`、`mail/models/mail_alias_domain.py:15`、`mail/models/mail_message_translation.py:9`、`spreadsheet/models/spreadsheet_mixin.py:12`、`base/models/ir_model.py:1369` |
+| `res.partner` 新增**存储** `complete_name`（`store=True, index=True`，`_order = "complete_name ASC, id DESC"`）；`translated_display_name` 移除 | **16 → 17** | 源码：`17.0 odoo/addons/base/models/res_partner.py:210/366`；16.0 同文件无 `complete_name`、有 `translated_display_name:205` |
+| 模块改名 `sale_quotation_builder` → `sale_pdf_quote_builder`；`mailing.contact.subscription` → `mailing.subscription`；`restaurant.printer` → `pos.printer`；`report.stock.report_product_{product,template}_replenishment` → `stock.forecasted_product_*`；`report.product.report_producttemplatelabel` 拆成 2x7/4x12/4x12noprice/4x7 | **16 → 17** | 源码：模块/模型集 diff |
 | `product.combo` / `product.combo.item` 模型**新增**（17.0 只有 POS 的 `pos.combo`） | **17 → 18** | 源码：17.0 无，18.0 `product` 有 |
 | `product.template.detailed_type` **移除** | **17 → 18** | 源码：17.0 存在，18.0 不存在 |
 | `stock.assign.serial`、`account.unreconcile`、`mrp.document` 模型**移除** | **17 → 18** | 源码：17.0 存在，18.0 不存在（CE 与 EE） |
@@ -206,6 +214,15 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 - `@api.multi` 移除 → **12→13**（12.0 `api.py:336` 仍定义 `def multi`；13.0 起没有，14/15/16 同样没有）。把它列成 15→16 断裂在构造上就不成立，并会产生扫描器误报。
 - `track_visibility` → `tracking` → **18→19**（16.0 `mail_thread.py:565`、17.0 `:584` 仍 `getattr(field, 'track_visibility', None)`；19.0 归零）。不是 15→16、16→17、17→18。
 - `t-raw` **15.0 移除** → 两半都错：15.0 只是*弃用*，且**从未移除**（16.0/17.0/18.0/19.0 都保留弃用分支并告警）。"16.0 `qweb.py` 里没有 `t-raw`"是因为文件已改名为 `ir_qweb.py`，那里有 7 处。
+- `mail.channel` → `discuss.channel` "属 18.0" → **属 16→17**：17.0 `mail/models/discuss/discuss_channel.py:32` 已是 `_name = 'discuss.channel'`，16.0 全树没有 `discuss.channel`。把它推迟到 17→18 会让讨论/直播客服定制在 17.0 直接 `KeyError`。
+- `note.note` → `project.task` "纯属虚构/17+ 都没有该模型" → **属 16→17**：16.0 有 `addons/note`（`note.note`/`.stage`/`.tag`，`application: True`），17.0 整模块消失，替代模块 `project_todo`。正确表述是"16→17 移除并改为 `project_todo`"，不是"从不存在"。同理 `hr.plan` 的替代 `mail.activity.plan` 是 **17.0 新增**，不是"一直存在"。
+- `column_invisible` "17.0 新要求" → **不是变更**：16.0 核心视图已在用 `column_invisible`（如 `account/views/account_move_views.xml`），17.0 只是把它列入 `VIEW_MODIFIERS`。批量把 `invisible="1"` 改成 `column_invisible="1"` 不是 16→17 的修复项。
+- Python 字段 `states` "17 被拒" → **仅告警**：`17.0 odoo/fields.py:539-540` 发 `UserWarning`，不抛异常；但修饰语义消失（该只读的字段变可写），属**静默失效**。
+- `name_get` "自 16.4 弃用" → 以源码为准：16.0 `models.py` 无告警，**17.0 `models.py:1694-1712` 才 `warnings.warn(..., DeprecationWarning)`**，18.0 移除。替代配方是覆写 `_compute_display_name`，不是重声明 `display_name` 字段。
+- `active_id` / `active_model` "是视图 context 问题" → 实为**视图表达式**内置变量弃用（`17.0 ir_ui_view.py:2940-2941`）；按钮 `context="{'default_x': active_id}"` 在 17.0 语义不变，不要改。
+- `SQL()` "16→17 不变" → **17.0 新增**：`odoo/tools/sql.py` 仅存在于 17.0（16.0 无该文件）。旧字符串拼接仍能跑，但新代码应改用 `SQL`。
+- `sale_quotation_builder` "17.0 仍存在" → **改名为 `sale_pdf_quote_builder`**（16.0 有前者无后者，17.0 反之）。
+- `l10n_generic_coa` / `l10n_multilang` "必备依赖" → **17.0 均不存在**（并入 `account`）；`account_sequence`、`pos_cache` 同理。
 
 ### 4.2 语义误读类
 
