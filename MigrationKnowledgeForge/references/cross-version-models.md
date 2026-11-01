@@ -21,8 +21,9 @@ this meta-skill).
 
 ## Anatomy of `Core_Models_Changelog.md`
 
-1. **Legend + version-scope red lines** — state the first-appears discipline and link
-   to `version-scope-redlines.md`. This is what keeps the index honest.
+1. **Legend + version-scope red lines** — state the first-appears discipline and link to
+   the workspace knowledge base (`Odoo_Version_Knowledge.md` §1/§4). This is what keeps
+   the index honest. Do **not** restate the ownership table here — it has one home.
 2. **Core model change-event table** — one row per (model, change, version-pair), with
    columns `model`, `change type` ∈ {rename, field-added, field-removed, field-renamed,
    deprecated, behaviour}, `version pair`, `confidence` ∈ {CONFIRMED, `[verify]`,
@@ -32,7 +33,8 @@ this meta-skill).
 3. **Per-pair summary** — for each X→Y, a one-paragraph "what happened at the business
    model layer", so a reader sees the whole arc 5→20 at a glance.
 4. **Red-line exclusions** — explicit "these look like breaks but are owned elsewhere"
-   table (mirrors `version-scope-redlines.md`).
+   table; a *digest* of `Odoo_Version_Knowledge.md` §4 limited to business-model rows,
+   never a second source of truth.
 5. **Tooling + maintenance SOP** — how to recompute via `diff_core_models.py` and how
    to promote `[verify]` → `CONFIRMED`.
 

@@ -24,7 +24,7 @@
 
 | 路径 | 作用 |
 |---|---|
-| `MigrationKnowledgeForge/` | **元技能**：构建任一版本对产物的方法论 + 脚本（pipeline A–F） |
+| `MigrationKnowledgeForge/` | **元技能**：构建任一版本对产物的方法论 + 脚本（pipeline A–G）。**只放方法论，不放 Odoo 版本事实** |
 | `Odoo19to20Migration/` | 已完成的 19→20 技能（SKILL + 6 份 references + 扫描器） |
 | `Odoo18to19Migration/` | 已完成的 18→19 技能 + 配套 `Odoo_Migration_Cookbook_18_to_19.md` |
 | `Odoo17to18Migration/` | 已完成的 17→18 技能 + 配套 `Odoo_Migration_Cookbook_17_to_18.md` |
@@ -41,7 +41,8 @@
 | `Odoo6to7Migration/` | 已完成的 6→7 技能 + 配套 `Odoo_Migration_Cookbook_6_to_7.md`（**7.0 无 upgrade_code codemod；res.partner.address 移除/update_xml→data 手工**） |
 | `Odoo5to6Migration/` | 已完成的 5→6 技能 + 配套 `Odoo_Migration_Cookbook_5_to_6.md`（**6.0 无 upgrade_code codemod；__terp__→__openerp__/init_xml 等合并手工**） |
 | `Odoo_Migration_Cookbook_19_to_20.md` + `*.pdf` | 19→20 烹饪书（Markdown 统一卷 + 卷一修复版 + 卷二） |
-| `Core_Models_Changelog.md` | **核心业务模型跨版本(5→20)变更追踪总表**：模型改名 / 字段增删 / 废弃 / 行为变化全局索引，含可信度与版本作用域红线 |
+| `Odoo_Version_Knowledge.md` | **版本知识库（事实层）**：分支结构矩阵、变更权威归属表（谁拥有哪个断裂，5→20）、反例表、维护 SOP——版本作用域的唯一权威 |
+| `Core_Models_Changelog.md` | **核心业务模型跨版本(5→20)变更追踪总表**：模型改名 / 字段增删 / 废弃 / 行为变化全局索引，含可信度；红线表是知识库 §4 的业务模型层摘录 |
 | `scripts/diff_core_models.py` | 跨版本模型/字段 diff 工具（本地 git 优先：`--repo`+`--ref-a/--ref-b`+`--scan-modules`/`--model`，自动定位模块目录；网络 `--pairs` 兜底），比对两版本 `_name`/`fields.X` 变化，生成可并入上表的 Markdown 清单 |
 | `work/<version>/` | 各版本对的**中间产物归档**（研究来源、待核实追踪、一致性脚本；现含 `5to6` … `10to11` 与 `11to12` … `18to19`） |
 | `FIX_NOTES.md` | 19→20 卷一 PDF 修复说明（裁切补全 + 信息抹除） |
@@ -52,7 +53,9 @@
 
 走元技能的 **pipeline F**：
 
-1. 读 `MigrationKnowledgeForge/references/odoo-version-pairs.md` 的结构矩阵与预设。
+1. 读 `Odoo_Version_Knowledge.md` §2 的分支结构矩阵（分支形态、`upgrade_code` 可用性、视图类型、Python 下限），
+   并按 §3「权威归属表」核对候选变更的真实归属；流程与预设见
+   `MigrationKnowledgeForge/references/pair-instantiation.md`。
 2. `python3 MigrationKnowledgeForge/scripts/branch_diff.py --repo odoo/odoo --a 17.0 --b 18.0 --pairs "…" --kind defs|exports|classes|grep`
 3. 用 `references/source-diff-mining.md` 的 **S1–S6 信源优先级**确认每条候选变更。
 4. **先写 Cookbook**（pipeline C，单卷）。
@@ -99,5 +102,8 @@
 
 - 不要跳过 Cookbook 直接写 Skill。
 - 不要把 19→20 专属条目套用到低版本。
+- 不要把 **Odoo 版本差异知识**（分支结构矩阵、变更归属表、反例清单）写进
+  `MigrationKnowledgeForge/references/`——那里只放方法论；版本事实一律写
+  `Odoo_Version_Knowledge.md`，业务模型层写 `Core_Models_Changelog.md`，技能只做引用。
 - 不要把 `work/<version>/` 的中间产物当作交付件发布（它是修订用的"记忆"）。
 - 不要删除 `.workbuddy/` 目录（项目记忆，非临时缓存）。

@@ -5,7 +5,7 @@
 > 原 `META_SKILL.md` 中独有的内容已融合进 `MigrationKnowledgeForge`：
 > - **产物契约（Cookbook + Skill，先 Cookbook 后 Skill）** → `MigrationKnowledgeForge/SKILL.md` 的 `## Product contract`。
 > - **研究来源优先级 S1–S6** → `references/source-diff-mining.md` 的 `## Research source ranking (S1–S6)`。
-> - **版本作用域纪律 + 反例** → `references/odoo-version-pairs.md` 的 `## Version-scope discipline`。
+> - **版本作用域纪律 + 反例** → 纪律见 `Odoo_Version_Knowledge.md` §1，反例见其 §4（版本事实属知识库，不进元技能 references）。
 > - **`work/<version>/` 中间产物归档约定** → `SKILL.md` 的 `## Intermediate artifact archive` + `references/intermediate-archive.md`。
 > - **两部分质量门禁** → `SKILL.md` 的 `## Quality gates (per version pair)`。
 > - **跨版本硬规则示例（版本专属事实 / 前端大跳跃 / 运行环境下限）** → `references/skill-authoring.md` 的 `## Version-specific notes & big jumps`。
