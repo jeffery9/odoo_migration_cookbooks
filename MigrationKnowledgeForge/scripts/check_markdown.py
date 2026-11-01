@@ -100,6 +100,11 @@ def check(path):
                 for m in RAW_TAG.finditer(plain):
                     issues.append((no, 'raw-html-tag', m.group(0)[:50]))
                 for m in LINKISH.finditer(plain):
+                    # Inline code was replaced by a \x00<n>\x00 placeholder, so a
+                    # legit link such as [`file`](./file) degrades to [<NUL>0<NUL>](.
+                    # Skip those; only flag links whose text is literal.
+                    if '\x00' in m.group(0):
+                        continue
                     issues.append((no, 'accidental-link', m.group(0)[:50]))
         prev, prev_no = cls, no
     if in_fence:
