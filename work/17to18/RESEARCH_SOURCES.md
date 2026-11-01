@@ -1,58 +1,128 @@
 # 17→18 研究来源查证地图（中间产物 · 修订时复用）
 
 > 本文件是 17→18 迁移 **Cookbook（`Odoo_Migration_Cookbook_17_to_18.md`）** 与 **Skill（`Odoo17to18Migration/`）** 的"查证地图"。
-> 用途：将来修订（核实 `[verify]` 项、补充内容、或把 Cookbook 渲染成 PDF）时，直接按本图去对应来源复核，无需从零检索。
-> 所有变更最终须对照 `github.com/odoo/odoo` 的 **`17.0` / `18.0`** 分支（EE 项对照 Enterprise 18.0 树）确认。
+> 用途：将来修订（核实 `[verify]` 项、补充内容、或把 Cookbook 渲染成 PDF）时，直接按本图复核，无需从零检索。
+>
+> **来源优先级（本轮确立）**：本地 git 仓库一手源码 > 官方 changelog / PR 号 > 社区文章。
+> 社区文章只用于"提出待验证的说法"，**不得作为结论支撑**。上一版有多条结论直接采信社区指南，本轮被源码推翻 11 条（见 `VERIFY_TRACKER.md` D 表）。
 
-## 一、官方来源（odoo.com/18.0 ORM Changelog 及 PR）
+## A. 一手来源（本轮全部结论的出处）
 
-| PR | 变更 | 归属版本 | 状态 |
-|---|---|---|---|
-| #122085 | `name_get()` 弃用 | 16.4 弃用，**18.0 移除** | CONFIRMED（移除已核实 18.0 `models.py`） |
-| #127353 | `group_operator` → `aggregator` | 17.2 | CONFIRMED |
-| #137031 | 视图缺失字段自动补 `invisible` | 18.0 | CONFIRMED |
-| #144747 | `_flush_search()` 弃用 | 17.1 | CONFIRMED |
-| #151597 | `user_has_groups` 移除 → `env.user.has_group` | 18.0 | CONFIRMED（移除已核实 18.0 `models.py`） |
-| #154132 | `copy`/`copy_data` 多记录 | 18.0 | CONFIRMED |
-| #159528 | 日期粒度 `month_number`/`quarter_number`/`week_number` | 17.3 | CONFIRMED |
-| #159909 | `tree`→`list` 视图类型改名（codemod `17.5-01-tree-to-list`） | 18.0 | CONFIRMED（codemod 文件已核实存在于 18.0 树） |
-| #170009 | `Domain` API（`from odoo import Domain`） | 18.1 | CONFIRMED |
-| #171371 | `inselect` 运算符移除 | 17.4 | CONFIRMED |
-| #174844 | `env._()` 翻译 / `env.translations` | 18.0 | CONFIRMED |
-| #174967 | `_name_search` → `_search_display_name` | 18.0 | CONFIRMED（移除已核实 18.0 `models.py`） |
-| #179148 | `check_access`/`has_access`/`_filtered_access` 合并 | 18.0 | CONFIRMED（移除已核实 18.0 `models.py`） |
-| #183636 | 控制器 `type='json'` → `type='jsonrpc'` | 18.1 | CONFIRMED |
+### A.1 本地仓库
 
-## 二、GitHub 18.0 源码核实记录（2026-11-01）
+```
+CE  /Volumes/ssd-1tb/_repos/odoo               分支 17.0 / 18.0
+EE  /Volumes/ssd-1tb/_repos/odoo-enterprise    分支 17.0 / 18.0
+```
 
-方法：抓取 `raw.githubusercontent.com/odoo/odoo/18.0` 的源码交叉验证。
+### A.2 实测规模（严格口径）
 
-| 项 | 核实文件（18.0） | 结论 |
+口径说明：`_name` 必须由**非标识符字符**引导（`(^|[^A-Za-z0-9_])_name *= *…`），
+否则 `comodel_name='account.account'`、`aa_name = 'aa.name'` 会被误计为模型声明
+（旧口径因此虚增约 30 个"模型"）。
+
+| 版本 | CE 模型 | CE 模块 | EE 模型 | EE 模块 | CE+EE 去重模型 |
+|---|---|---|---|---|---|
+| 15.0 | 1014 | 466 | 493 | 379 | — |
+| 16.0 | 1100 | 518 | 569 | 466 | — |
+| 17.0 | 1186 | 612 | 762 | 603 | 1897 |
+| 18.0 | 1318 | 656 | 884 | 683 | 2141 |
+
+版本对 delta：
+
+| 版本对 | CE 模型 | EE 模型 | CE 模块 | EE 模块 |
+|---|---|---|---|---|
+| 15→16 | −54 / +140 | −84 / +160 | — | — |
+| 16→17 | −46 / +132 | −39 / +232 | −33 / +127 | −41 / +178 |
+| **17→18** | **−36 / +168** | **−50 / +172** | **−36 / +80** | **−39 / +119** |
+
+### A.3 关键取证位置对照
+
+| 结论 | 位置 |
+|---|---|
+| 视图类型枚举去 `tree` | `18.0 odoo/addons/base/models/ir_ui_view.py:153-161`（17.0 `:163`） |
+| type 由 arch 根标签推导 | `18.0 ir_ui_view.py:506` |
+| `attrs`/`states` 硬拒 | `18.0 ir_ui_view.py:385-387` |
+| `kanban-box` 弃用告警 | `18.0 ir_ui_view.py:1516-1517` |
+| `VIEW_MODIFIERS`（`column_invisible`） | `18.0 :34`；`17.0 :37` |
+| act_window `view_mode` 默认值 | `18.0 ir_actions.py:312`；`17.0 :280` |
+| `view_mode` 校验只查重复/空格 | `18.0 ir_actions.py:294-300` |
+| `ir.property` 模型定义 | `17.0 odoo/addons/base/models/ir_property.py:38` |
+| company_dependent 存 jsonb | `18.0 odoo/fields.py:178-183`、`:774` |
+| jsonb 字段约束（required/translate/index/prefetch） | `18.0 odoo/fields.py:461-471` |
+| `get_company_dependent_fallback`（走 ir.default） | `18.0 odoo/fields.py:785-792` |
+| `def name_get` | `17.0 odoo/models.py:1694` → 18.0 无 |
+| 弃用巡检测试 | `18.0 odoo/addons/base/tests/test_deprecation.py:7-12,31-37` |
+| `def _name_search` | `17.0 odoo/models.py:1773` |
+| `_search_display_name` / `name_search` | `18.0 odoo/models.py:1823` / `:1885` / `:1911-1913` |
+| 权限 API | `18.0 odoo/models.py:4442`（check_access）/`:4459`（has_access）/`:4503`（check_access_rights 弃用）/`:4520`（check_access_rule） |
+| `user_has_groups` | `17.0 odoo/models.py:1559` → 18.0 无；`res_users.py:1159,1191` |
+| `_check_recursion` → `_has_cycle` | `17.0 :5657` → `18.0 :6012` |
+| `aggregator` / `group_operator` 兼容 | `18.0 odoo/fields.py:326` / `:480-482` |
+| Python 地板 | `18.0 odoo/__init__.py:19-20`（`MIN_PY_VERSION=(3,10)`） |
+| 产品类型枚举 | `18.0 addons/product/models/product_template.py:59-71`（17.0 `:50-59`） |
+| `is_storable` | `18.0 addons/stock/models/product.py:714` |
+| `product.priority` → `is_favorite` | `17.0 :148` → `18.0 :174` |
+| `pos.combo` → `product.combo` | `17.0 point_of_sale/models/pos_combo.py:19` → `18.0 product/models/product_combo.py:8` |
+| `mrp.document` → `product.document` | `17.0 mrp/models/mrp_document.py:11` → `18.0 mrp/models/product_document.py:10,13` |
+| `res.device` / `res.device.log` | `18.0 odoo/addons/base/models/res_device.py:16,176` |
+| `mail.push` | `18.0 addons/mail/models/mail_push.py:15` |
+| `certificate.certificate` | `18.0 addons/certificate/models/certificate.py:21` |
+| EE 预算新旧模型 | `17.0 account_budget/models/account_budget.py:16,35,71` → `18.0 budget_analytic.py:10`、`budget_line.py:10`、`reports/budget_report.py:7`、`wizards/budget_split_wizard.py:11` |
+| `documents.folder` → `documents.document` | `17.0 documents/models/documents_folder.py:9` → `18.0 documents_document.py:87,131` |
+| `documents.access` | `18.0 documents/models/documents_access.py:7` |
+| `html_editor` 依赖关系 | `18.0 html_editor/__manifest__.py`、`web_editor/__manifest__.py:12` |
+| OWL 运行时未变 | 两版 `addons/web/static/lib/owl/owl.js` 同 sha256 `284adc93…` |
+| codemod 清单 | `18.0 odoo/upgrade_code/17.5-00-example.py`、`17.5-01-tree-to-list.py` |
+| 路由 type 仍是 `json` | `18.0 odoo/http.py:702,2221` |
+
+### A.4 可复用的测量手法
+
+```bash
+# 模型集（注意前导边界，避免 comodel_name 污染）
+git grep -h -oE "(^|[^A-Za-z0-9_])_name *= *([A-Za-z_]+ *= *)*['\"][a-z][a-z0-9_]*(\.[a-z0-9_]+)+['\"]" REF -- '*.py' \
+  | grep -oE "['\"][a-z][a-z0-9_]*(\.[a-z0-9_]+)+['\"]" | tr -d "'\"" | sort -u
+
+# 模块集
+git ls-tree -r --name-only REF | grep '__manifest__.py$' \
+  | sed -E 's#^(odoo/addons/|addons/)##; s#/__manifest__.py$##' | sort -u
+
+# 字段级 diff（必须容忍 18.0 的类型注解写法）
+#   name: Model = fields.Char(...)   ← 18.0 新增风格
+```
+
+**三条踩过的坑**：
+
+1. `git show "${r}:addons/..."` 必须加引号，否则 `$r:addons` 被 shell 拆成变量 + `ddons`。
+2. `_name` 正则必须以非标识符字符做前导边界，否则 `comodel_name=` / `xxx_name=` 全被当成模型声明。
+3. 字段 diff 必须能处理 `name: Type = fields.X(...)`；且**文件拆分**会造成大量"假移除"（`res_partner.py`、`hr_leave.py` 都是），判"字段是否移除"必须回模型级确认。
+
+## B. 二手来源裁定
+
+| 来源 | 用法 | 裁定 |
 |---|---|---|
-| `tree` 视图类型移除 | `odoo/addons/base/models/ir_ui_view.py`：`type` 选单仅 `('list','List'),('form','Form'),…`，无 `'tree'` | `<tree>` 抛 `ValueError: Wrong value for ir.ui.view.type: 'tree'` |
-| `colors` 属性移除 | 同上：仅处理 `decoration-*`（`attr.startswith('decoration-')`），无 `colors` 处理分支 | `colors=`→`decoration-*` |
-| `name_get`/`_name_search`/`check_access_rights`/`check_access_rule`/`user_has_groups`/`check_recursion` 移除 | `odoo/models.py`：上述 `def` 均不存在；`check_access`/`_filtered_access`/`has_group`/`_search_display_name` 被调用 | 移除确证（注意：文件截断，部分"移除"以官方 changelog 为准） |
-| `upgrade_code` 清单 | `odoo/upgrade_code/` 目录（GitHub API）：仅 `17.5-00-example.py` 与 `17.5-01-tree-to-list.py` | 17→18 唯一真实 codemod = `17.5-01-tree-to-list` |
-| 版本号 | `odoo/release.py`：`version_info = (18, 0, 0, FINAL, 0, '')` | 18.0 |
+| Odoo ORM Changelog（18.0 docs，含 PR 号） | 待验证清单 | PR 号可作线索，结论必须回源码复核 |
+| OCA `maintainer-tools`《Migration to version 18.0》 | 待验证清单 | 承认"不罗列数据模型变更"，框架层条目可信度较高 |
+| ODIWARE / Cybrosys / DeployMonkey 迁移指南 | 待验证清单 | **单源不可信**：`colors`、`fields_view_get`、`states` 三条均被源码推翻 |
 
-> 注：`odoo/models.py` 在抓取时被截断（标注 `[content truncated]`），"REMOVED" 结论以官方 changelog + OCA 交叉为强证；`copy_data` 等方法的"移除"系截断噪音，`copy_data` 在 18.0 仍存在（仅语义变多记录），勿误读。
+## C. 纠偏记录（本轮 9 条社区说法）
 
-## 三、社区来源（交叉核实）
+| 说法 | 实际 |
+|---|---|
+| `colors` → `decoration-*` 是 18.0 变更 | 早已完成，两版 `colors=` 只用于 `<progressbar>` |
+| `fields_view_get` → `get_views` 是 18.0 变更 | 17.0 之前就没了 |
+| `states` 字段属性在 18.0 移除 | 16→17 即移除 |
+| `kanban-box` 在 18.0 移除 | 只是弃用 + 告警 |
+| `check_access_rights` / `check_access_rule` 移除 | 仍在，仅弃用 + 告警 |
+| `check_recursion` → `has_cycle` 纯改名 | 私有方法改名且返回值语义反转 |
+| `type='json'` → `jsonrpc` 属 18.0 | 18.1+ |
+| Odoo 18 换 OWL / 移除 jQuery | `owl.js` 同 sha256；jQuery 仍在，只是拆进 `web.assets_jquery` |
+| `models.Constraint` / `Domain` 是 18.0 新 API | 18.1+，18.0 全树 0 命中 |
 
-- **OCA `maintainer-tools`《Migration to version 18.0》**：`tree`→`list`（PR #159909）、`user_has_groups`→`env.user.has_group`（#151597）、`check_access_rights`/`check_access_rule`→`check_access`、`_filter_access_rules*`→`_filtered_access`（#179148）、`_name_search`→`_search_display_name`、`check_recursion`→`has_cycle`、`group_operator`→`aggregator`、`copy`/`copy_data` 多记录、非存储 related 字段搜索抛异常（改用 `search_fetch`）、缺失字段自动补、`tree_view_ref`→`list_view_ref`、`kanban-box`→`card`、资产/SCSS 变化。
-- **Cybrosys《Odoo 18 v/s Odoo 17》**：`check_access`/`has_access`/`_filtered_access`、`env._()` 翻译、`inselect`→`in`、`aggregator`、日期粒度、`_flush_search` 弃用、`type='json'`→`jsonrpc`、`rpc` 替代 `jsonrpc` JS。
-- **ODIWARE《17 to 18 Migration Guide》**：`name_get` 移除、`tree`→`list` 三处位置、第三方应用阻塞、升级紧迫性。
-- **DeployMonkey《Odoo 18 Breaking Changes》**：`states` 字段属性移除、`fields_view_get`→`get_views`、资产/SCSS 重构、PG 14+、Longpolling→WebSocket、前端 Owl 3（`[verify]`：前端 Owl 3 之说与官方 18= Owl 2 矛盾，疑误，已按官方结论处理）。
+## D. 红线（写入文档时的硬约束）
 
-## 四、版本作用域纪律（17→18）
-
-- **纳入**：首次出现于 `∈ [17.0, 18.x]` 的改动（含 17.1–17.4 Online 与 18.0–18.2 Online）。对从 17 出发的迁移均为"新增"。
-- **排除（属更晚版本）**：Owl 3 / ORM 包拆分 / `web_editor` 拆分 / `res.groups` privilege 模型 / `ir.access.csv` —— 均归 18→19 或 19→20，由对应技能处理（见根 `README.md` 矩阵）。
-- **PG 地板 / kanban-box 版本归属 / states / fields_view_get / 资产-SCSS**：标 `[verify]`，单一社区来源，待 18.0 源码最终确认。
-
-## 五、修订核实入口
-
-- **CE 差异**：`github.com/odoo/odoo` 分支 `17.0` vs `18.0`（grep 模型/字段/方法名）。
-- **EE 差异**：Enterprise 18.0 树。
-- **codemod 清单**：`odoo/upgrade_code/`——17→18 仅 `17.5-01-tree-to-list`（前缀 `17.5` 即落在 17→18 区间）。
-- **一致性校验**：修订后跑 `python3 work/17to18/check_cookbook_consistency.py`，确保 Cookbook 与 Skill references 不漂移。
+1. 变更归属看**首次出现版本**；跨版本 grep（15.0–20.0）定位，不在本版本对就不写。
+2. 模型是否存在只看 `*.py`；`.po` 里的旧名字是翻译残留（`crossovered_budget` 就是例子）。
+3. "弃用"（warn + 兼容）与"移除"（hard fail）必须分开写，禁止混用。
+4. "文件改名/拆分" ≠ "内容消失"；"静默失效" ≠ "硬断裂"。二者都要单独标注。
+5. 任何无法逐行取证的项一律标 `[verify]`，不得以确证语气陈述。
