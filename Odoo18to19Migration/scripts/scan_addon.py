@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Scan Odoo addons for 19-only APIs that Odoo 20 removed/renamed.
+"""Scan Odoo addons for API that Odoo 19 removed, renamed or silently changed.
 
-Part of the odoo_19_to_20_migration skill. Stdlib only.
+Part of the Odoo18to19Migration skill (18.0 -> 19.0). Stdlib only.
 Usage:
     python3 scan_addon.py /path/to/addons [--addon NAME] [--json] [--quiet]
 Exit code: 1 when findings exist (CI gate), 0 when clean.
-Each finding carries: file, line, pattern id, the 20.0 replacement, whether a
-bundled `odoo-bin upgrade_code` codemod fixes it, and the reference file.
+
+Each finding carries: file, line, rule id, the 19.0 replacement, whether a bundled
+`odoo-bin upgrade_code` codemod covers it, and the reference file.
+
+Scope discipline: this scanner only reports things that are TRUE for 18.0 -> 19.0.
+Anything that belongs to 17->18 or 19->20 is deliberately absent — see
+references/modules-mapping.md and the cookbook's "explicitly not 18->19" table.
 """
 import argparse
 import json
@@ -14,100 +19,196 @@ import re
 import sys
 from pathlib import Path
 
-# id, extensions, regex, mode(auto=codemod exists | manual), fix, reference
+# id, extensions, regex, mode(auto=bundled codemod covers it | manual), fix, reference
 PATTERNS = [
-    # --- security ---------------------------------------------------------
-    ('sec-file-name', {'csv'}, re.compile(r'^id,name,model_id:id,group_id:id,perm_read', re.M),
-     'manual', 'rename file to security/ir.access.csv; columns id,name,model_id,group_id/id,operation,domain; merge ir.rule XML; or run codemod 19.4-00-ir-access', 'security-and-orm.md'),
-    ('sec-perm-cols', {'csv'}, re.compile(r'perm_(read|write|create|unlink)'),
-     'manual', 'perm_* columns are illegal in 20: use operation strings (crud, cru, cr, …)', 'security-and-orm.md'),
-    ('sec-irule-xml', {'xml'}, re.compile(r'<record[^>]*model=["\']ir\.rule["\']'),
-     'auto', 'ir.rule XML merged into ir.access.csv domain column (codemod 19.4-00-ir-access)', 'security-and-orm.md'),
-    ('sec-true-domain', {'csv', 'xml'}, re.compile(r"\[\s*\(\s*1\s*,\s*['\"]=['\"]\s*,\s*1\s*\)\s*\]"),
-     'manual', '[(1,"=",1)]-style domains fail 20 validation: use empty domain', 'security-and-orm.md'),
-    # --- orm / python -----------------------------------------------------
+    # --- constraints ------------------------------------------------------
     ('orm-sql-constraints', {'py'}, re.compile(r'\b_sql_constraints\s*='),
-     'auto', '_name = models.Constraint(\'sql\', \'msg\') (codemod 18.1-00-sql-constraint)', 'security-and-orm.md'),
-    ('orm-fields-view-get', {'py'}, re.compile(r'\.fields_view_get\('),
-     'manual', 'self._get_view(...)', 'security-and-orm.md'),
-    ('orm-check-access-rights', {'py'}, re.compile(r'\.check_access_rights\('),
-     'manual', 'check_access(op) (raises) / has_access(op) (bool)', 'security-and-orm.md'),
-    ('orm-check-access-rule', {'py'}, re.compile(r'\.check_access_rule\('),
-     'manual', 'folded into check_access(op)', 'api-deltas-vol2.md'),
-    ('orm-field-access-rights', {'py'}, re.compile(r'\.check_field_access_rights\('),
-     'manual', 'check_field_access(field, op) / has_field_access(field, op)', 'api-deltas-vol2.md'),
-    ('orm-user-has-groups', {'py'}, re.compile(r'\.user_has_groups\('),
-     'manual', 'self.env.user.has_groups(...)', 'security-and-orm.md'),
+     'auto', "per-attribute models.Constraint('SQL', 'message') (codemod 18.1-00-sql-constraint); "
+             "old list form only logs a warning and creates NO constraint", 'constraints-and-fields.md'),
+    ('orm-constraints-list', {'py'}, re.compile(r'\b_constraints\s*='),
+     'manual', "_constraints list form is dead in 19: use @api.constrains methods", 'constraints-and-fields.md'),
+
+    # --- runtime / packaging ---------------------------------------------
+    ('orm-self-cr', {'py'}, re.compile(r'\bself\._cr\b'),
+     'auto', 'self.env.cr (codemod 18.5-00-deprecated-properties)', 'runtime-and-orm.md'),
+    ('orm-self-uid', {'py'}, re.compile(r'\bself\._uid\b'),
+     'auto', 'self.env.uid (codemod 18.5-00-deprecated-properties)', 'runtime-and-orm.md'),
     ('orm-self-context', {'py'}, re.compile(r'\bself\._context\b'),
-     'manual', 'self.env.context', 'security-and-orm.md'),
-    ('orm-user-company', {'py'}, re.compile(r'env\.user\.company_id\b'),
-     'manual', 'self.env.company', 'security-and-orm.md'),
-    ('orm-toggle-active', {'py'}, re.compile(r'\.toggle_active\('),
-     'manual', 'action_archive / action_unarchive', 'security-and-orm.md'),
-    ('orm-check-recursion', {'py'}, re.compile(r'\._check_recursion\(|\._check_m2m_recursion\('),
-     'manual', '_has_cycle(field_name=None) (available since 19)', 'api-deltas-vol2.md'),
-    ('orm-copy-translations', {'py'}, re.compile(r'\.copy_translations\('),
-     'manual', 'removed in 20, no public replacement: delete the call', 'api-deltas-vol2.md'),
-    ('orm-read-group-lazy', {'py'}, re.compile(r'read_group\([^\n]*?lazy\s*='),
-     'manual', 'read_group(domain, groupby=(), aggregates=(), having=(), …) -> list[tuple]', 'security-and-orm.md'),
-    ('orm-rec-names-search-list', {'py'}, re.compile(r'_rec_names_search\s*=\s*\['),
-     'auto', 'tuple form (codemod 19.5-00-tuple-rec_names_search)', 'api-deltas-vol2.md'),
-    # --- domains / imports ------------------------------------------------
-    ('imp-osv-expression', {'py'}, re.compile(r'from\s+odoo\.osv\s+import|odoo\.osv\.expression'),
-     'manual', 'from odoo.orm.domains import Domain (odoo.osv removed)', 'security-and-orm.md'),
-    ('imp-tools-ormcache', {'py'}, re.compile(r'from\s+odoo\.tools\s+import[^\n#]*\bormcache\b'),
-     'auto', '@api.ormcache (codemod 19.4-00-ormcache-on-transaction covers clear_cache; decorator move is manual)', 'api-deltas-vol2.md'),
-    ('imp-ormcache-context', {'py'}, re.compile(r'\bormcache_context\b'),
-     'manual', 'removed: fold context values into explicit cache-key arguments', 'api-deltas-vol2.md'),
-    ('imp-tools-query', {'py'}, re.compile(r'from\s+odoo\.tools\s+import[^\n#]*\bQuery\b'),
-     'manual', 'from odoo.orm.query import Query', 'api-deltas-vol2.md'),
-    ('imp-convert-imports', {'py'}, re.compile(r'\bconvert_(xml|csv|sql)_import\b'),
-     'manual', 'no longer exported from odoo.tools (internal odoo/tools/convert.py)', 'api-deltas-vol2.md'),
-    ('imp-private-binary', {'py'}, re.compile(r'from\s+odoo\.tools\.binary\s+import'),
-     'manual', 'public in 20: from odoo.tools import BinaryValue, BinaryBytes', 'binary-http-mail.md'),
-    # --- fields -----------------------------------------------------------
-    ('fld-group-operator', {'py'}, re.compile(r'\bgroup_operator\s*='),
-     'manual', "aggregator='sum' (group_operator removed in 20)", 'api-deltas-vol2.md'),
-    ('fld-domain-raw-sql', {'py'}, re.compile(r'SQL\([^)]*\)[^\n]*#.*domain|domain\s*=\s*\[[^\]]*SQL\('),
-     'manual', 'Domain.custom(to_sql=lambda table: SQL(...)): raw SQL leaves raise TypeError in 20', 'api-deltas-vol2.md'),
-    # --- http / mail / binary --------------------------------------------
-    ('http-route-json', {'py'}, re.compile(r"type\s*=\s*['\"]json['\"]"),
-     'auto', "type='jsonrpc' for web-client routes (codemod 18.1-02-route-jsonrpc); JSON-2 /json/2 stays for external APIs", 'binary-http-mail.md'),
-    ('http-request-env', {'py'}, re.compile(r'\brequest\.env\b'),
-     'manual', 'use env in report parsers/models: request may be unbound (RuntimeError)', 'binary-http-mail.md'),
-    ('http-request-website', {'py'}, re.compile(r'\brequest\.website\b'),
-     'manual', 'self.env.website (context["website_id"])', 'binary-http-mail.md'),
-    ('mail-post-state', {'py', 'xml'}, re.compile(r'state=["\']?mail_post|"mail_post"'),
-     'manual', 'server-action mail state replaced by mail_post_method', 'binary-http-mail.md'),
-    ('bin-xlwt', {'py'}, re.compile(r'\bxlwt\b'),
-     'manual', "xlsxwriter + io.BytesIO({'in_memory': True}) + BinaryBytes", 'binary-http-mail.md'),
-    ('bin-pypdf2', {'py'}, re.compile(r'\bPyPDF2\b'),
-     'manual', 'from odoo.tools.pdf import PdfFileWriter, PdfFileReader', 'binary-http-mail.md'),
-    ('bin-pytz', {'py'}, re.compile(r'^\s*(import|from)\s+pytz\b', re.M),
-     'manual', 'datetime.UTC and zoneinfo', 'security-and-orm.md'),
-    ('bin-render-qweb-template', {'py'}, re.compile(r'_render_qweb_pdf\(\s*[\'"][a-z_\.]+[\'"]\s*\)'),
-     'manual', 'pass the report ACTION xmlid, not the template xmlid', 'binary-http-mail.md'),
-    # --- views / qweb / owl ----------------------------------------------
-    ('view-tree-tag', {'xml'}, re.compile(r'<tree(\s|>|/)'),
-     'auto', '<list> (codemod 17.5-01-tree-to-list)', 'views-qweb-owl.md'),
-    ('view-date-filter-attrs', {'xml'}, re.compile(r'\b(start_month|end_month|start_year|end_year)\s*='),
-     'auto', 'range attrs on date search filters removed (codemod 20.0-00-search-date-filters)', 'views-qweb-owl.md'),
-    ('view-base64-file', {'xml'}, re.compile(r'type=["\']base64["\'][^>]*file='),
-     'auto', '20 loading form for base64 payloads (codemod 19.3-00-base64-in-xml)', 'views-qweb-owl.md'),
-    ('view-fa-icon', {'xml', 'js'}, re.compile(r'icon=["\']fa-|class=["\'][^"\']*fa\s+fa-'),
-     'manual', 'web client: oi + data-icon / web/icons.py names; website: Material Symbols ligature', 'views-qweb-owl.md'),
-    ('view-ribbon-old', {'xml'}, re.compile(r'bg_color=["\']bg-'),
-     'manual', 'title="…" + bg_color="text-bg-*" (+ invisible="active" for Archived)', 'views-qweb-owl.md'),
-    ('owl-legacy-rpc', {'js'}, re.compile(r'this\._rpc\('),
-     'manual', 'use the orm service: this.env.services.orm.…', 'views-qweb-owl.md'),
-    # --- cache / tests ----------------------------------------------------
-    ('cache-clear-cache', {'py'}, re.compile(r'registry\.clear_cache'),
-     'auto', 'self.env.transaction.invalidate_ormcache() (codemod 19.4-00-ormcache-on-transaction)', 'api-deltas-vol2.md'),
-    ('test-queries-contain', {'py'}, re.compile(r'\bassertQueriesContain\b'),
-     'manual', 'assertQueries / assertQueryCount + QueryLike matchers', 'api-deltas-vol2.md'),
-    ('test-registry-mode', {'py'}, re.compile(r'registry_(enter|leave)_test_mode'),
-     'manual', 'with self.registry_test_mode():', 'api-deltas-vol2.md'),
+     'auto', 'self.env.context (codemod 18.5-00-deprecated-properties)', 'runtime-and-orm.md'),
+    ('orm-api-returns', {'py'}, re.compile(r'@api\.returns\b'),
+     'manual', 'decorator removed in 19: delete the line (it was already a no-op in 18)', 'runtime-and-orm.md'),
+    ('imp-api-internals', {'py'},
+     re.compile(r'from\s+odoo\.api\s+import[^\n]*\b(Meta|Params|propagate)\b'),
+     'manual', 'not exported by odoo/api/__init__.py in 19: ImportError at load', 'runtime-and-orm.md'),
+    ('imp-registry', {'py'}, re.compile(r'from\s+odoo\s+import[^\n#]*\bregistry\b'),
+     'manual', 'odoo/init.py in 19 only exposes SUPERUSER_ID/_/_lt/Command: '
+               'use odoo.modules.registry', 'runtime-and-orm.md'),
+    ('imp-odoo-conf', {'py'}, re.compile(r'from\s+odoo\.conf\b|import\s+odoo\.conf\b'),
+     'manual', 'odoo/conf package is gone in 19', 'runtime-and-orm.md'),
+    ('imp-get-module-resource', {'py'}, re.compile(r'\bget_module_resource\b'),
+     'manual', 'helper removed (0 usages in 19): use pathlib / fileutil', 'runtime-and-orm.md'),
+
+    # --- orm methods ------------------------------------------------------
+    ('orm-apply-ir-rules', {'py'}, re.compile(r'\b_apply_ir_rules\s*\('),
+     'manual', 'method removed in 19 (0 occurrences): no private replacement', 'runtime-and-orm.md'),
+    ('orm-read-group', {'py'}, re.compile(r'\bread_group\s*\('),
+     'manual', 'deprecated in 19: _read_group(domain, groupby, aggregates) in backend, '
+               'formatted_read_group for UI', 'runtime-and-orm.md'),
+    ('orm-field-access-rights', {'py'}, re.compile(r'\bcheck_field_access_rights\s*\('),
+     'manual', 'deprecated in 19: _check_field_access(field, op) / _has_field_access(field, op)', 'runtime-and-orm.md'),
+    ('orm-toggle-active', {'py'}, re.compile(r'\btoggle_active\s*\('),
+     'manual', 'deprecated in 19: action_archive() / action_unarchive()', 'runtime-and-orm.md'),
+    ('orm-read-group-groupby-hook', {'py'}, re.compile(r'def\s+_read_group_groupby\s*\(\s*self\s*,\s*groupby_spec'),
+     'manual', 'signature gained an `alias` argument before groupby_spec: TypeError on call', 'runtime-and-orm.md'),
+
+    # --- security / groups ------------------------------------------------
+    ('sec-users-groups-id', {'py', 'xml'}, re.compile(r'\bgroups_id\b'),
+     'manual', 'res.users.groups_id -> group_ids (18.0 res_users.py:386 -> 19.0 :257); '
+               'res.groups never had groups_id', 'security-groups.md'),
+    ('sec-groups-category', {'xml'},
+     re.compile(r'model=["\']res\.groups["\'][\s\S]{0,600}?name=["\']category_id["\']'),
+     'manual', 'res.groups.category_id is gone: create a res.groups.privilege carrying category_id '
+               '(19.0 account_security.xml:40-44)', 'security-groups.md'),
+    ('sec-groups-users-field', {'xml'}, re.compile(r'name=["\']users["\']\s+eval='),
+     'manual', 'res.groups.users -> user_ids', 'security-groups.md'),
+    ('sec-implied-trans', {'py', 'xml'}, re.compile(r'\btrans_implied_ids\b'),
+     'manual', 'res.groups.trans_implied_ids -> all_implied_ids (recursive=True)', 'security-groups.md'),
+
+    # --- uom / product ----------------------------------------------------
+    ('uom-category-model', {'py', 'xml'}, re.compile(r'\buom\.category\b'),
+     'manual', 'model removed in 19: uom.uom became a tree via relative_uom_id / _parent_store',
+     'uom-and-product.md'),
+    ('uom-factor-inv', {'py'}, re.compile(r'\bfactor_inv\b'),
+     'manual', 'field removed: use relative_factor on the tree', 'uom-and-product.md'),
+    ('uom-uom-type', {'py'}, re.compile(r'\buom_type\b'),
+     'manual', 'field removed (bigger/reference/smaller replaced by the parent chain)', 'uom-and-product.md'),
+    ('uom-factor-use', {'py'},
+     re.compile(r'\b(?:uom|uom_id|product_uom[a-z_]*|relative_uom_id)\.factor\b|\.factor\s*[*/]'),
+     'manual', 'uom.uom.factor CHANGED MEANING (was ratio inside a category, now recursive absolute '
+               'quantity): use uom._compute_quantity() / _compute_price()', 'uom-and-product.md'),
+    ('prod-packaging', {'py', 'xml'}, re.compile(r'\bproduct\.packaging\b|\bpackaging_ids\b'),
+     'manual', 'model removed: stock.move.packaging_uom_id / stock.package replace it', 'uom-and-product.md'),
+    ('prod-uom-po', {'py'}, re.compile(r'\buom_po_id\b|uom_po_id\b'),
+     'manual', 'field removed: purchase UoM folded into uom_ids', 'uom-and-product.md'),
+
+    # --- inventory / valuation -------------------------------------------
+    ('inv-valuation-layer', {'py', 'xml'}, re.compile(r'\bstock[._]valuation[._]layer'),
+     'manual', 'model removed in 19: valuation moved onto stock.move (value / remaining_qty / '
+               'remaining_value / standard_price)', 'inventory-valuation.md'),
+    ('inv-procurement-group', {'py', 'xml'}, re.compile(r'\bprocurement[._]group\b'),
+     'manual', 'model removed with no successor: stock.reference is NOT a replacement', 'inventory-valuation.md'),
+    ('inv-package-level', {'py', 'xml'}, re.compile(r'\bpackage_level\b'),
+     'manual', 'stock.package_level removed: use stock.package / stock.move.package_ids',
+     'inventory-valuation.md'),
+    ('inv-quant-package', {'py', 'xml'}, re.compile(r'\bstock\.quant\.package\b'),
+     'manual', 'renamed to stock.package', 'inventory-valuation.md'),
+    ('inv-move-name', {'py'}, re.compile(r'\b(?:move|move_id|moves)\.name\b|\bmove\.name\b'),
+     'manual', 'stock.move.name removed: use description_picking '
+               '(compute + inverse, 19.0 stock_move.py:52)', 'inventory-valuation.md'),
+    ('inv-picking-date', {'py', 'xml'}, re.compile(r'\bpicking(?:_id)?\.date\b'),
+     'manual', 'stock.picking.date removed: scheduled_date (19.0 stock_picking.py:595) / '
+               'date_deadline (:599)', 'inventory-valuation.md'),
+
+    # --- account ----------------------------------------------------------
+    ('acct-fp-tax', {'py', 'xml', 'csv'}, re.compile(r'\baccount\.fiscal\.position\.tax\b'),
+     'manual', 'model removed: account.tax.original_tax_ids / replacing_tax_ids / '
+               'fiscal_position_ids', 'business-models.md'),
+    ('acct-journal-alias', {'py'}, re.compile(r'\bjournal[a-z_]*\.alias_id\b'),
+     'manual', 'account.journal.alias_id -> alias_name (a plain string, no mail.alias record)',
+     'business-models.md'),
+
+    # --- hr / sales / mail ------------------------------------------------
+    ('hr-contract', {'py', 'xml'}, re.compile(r'\bhr\.contract\b'),
+     'manual', 'model removed: hr.version (contract data lives on employee versions)', 'business-models.md'),
+    ('hr-candidate', {'py'}, re.compile(r'\bhr\.candidate\b'),
+     'manual', 'removed in 19: back to hr.applicant', 'business-models.md'),
+    ('hr-expense-sheet', {'py'}, re.compile(r'\bhr\.expense\.sheet\b'),
+     'manual', 'model removed: approval state sits on hr.expense rows', 'business-models.md'),
+    ('sale-order-option', {'py', 'xml'}, re.compile(r'\bsale\.order\.option\b'),
+     'manual', 'removed in 19: no replacement', 'business-models.md'),
+    ('sale-order-cancel', {'py', 'xml'}, re.compile(r'\bsale\.order\.cancel\b'),
+     'manual', 'removed in 19: call action_cancel()', 'business-models.md'),
+    ('biz-membership', {'py', 'xml', 'csv'}, re.compile(r'\bmembership\.(invoice|membership_line)\b|\breport\.membership\b'),
+     'manual', 'the whole membership app is gone in 19 (with website_membership)', 'business-models.md'),
+    ('mail-resend', {'py', 'xml'}, re.compile(r'\b(?:mail|sms)\.resend\b'),
+     'manual', 'mail.resend.* / sms.resend.* removed in 19', 'business-models.md'),
+    ('partner-mobile', {'py'}, re.compile(r'\bpartner[a-z_]*\.mobile\b'),
+     'manual', 'res.partner.mobile removed in 19: use phone', 'business-models.md'),
+    ('partner-title', {'py', 'xml'}, re.compile(r'\bres\.partner\.title\b'),
+     'manual', 'model removed in 19', 'business-models.md'),
+    ('partner-warn', {'py'}, re.compile(r'\b(?:picking_warn|sale_line_warn)\b'),
+     'manual', 'inherited res.partner warning fields removed in 19', 'business-models.md'),
+
+    # --- views / frontend -------------------------------------------------
+    ('view-kanban-box', {'xml', 'js'}, re.compile(r't-name=["\']kanban-box["\']'),
+     'manual', 'the kanban-box compatibility branch is gone in 19: t-name="card" '
+               '(it was only a warning in 18.0)', 'views-frontend.md'),
+    ('view-target-inline', {'xml', 'py'},
+     re.compile(r'target\s*=\s*["\']inline["\']|name=["\']target["\']>\s*inline\s*<'),
+     'manual', 'target="inline" rejected in 19: current / new / fullscreen / main', 'views-frontend.md'),
+    ('dep-web-editor-assets', {'xml', 'py', 'js'},
+     re.compile(r'\bweb_editor\b'),
+     'manual', 'module web_editor removed in 19: html_editor (editor) / html_builder (builder). '
+               'Asset bundles referencing web_editor 404 silently', 'views-frontend.md'),
+
+    # --- http / auth ------------------------------------------------------
+    ('http-route-json', {'py'}, re.compile(r'type\s*=\s*["\']json["\']'),
+     'auto', "type='jsonrpc' (codemod 18.1-02-route-jsonrpc). GAP: the codemod only rewrites "
+             "the form WITH a trailing comma and only files under a controllers/ dir",
+     'http-auth-binary.md'),
+    ('http-authenticate-db', {'py'}, re.compile(r'\.authenticate\s*\([^)\n]*\bdb\b'),
+     'manual', 'res.users.authenticate is an instance method in 19: authenticate(credential, '
+               'user_agent_env) — the db argument is gone', 'http-auth-binary.md'),
+
+    # --- tests / modules --------------------------------------------------
+    ('mod-test-new-api', {'py'}, re.compile(r'\btest_new_api\b'),
+     'manual', 'test module renamed to test_orm in 19: a depends on test_new_api fails to install',
+     'modules-mapping.md'),
 ]
+
+
+# module -> (19.0 replacement or None, note)
+DEPENDS_RULES = {
+    'web_editor': ('html_editor + html_builder', 'split into editor core + website builder'),
+    'membership': (None, 'whole app removed'),
+    'website_membership': (None, 'removed with membership'),
+    'hr_contract': (None, 'merged into hr; model is hr.version'),
+    'hr_holidays_contract': (None, 'merged into hr'),
+    'hr_work_entry_contract': (None, 'merged into hr'),
+    'hw_drivers': ('iot_drivers', 'IoT layer renamed'),
+    'hw_escpos': ('iot_base + iot_drivers', 'IoT layer renamed'),
+    'hw_posbox_homepage': ('iot_box_image', 'IoT layer renamed'),
+    'product_images': (None, 'removed'),
+    'sale_async_emails': (None, 'removed'),
+    'website_jitsi': (None, 'meeting family removed'),
+    'website_event_jitsi': (None, 'meeting family removed'),
+    'website_event_meet': (None, 'meeting family removed'),
+    'website_event_meet_quiz': (None, 'meeting family removed'),
+    'payment_razorpay_oauth': (None, 'payment_razorpay itself is kept'),
+    'website_payment_authorize': (None, 'payment_authorize itself is kept'),
+    'pos_epson_printer': (None, 'removed'),
+    'pos_self_order_epson_printer': (None, 'removed'),
+    'pos_paytm': (None, 'removed'),
+    'pos_six': (None, 'removed'),
+    'pos_viva_wallet': ('pos_viva_com', 'renamed'),
+    'test_new_api': ('test_orm', 'test module renamed'),
+    'account_auto_transfer': ('account_transfer', 'EE'),
+    'account_disallowed_expenses': ('account_fiscal_categories', 'EE'),
+    'account_disallowed_expenses_fleet': ('account_fiscal_categories_fleet', 'EE'),
+    'account_intrastat_services': (None, 'EE, removed'),
+    'pos_preparation_display': (None, 'EE, removed'),
+    'pos_hr_preparation_display': (None, 'EE, removed'),
+    'documents_hr_contract': (None, 'EE, removed with hr_contract'),
+    'documents_hr_recruitment': (None, 'EE, removed'),
+    'planning_contract': (None, 'EE, removed with hr_contract'),
+    'hr_appraisal_contract': (None, 'EE, removed with hr_contract'),
+    'hr_contract_reports': (None, 'EE, removed with hr_contract'),
+    'hr_contract_sign': ('hr_sign', 'EE, sign family reshuffled'),
+    'project_enterprise_hr_contract': (None, 'EE, removed with hr_contract'),
+    'base_automation_hr_contract': (None, 'EE, removed with hr_contract'),
+    'account_no_followup': ('whatsapp_account_followup', 'EE, moved into the WhatsApp channel'),
+    'pos_no_followup': ('whatsapp_account_followup', 'EE, moved into the WhatsApp channel'),
+}
 
 EXT_MAP = {'.py': 'py', '.xml': 'xml', '.csv': 'csv', '.js': 'js'}
 
@@ -117,20 +218,32 @@ def scan(root: Path, addon_filter=None):
     for path in sorted(root.rglob('*')):
         if not path.is_file() or '__pycache__' in path.parts:
             continue
-        ext = EXT_MAP.get(path.suffix)
-        if not ext:
-            continue
         if addon_filter and addon_filter not in path.parts:
+            continue
+        ext = EXT_MAP.get(path.suffix)
+        # manifest check needs its own handling (no extension match)
+        if path.name == '__manifest__.py':
+            try:
+                text = path.read_text(encoding='utf-8')
+            except (UnicodeDecodeError, OSError):
+                continue
+            for mod, (repl, note) in DEPENDS_RULES.items():
+                if re.search(r'[\'"]' + re.escape(mod) + r'[\'"]', text):
+                    line = text.count('\n', 0, text.find(mod)) + 1
+                    findings.append({
+                        'file': str(path), 'line': line, 'id': f'depends-{mod}', 'mode': 'manual',
+                        'snippet': f"depends contains '{mod}'",
+                        'fix': (f"repoint to {repl}" if repl else 'module removed: drop the dependency '
+                                                                  'and replace the feature'),
+                        'ref': 'modules-mapping.md', 'note': note,
+                    })
+            continue
+        if not ext:
             continue
         try:
             text = path.read_text(encoding='utf-8')
         except (UnicodeDecodeError, OSError):
             continue
-        # file-name level check
-        if path.name == 'ir.model.access.csv':
-            findings.append({'file': str(path), 'line': 1, 'id': 'sec-file-name', 'mode': 'manual',
-                             'snippet': 'file name ir.model.access.csv',
-                             'fix': PATTERNS[0][4], 'ref': PATTERNS[0][5]})
         seen = set()
         for pid, exts, rx, mode, fix, ref in PATTERNS:
             if ext not in exts:
@@ -147,7 +260,8 @@ def scan(root: Path, addon_filter=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('addons_path')
     ap.add_argument('--addon', help='only report files under this addon directory name')
     ap.add_argument('--json', action='store_true')
@@ -167,12 +281,13 @@ def main():
                 tag = 'codemod' if f['mode'] == 'auto' else 'manual '
                 print(f"  L{f['line']:<5} [{tag}] {f['id']}: {f['snippet']}")
                 if not args.quiet:
-                    print(f"         → {f['fix']}  (ref: references/{f['ref']})")
+                    print(f"         -> {f['fix']}  (ref: references/{f['ref']})")
         auto = sum(1 for f in findings if f['mode'] == 'auto')
-        print(f"\nSUMMARY: {len(findings)} finding(s) — {auto} fixable by "
-              f"`odoo-bin upgrade_code --from 19.0`, {len(findings) - auto} manual.")
+        print(f"\nSUMMARY: {len(findings)} finding(s) — {auto} covered by "
+              f"`odoo-bin upgrade_code --from 18.0`, {len(findings) - auto} manual.")
         if findings:
-            print('NEXT: upgrade_code --dry-run → real run → git diff review → manual mappings → re-scan (expect 0).')
+            print('NEXT: upgrade_code --dry-run -> real run -> git diff review -> '
+                  'manual mappings -> migrations/19.0 -> re-scan (expect 0).')
     sys.exit(1 if findings else 0)
 
 

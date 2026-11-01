@@ -1,11 +1,13 @@
-# Binary / HTTP / Mail / Reports (18 → 19)
+# 18→19 HTTP、认证与二进制
 
-## 1. HTTP controllers: `type='json'` → `type='jsonrpc'`
+覆盖：`type='json'` → `jsonrpc`、`authenticate` 签名、外部 RPC 弃用、二进制/报表稳定性。
 
-Introduced in 18.1 (#183636): the JSON controller `type` was renamed `json` →
-`jsonrpc`. In 19 the **old alias still works but logs a `DeprecationWarning` at
-import**, and the alias is scheduled for removal in a later version. Codemod
-`18.1-02-route-jsonrpc` performs the rewrite.
+## 1. 路由：`type='json'` → `type='jsonrpc'`
+
+| 分支 | 证据 |
+|---|---|
+| 18.0 | `odoo/http.py` 无相关弃用路径 |
+| 19.0 | `odoo/http.py:815` — `"Since 19.0, @route(type='json') is a deprecated alias to @route(type='jsonrpc')"` |
 
 ```python
 # 18
@@ -17,44 +19,46 @@ def my_endpoint(self): ...
 def my_endpoint(self): ...
 ```
 
-- The wire protocol is **identical**, so **no JavaScript change is required** — only
-  the Python `type=` value (mindscript upgrade-auditor: "the wire protocol is
-  identical, so no JavaScript has to change").
-- `@http.route(type='json')` is the only form flagged; `type='http'` is unaffected.
-  No 18→19 change to external `JSON-2` (`/json/2/...`) or XML-RPC endpoints.
+- 线协议完全相同 → **不需要改任何 JavaScript**。
+- 只影响 `@http.route(type='json')`；`type='http'` 不受影响。
+- codemod `18.1-02-route-jsonrpc` 自动改。
+- 注意口径：这是「19.0 起给的弃用别名」，不是「18.1 就强制改名」。18.0 的 `http.py` 里找不到这条路径。
 
-## 2. Authentication API: `authenticate()` — CONFIRMED
+## 2. `authenticate` 从 classmethod 变实例方法
 
-| Odoo 18 | Odoo 19 |
+| 分支 | 位置 | 签名 |
+|---|---|---|
+| 18.0 | `odoo/addons/base/models/res_users.py:951` | `def authenticate(cls, db, credential, user_agent_env)` |
+| 19.0 | `odoo/addons/base/models/res_users.py:784` | `def authenticate(self, credential, user_agent_env)` |
+
+- `db` 参数没了，`cls` 变 `self`：调用方从「显式传库名」变成「在当前 env 上调用」。
+- 影响自定义登录控制器 / 自定义 auth；普通 RPC 客户端不受影响。
+
+## 3. 外部 RPC 弃用（非断裂）
+
+自 19.0 起 XML-RPC / JSON-RPC 端点被标记弃用，但**仍可用**。真正移除在 20.0 之后。18→19 只需知道，不要动集成代码。
+
+## 4. 二进制 / 报表 / 时间
+
+| 项 | 18→19 状态 |
 |---|---|
-| `authenticate(request.session.db, creds)` | `authenticate(request.env, creds)` |
+| `fields.Binary` | 稳定 |
+| Excel / PDF 报表渲染 | 稳定 |
+| `zoneinfo` / 时区辅助 | 稳定（`pytz` → `zoneinfo` 属 19→20 指引） |
+| `ir_qweb` 指令 | 稳定（`t-esc` 仍弃用告警，见 `views-frontend.md` §5） |
 
-(Cybrosys / ERP Consulting 24.) Affects custom auth/controller code; normal RPC
-clients are unaffected.
+若报表模板依赖 `web_editor` 的编辑器，见 `views-frontend.md` §2。
 
-## 3. External RPC deprecation (awareness, not a break)
+## 5. 症状索引
 
-Per the Odoo external RPC API reference: as of **19.0** the XML-RPC and JSON-RPC
-endpoints (`/xmlrpc`, `/xmlrpc/2`, `/jsonrpc`) are **deprecated** (db service removed
-in 20.0; common/object scheduled for 22.0). For 18→19 this is a *warning only* —
-integrations keep working. Plan external-integration rechecks for the 19→20 step.
+| 症状 | 原因 | 修法 |
+|---|---|---|
+| 日志里每条 JSON 路由都有一条弃用 | `type='json'` | §1 |
+| 自定义登录 `TypeError: authenticate() takes ...` | 签名变化 | §2 |
+| 报表空白 | `web_editor` 依赖丢失 | `views-frontend.md` §2 |
+| XML-RPC 集成突然失败 | 不该发生（仅弃用） | 检查是否误改了端点 |
 
-## 4. Binary / Excel / PDF / time
+## 6. 红线
 
-No 18→19 breaking changes reported. `fields.Binary`, `pytz`/`zoneinfo` usage,
-Excel/PDF report rendering, and server-side time helpers are stable across the jump.
-(The `pytz`→`zoneinfo` guidance belongs to 19→20.) If a module renders reports via
-`web_editor`, see the `web_editor` → `html_editor`/`html_builder` rename in
-`modules-mapping.md` (it changes report templates' editor dependency).
-
-## 5. Mail & server actions
-
-Mail-thread and `mail.thread` APIs are stable in 18→19; the `mail.thread.cc` removal
-is a **19→20** change, not this step. Server actions and automated actions keep their
-signatures. (`mail_post` server-action `state` rework is 19→20.)
-
-## 6. SQL reports
-
-Reports registering controllers under `type='json'` move to `type='jsonrpc'` (§1).
-SQL composition should already use the `SQL(...)` wrapper object (introduced 17.0,
-#134677) — unchanged in 18→19.
+- 不要因为弃用就同时改 JS 调用：线协议没变。
+- 不要把 `authenticate` 的新签名写成 `authenticate(request.env, creds)` 了事——19.0 的 `authenticate` 是**实例方法**，接收 `(credential, user_agent_env)` 两个参数。
