@@ -48,4 +48,4 @@
 ## 红线
 
 - `payment.acquirer`→`payment.provider`、`coupon`→`loyalty`、`stock.production.lot`→`stock.lot` → 15→16；
-- `ir_translation`→JSONB → 15→16；`t-raw` 移除 → 14→15。
+- `ir_translation`→JSONB → 15→16；`t-raw` 弃用（指令至今未移除） → 14→15。

@@ -1,7 +1,7 @@
 # 5→6 视图 / QWeb / 前端 映射表（源码核对版）
 
 > 来源：OpenERP 6.0 发布说明 + 社区前端经验 + 6.0 源码核对。
-> 作用域：仅 5→6。大规模 QWeb / 视图重写（`<tree>`→`<list>`、`t-raw` 移除、
+> 作用域：仅 5→6。大规模 QWeb / 视图重写（`<tree>`→`<list>`、`t-raw` 弃用（指令至今未移除）、
 > 资产进 manifest）属更晚版本，不在本表。
 
 ## 1. 新默认 web client  — CONFIRMED（[verify]-light）
@@ -20,6 +20,6 @@
 ## 3. 红线
 
 - `<tree>`→`<list>` → 17→18；`name_get` 移除 → 17→18；
-- `t-raw` 移除 / `ir.model*` 移除 / 资产进 manifest → 14→15；
+- `t-raw` 弃用（指令至今未移除） / `ir.model*` 移除 / 资产进 manifest → 14→15；
 - `attrs`/`states` 硬拒 → 16→17；
 - `invisible`/`readonly` 动态表达式迁移不属 5→6。

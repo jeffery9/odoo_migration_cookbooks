@@ -41,7 +41,7 @@ Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 
 
 **本版本对的三处头号断裂**：
 
-1. QWeb `t-raw` 进入弃用（**16.0 才移除**），而替代品 `t-out` **默认转义**——照搬替换会把 HTML 静默转义掉；
+1. QWeb `t-raw` 进入弃用（**至今未移除**：16/17/18/19 仍保留弃用分支，见 15→16 复盘），而替代品 `t-out` **默认转义**——照搬替换会把 HTML 静默转义掉；
 2. `ir.model.data` 的公共查询方法（`get_object_reference` / `_get_id` / `xmlid_to_*`）私有化或移除，
    自定义代码里 `AttributeError` 高发；
 3. 会计支付方式从 m2m 改为「行」模型 `account.payment.method.line`，日记账上的两个字段整体改名。
@@ -63,7 +63,7 @@ Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 
 | `payment.acquirer`→`payment.provider`、`coupon`→`loyalty` | 15→16 | ❌ 排除 |
 | `track_visibility`→`tracking` | **12→13** | ❌ 排除（常被误归 14→15） |
 | `subtype`→`subtype_xmlid`（`message_post` 参数） | **13→14** | ❌ 排除（14.0 起已无 `subtype` 参数） |
-| QWeb `t-raw` 指令的**彻底移除** | **15→16** | ❌ 排除（15.0 只是 deprecated，仍可渲染） |
+| QWeb `t-raw` 指令的**彻底移除** | **不存在的变更** | ❌ 排除（15.0 弃用；16.0 起仍未移除，`ir_qweb.py` 保留弃用分支并告警，19.0 仍在） |
 | Python 3.10 底座抬升 | 16→17 | ❌ 排除（15.0 仍兼容 3.8+） |
 
 > **Python 底座**：14.0 / 15.0 均要求 Python 3（15.0 支持 3.8–3.10；3.10 抬升严格化是 **16→17**）。
@@ -83,8 +83,9 @@ Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 
 ## 2. 头号断裂：QWeb `t-raw` → `t-out`（语义有陷阱）  — CONFIRMED
 
 15.0 起 `t-raw` 进入**弃用（deprecated）**状态，**不是移除**：仍能渲染，只是每次渲染写一条
-warning（`Found deprecated directive @t-raw=... Replace by @t-out`）。**真正移除是 16.0**
-（16.0 的 `qweb.py` 里已无任何 `t-raw` 字样）。所以 14→15 的处置目标是「清账」而非「救火」：
+warning（`Found deprecated directive @t-raw=... Replace by @t-out`）。**注意：`t-raw` 至今从未被移除**——
+16.0 起文件改名为 `ir_qweb.py`，其中仍有 7 处 `t-raw` 分支并持续告警；把「16.0 无 t-raw 字样」当成移除证据
+是以讹传讹（旧文件名消失 ≠ 指令消失）。所以 14→15 的处置目标是「清账」而非「救火」：
 趁弃用窗口改完，否则下一跳必崩。`t-esc` 在 15.0 同样被标记 deprecated。
 
 ### 关键陷阱：`t-out` 默认是**转义**的
@@ -397,7 +398,7 @@ env = Environment(...)
 `coupon`→`loyalty`（15→16）、`stock.production.lot`→`stock.lot`（15→16）、
 `ir_translation`→JSONB（15→16）、`attrs`/`states` 硬拒（16→17）、`tree`→`list`（17→18）、
 `name_get` 移除（17→18）、`track_visibility`→`tracking`（12→13）、
-`subtype`→`subtype_xmlid`（**13→14**）、`t-raw` 的**彻底移除**（**15→16**）。
+`subtype`→`subtype_xmlid`（**13→14**）；`t-raw` 从未移除（15.0 起弃用，19.0 仍在）。
 
 ### 9.1 核心领域模型变更（本版本对必查）— CONFIRMED
 
@@ -559,7 +560,7 @@ env = Environment(...)
 
 | 流传说法 | 源码事实 |
 |---|---|
-| 15.0 移除了 `t-raw` | 15.0 只是 deprecated（可运行 + warning），**16.0 才移除** |
+| 15.0 移除了 `t-raw` | 15.0 只是 deprecated（可运行 + warning）；**16.0 也未移除**（`ir_qweb.py:1948/2060` 仍有弃用分支与告警），19.0 仍在 |
 | `t-out` 等价于「不转义」的 `t-raw` | `t-out` 编译为 `escape(content)`，**默认转义**；只有 `Markup` 值才不转义 |
 | 15.0 移除了 `SavepointCase` 别名 | 保留为弃用别名，但**继承关系从 `SingleTransactionCase` 变为 `TransactionCase`**，事务语义已变 |
 | 15.0 移除了 `Environment.manage()` | 保留为 no-op + `DeprecationWarning` |

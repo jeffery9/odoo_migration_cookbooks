@@ -46,7 +46,7 @@ Odoo 12.0（2018-10）是一次**"新 API 收尾 + 日期类型下沉"**的版�
 | `tree` → `list` | 17→18 | ❌ 排除（12 仍是 tree） |
 | `name_get` 移除 / `get_resource_path` 移除 | 17→18 / 16→17 | ❌ 排除 |
 | `payment.acquirer` → `payment.provider` | 15→16 | ❌ 排除 |
-| `t-raw` 移除 / `ir.model*` 访问移除 / 资产进 manifest | 14→15 | ❌ 排除 |
+| `t-raw` 弃用（指令至今未移除）/ `ir.model*` 访问移除 / 资产进 manifest | 14→15 | ❌ 排除 |
 
 > **11.0 已要求 Python 3**，因此 11→12 **无 Python 2 → 3 断裂**（那是 10→11 的事）。
 
