@@ -239,7 +239,7 @@ odoo_migration/
 
 | 技能目录 | 覆盖 | 状态 |
 |---|---|---|
-| `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（`SKILL.md` 20.2.0 + `README.md` + **11 份参考表** + 66 条代码规则 / 74 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_19_to_20.md`，14 章 + 3 附录） |
+| `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（`SKILL.md` 20.2.0 + `README.md` + **11 份参考表** + 66 条代码规则 / 118 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_19_to_20.md`，14 章 + 3 附录） |
 | `Odoo18to19Migration/` | 18.0 → 19.0 | ✅ 已完成（`SKILL.md` 19.1.0 + `README.md` + **10 份参考表** + 49 条代码规则 / 39 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_18_to_19.md`） |
 | `Odoo17to18Migration/` | 17.0 → 18.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、30 条规则的扫描器 + 17 条依赖规则；配套 `Odoo_Migration_Cookbook_17_to_18.md`） |
 | `Odoo16to17Migration/` | 16.0 → 17.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_16_to_17.md`） |
