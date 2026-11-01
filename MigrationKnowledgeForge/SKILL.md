@@ -1,7 +1,7 @@
 ---
 name: migration_knowledge_forge
-description: Meta-skill that manufactures migration knowledge artifacts for ANY Odoo version pair (17→18, 18→19, 19→20, …; other products by parameterization). Enforces a two-artifact contract per version pair — a Cookbook (authored first, the source of truth) and a Migration Skill (forged second, fact-aligned to the Cookbook). Use when asked to (a) repair a clipped/broken source PDF book and rebuild it as a clean cookbook, (b) author a new migration cookbook volume from two version branches, (c) mine verified API deltas between two versions (def/export/keyword diffs with provenance), or (d) scaffold a new migration agent skill (SKILL.md + references + scanner + markdown QA). Encapsulates the pipelines, design system, version-pair profiles, version-scope discipline and QA gates used to produce the Odoo 19→20 cookbook Volume I (fixed edition), Volume II and the odoo_19_to_20_migration skill.
-version: 1.0.0
+description: Meta-skill that manufactures migration knowledge artifacts for ANY Odoo version pair (17→18, 18→19, 19→20, …; other products by parameterization). Enforces a two-artifact contract per version pair — a Cookbook (authored first, the source of truth) and a Migration Skill (forged second, fact-aligned to the Cookbook). Use when asked to (a) repair a clipped/broken source PDF book and rebuild it as a clean cookbook, (b) author a new migration cookbook volume from two version branches, (c) mine verified API deltas between two versions (def/export/keyword diffs with provenance), or (d) scaffold a new migration agent skill (SKILL.md + references + scanner + markdown QA). Encapsulates the pipelines, design system, provenance rules and QA gates used to produce the Odoo 19→20 cookbook Volume I (fixed edition), Volume II and the odoo_19_to_20_migration skill. Carries **method only**: Odoo version facts (branch structure matrix, change ownership, counter-examples) live in the workspace knowledge base `Odoo_Version_Knowledge.md`, never in this skill's references.
+version: 1.1.0
 author: Independent (forge of the Odoo Migration Cookbook I/II + odoo_19_to_20_migration skill)
 category: meta
 odoo_versions: ["any"]
@@ -40,12 +40,30 @@ independent source. On any conflict, the Cookbook + upstream sources (S1–S3 in
 | Verified delta notes that must become a book | C. Author a cookbook volume | `scripts/booklib.py` (design system in `references/design-system.md`) |
 | Verified delta notes that must become an agent skill | D. Forge a skill | `scripts/skill_scaffold.py` + conventions in `references/skill-authoring.md` |
 | Any markdown/PDF artifact produced here | E. QA gate | `scripts/check_markdown.py`, `scripts/normalize_markdown.py`, `scripts/verify_pdf.py` |
-| A new Odoo version pair (5→6 … 19→20) | F. Instantiate pair | `references/odoo-version-pairs.md` (matrix, presets, codemod-target rule) + `scripts/branch_diff.py` |
-| Cross-version core-model tracking (≥2 pairs exist) | G. Cross-version index | `references/cross-version-models.md` + `references/version-scope-redlines.md` + `scripts/diff_core_models.py` |
+| A new Odoo version pair (5→6 … 19→20) | F. Instantiate pair | `references/pair-instantiation.md` (procedure, presets, codemod-target rule) + `scripts/branch_diff.py`; branch facts in `Odoo_Version_Knowledge.md` §2 |
+| Cross-version core-model tracking (≥2 pairs exist) | G. Cross-version index | `references/cross-version-models.md` + `scripts/diff_core_models.py`; ownership rulings in `Odoo_Version_Knowledge.md` §3/§4 |
+
+## Scope boundary — what this skill does NOT hold
+
+This skill holds **method** only: pipelines, provenance rules, design system, QA gates,
+tooling. It holds **no Odoo version facts**. Which branch ships `odoo/orm`, which pair owns
+`account.invoice`→`account.move`, which folklore is wrong — all of that lives in the
+workspace knowledge base, not here:
+
+| Question | Where it lives |
+|---|---|
+| Who owns a breaking change (5→20)? Any counter-examples? | `Odoo_Version_Knowledge.md` §3 / §4 |
+| What does branch X.0 look like structurally? | `Odoo_Version_Knowledge.md` §2 |
+| What changed at the core **business-model** layer? | `Core_Models_Changelog.md` |
+| What changed in one specific pair? | that pair's `Odoo_Migration_Cookbook_X_to_Y.md` + `OdooXXtoYYMigration/references/` |
+
+Rule: when a new version fact is confirmed, write it to the knowledge base and *link* to it
+from the artifact — never grow a facts table inside `references/`. A skill that starts
+accumulating version knowledge has stopped being reusable across pairs.
 
 ## Instantiating a version pair (pipeline F)
 
-1. Read the structural matrix in `references/odoo-version-pairs.md` (models layout,
+1. Read the pair's structural facts in `Odoo_Version_Knowledge.md` §2 (models layout,
    orm/osv/http package era, upgrade_code availability, view type, Python floor).
 2. Run the pair preset of `scripts/branch_diff.py` (old-path:new-path pairs where modules moved).
 3. Codemods: always run `upgrade_code` from the **target** branch; no codemods for targets ≤17.
@@ -69,11 +87,12 @@ unwritten or flagged.
 ## Hard rules
 
 - **Version-scope red lines (mandatory, first check):** before listing any breaking change
-  in an X→Y artifact, confirm it *first appears at ≥ X.0 and ≤ Y.0*. Consult
-  `references/version-scope-redlines.md` — the forge's canonical ownership table. A change
-  owned by another pair (e.g. `account.invoice`→`account.move` is 12→13, not 11→12;
-  `openerp`→`odoo` is 9→10, not 11→12) must **not** be re-listed as a new break. Mis-attribution
-  is the #1 error this forge guards against.
+  in an X→Y artifact, confirm it *first appears at ≥ X.0 and ≤ Y.0*. Consult the workspace
+  knowledge base `Odoo_Version_Knowledge.md` §3/§4 — the single canonical ownership table
+  (this skill deliberately does not carry its own copy). A change owned by another pair
+  (e.g. `account.invoice`→`account.move` is 12→13, not 11→12; `openerp`→`odoo` is 9→10,
+  not 11→12) must **not** be re-listed as a new break. Mis-attribution is the #1 error this
+  forge guards against.
 - Books: no text may cross the content right edge — `verify_pdf.py` enforces 0 overflow spans;
   tables use fixed page-width layout with wrapping chips/code (`overflow-wrap: anywhere`).
 - Books: keep the house design system (`references/design-system.md`); strip publisher PII/branding
@@ -120,7 +139,7 @@ parses as YAML; consistency script ⇒ Cookbook ↔ `references/` no drift.
 - **15 version pairs, 5.0 → 20.0** — each ships the two-artifact contract (Cookbook +
   `OdooXXtoYYMigration/` skill with 6 references + scanner): `Odoo_Migration_Cookbook_*_to_*.md`
   plus `Odoo5to6Migration/` … `Odoo19to20Migration/`. Pairs ≤17 are **pure-hand** (no
-  `upgrade_code`); 18→20 ship codemods (see `references/odoo-version-pairs.md`).
+  `upgrade_code`); 18→20 ship codemods (see `Odoo_Version_Knowledge.md` §2).
 - `pdf/Odoo_Migration_Cookbook_19_to_20_fixed.pdf` — pipeline A (45 clipped spans restored).
 - `pdf/Odoo_Migration_Cookbook_19_to_20_Vol2_Closing_the_Gaps.pdf` — pipelines B+C (8 chapters).
 - `Odoo19to20Migration/` — pipeline D (skill with 6 references + scanner).

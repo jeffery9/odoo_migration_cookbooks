@@ -32,6 +32,7 @@ odoo_migration/
 ├── AGENTS.md                                   # 给 AI 代理的操作手册（速览 + 红线，指向元技能）
 ├── MigrationKnowledgeForge/                    # 元技能（meta-skill）：构建任一版本对烹饪书 + 迁移技能的方法论与脚本
 ├── FIX_NOTES.md                                # Volume I 修复说明（裁切补全 + 信息抹除）
+├── Odoo_Version_Knowledge.md                   # Odoo 版本知识库：分支结构矩阵 + 变更权威归属表 + 反例（唯一权威）
 ├── Core_Models_Changelog.md                    # 核心业务模型跨版本(5→20)变更追踪总表（全局索引）
 ├── scripts/                                    # 跨版本工具
 │   └── diff_core_models.py                       # 模型/字段 diff：比对两版本分支的 _name / _inherit / fields.X 变化
@@ -214,9 +215,21 @@ odoo_migration/
 
 详细的裁切原因、补全清单（33 处表格 + 3 处代码行，标注【源码】/【md】/【重构】依据）以及出版商信息抹除记录，见 [`FIX_NOTES.md`](./FIX_NOTES.md)。
 
-## 核心业务模型变更追踪（跨版本索引）
+## 版本知识库（跨版本事实层）
 
-[`Core_Models_Changelog.md`](./Core_Models_Changelog.md) 是 **Odoo 标准核心业务模型**（会计/销售/采购/库存/伙伴/产品/HR/项目/邮件/支付等）在 **5.0 → 20.0** 全部 15 条版本对上的演变**全局索引**：模型改名、字段增删/改名、模型废弃、关键行为变化，每行标注可信度（`CONFIRMED` / `[verify]` / `[EE-verify]`）、自动化方式（`codemod:xxx` / `OpenUpgrade` / 手工）与来源（对应版本对烹饪书或 `OdooXXtoYYMigration/references/`）。它是各版本对 references 的"跨版本汇总"，二者同源、互为索引；并附**版本作用域红线**（防误归，如 `account.invoice`→`account.move` 仅属 12→13）。
+仓库把"方法论"与"版本事实"分开存放，避免技能里堆积版本知识而失去跨版本复用能力：
+
+| 文档 | 层 | 内容 |
+|---|---|---|
+| [`Odoo_Version_Knowledge.md`](./Odoo_Version_Knowledge.md) | 框架 / API / 模型层 | 分支结构矩阵、**变更权威归属表**（谁拥有哪个断裂，5→20）、反例表（推翻流传说法）、维护 SOP |
+| [`Core_Models_Changelog.md`](./Core_Models_Changelog.md) | 核心业务模型层 | 逐条（模型, 变更, 版本对）事件表 + 每对摘要 + 业务模型层摘录式红线 |
+| `MigrationKnowledgeForge/` | 方法论 | 流水线、设计系统、溯源规则、质量门禁、脚本——**不含任何 Odoo 版本事实** |
+
+冲突时的优先级：**源码 > 烹饪书 > 版本技能 references > 知识库索引**；索引被上游推翻时必须回补。
+
+### 核心业务模型变更追踪
+
+[`Core_Models_Changelog.md`](./Core_Models_Changelog.md) 是 **Odoo 标准核心业务模型**（会计/销售/采购/库存/伙伴/产品/HR/项目/邮件/支付等）在 **5.0 → 20.0** 全部 15 条版本对上的演变**全局索引**：模型改名、字段增删/改名、模型废弃、关键行为变化，每行标注可信度（`CONFIRMED` / `[verify]` / `[EE-verify]`）、自动化方式（`codemod:xxx` / `OpenUpgrade` / 手工）与来源（对应版本对烹饪书或 `OdooXXtoYYMigration/references/`）。它是各版本对 references 的"跨版本汇总"，二者同源、互为索引；其红线表是 `Odoo_Version_Knowledge.md` §4 的**业务模型层摘录**（含 `account.invoice`→`account.move` 仅属 12→13 这类防误归条目）。
 
 配套脚本 [`scripts/diff_core_models.py`](./scripts/diff_core_models.py) 对标 `MigrationKnowledgeForge/scripts/branch_diff.py`。**首选本地 git 模式**：`--repo` 指向本机 `odoo` / `odoo-enterprise` checkout，`--ref-a/--ref-b` 指定两版本，用 `git show <ref>:<path>` 读真实源码，AST 提取 `_name` / `_inherit` / `fields.X`；支持 `--scan-modules`（模块内模型集 diff）与 `--model`（单模型字段级 diff，自动定位并聚合所有定义/继承文件），输出可直接并入上述总表的 Markdown 清单（含离线 `--self-test`）。无本地仓库时可退回网络 `--pairs` 模式。
 
@@ -244,7 +257,7 @@ odoo_migration/
 
 > 首个落地实现是 `Odoo19to20Migration/`，其结构作为后续版本的参考范式。各技能共用同一套版本无关扫描器（`scripts/scan_addon.py` 等），各自维护独立的 `references/` 映射表。
 
-> **构建方法论（元技能）**见 [`MigrationKnowledgeForge/`](./MigrationKnowledgeForge/SKILL.md)：从 19→20 实践提炼、并融合各版本对经验的"如何造版本迁移产物"可复用 meta-skill。核心契约：**每个版本对产出两份产物（先 Cookbook 后 Skill）**；内含来源优先级 S1–S6、版本作用域纪律、`work/<version>/` 中间产物归档、`branch_diff.py` 源码挖差、`skill_scaffold.py` 技能骨架等流水线。新增任一版本对（如 18→19 / 17→18 / … / 5→6，含本次新增的 10→11、9→10、8→9、7→8、6→7、5→6）时按此执行即可。
+> **构建方法论（元技能）**见 [`MigrationKnowledgeForge/`](./MigrationKnowledgeForge/SKILL.md)：从 19→20 实践提炼、并融合各版本对经验的"如何造版本迁移产物"可复用 meta-skill。核心契约：**每个版本对产出两份产物（先 Cookbook 后 Skill）**；内含来源优先级 S1–S6、`work/<version>/` 中间产物归档、`branch_diff.py` 源码挖差、`skill_scaffold.py` 技能骨架等流水线。**该技能只放方法论，不放任何 Odoo 版本事实**——分支结构、变更归属、反例一律在 [`Odoo_Version_Knowledge.md`](./Odoo_Version_Knowledge.md)，元技能只引用。新增任一版本对（如 18→19 / 17→18 / … / 5→6）时按此执行即可。
 
 **18→19 工作流**：扫描（triage）→ 跑 codemod（`upgrade_code --from 18.0`，从 19.0 安装运行）→ 应用 `Odoo18to19Migration/references/` 人工映射 → 校验（`-u` + 测试 + 清 DeprecationWarning）→ 出报告。
 

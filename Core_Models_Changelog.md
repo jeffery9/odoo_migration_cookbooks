@@ -40,14 +40,9 @@
 | `codemod:xxx` | Odoo 自带 `odoo-bin upgrade_code --script xxx` 可自动处理（仅 18→20 可用） |
 | `OpenUpgrade` | 由社区 OpenUpgrade 脚本处理 DB/数据层 |
 
-> **版本作用域红线（防误归）**：以下变更常被误贴到错误版本对，本追踪严格按"首次出现版本"标注：
-> - `account.invoice`→`account.move`：**12→13**（非 11→12 或更早）
-> - `res.partner.address` 移除：**6→7**（非 7→8）
-> - `osv.osv`→`models.Model` 基类改写：**7→8**（6→7 仅是 `osv.osv`→`osv.Model` 别名过渡）
-> - `@api.one` 移除 / `fields.Date` 运行时对象化：**11→12**
-> - `<tree>`→`<list>`：**17.5**（17→18 区间但属 17.5 小版本）
-> - `_sql_constraints`→`models.Constraint`：**18.1**
-> - `ir.model.access.csv`→`security/ir.access.csv`：**19→20**
+> **版本作用域红线（防误归）**：本追踪严格按"首次出现版本"标注。**完整权威表在
+> [`Odoo_Version_Knowledge.md`](./Odoo_Version_Knowledge.md)**——§3 是"谁拥有哪个断裂"的
+> 全量归属表，§4 是反例表。本节不再维护副本，避免两处漂移；本文件只保留与**业务模型层**直接相关的摘录（见第 4 节）。
 
 ---
 
@@ -190,30 +185,23 @@
 
 ## 4. 红线排除（常见误归，本追踪不记入其他版本对）
 
+> **本节是摘录，不是权威表。** 完整归属与反例（含框架/API 层、视图层、安全文件层）见
+> [`Odoo_Version_Knowledge.md`](./Odoo_Version_Knowledge.md) §4；本节只保留与本追踪
+> （核心业务模型）直接相关的行，避免同一份知识在两处各写一遍而漂移。
+
 | 变更 | 真实归属 | 易误归为 |
 |---|---|---|
 | `account.invoice`→`account.move` | 12→13 | 11→12 / 10→11 |
 | `res.partner.address` 移除 | 6→7 | 7→8 |
-| `osv.osv`→`models.Model` | 7→8 | 6→7 |
-| `@api.one` 移除 / `fields.Date` 对象化 | 11→12 | 12→13 |
 | `stock.production.lot`→`stock.lot` | 15→16 | 14→15 / 16→17 |
 | `payment.acquirer`→`payment.provider` | 15→16 | 14→15 |
-| `<tree>`→`<list>` | 17.5 | 17→18 整段 |
-| `_sql_constraints`→`models.Constraint` | 18.1 | 18→19 |
-| `ir.model.access.csv`→`security/ir.access.csv` | 19→20 | 18→19 |
-| `parent_path` / `ir.actions.act_window.view` 移除 | 11→12 | 12→13 |
 | `crossovered.budget`→`budget.analytic`（EE 预算族） | 17→18 | 19→20 |
 | `hr.payslip.input.type` 移除（EE 工资单） | 19→20 | 18→19 |
 | `procurement.group`→`stock.reference` | **非改名**：前者 18→19 移除，后者同版本新增，语义不同 | 当成 18→19 改名 |
 | `note.note`→`project.task` | **不成立**：17/18/19/20 均无 `note.note` 模型 | 19→20 |
-| `@api.multi` 移除 | **12→13**（13.0 起 `odoo/api.py` 无 `def multi`；15/16 同样没有，故不可能是 15→16 断点） | 15→16 |
-| `track_visibility` 移除 → `tracking` | **18→19**（15.0/16.0/17.0/18.0 的 `mail_thread.py` 仍以 `getattr` 回退；19.0 归零）。注意区分：新属性 `tracking` 自 **13.0** 引入（12→13 的建议迁移项），旧属性直到 19.0 才失效 | 15→16 / 16→17 / 17→18 |
-| `t-raw` 移除 | **从未移除**：15.0 起 `t-out` 为首选，`t-esc`/`t-raw` 均弃用告警，19.0 仍在 | 15→16 / 16→17 |
-| Selection `group_expand` 新增 | **14→15**（15.0 `fields.py:2403` 已支持 `group_expand=True`） | 15→16 |
-| `invalidate_recordset`/`flush_recordset` 新增 | **15→16**（16.0 `models.py:5684`/`:6091`） | 16→17 / 17→18 |
-| `account_analytic.group`→`account_analytic.plan`（模块名） | **不成立**：CE/EE 均无名为 `account_analytic` 的模块；改名的是模型 `account.analytic.group`→`.plan`，同属 `analytic` 模块 | 15→16 模块改名 |
 | `account.analytic.tag`→`analytic_distribution` | 15→16，且**数据形态变更**（m2m → Json），非字段改名，OpenUpgrade 无法自动迁移 | 当成自动改名 |
 | `account.financial.html.report`→`account.report` | 15→16，但**无等价父类**：属报表引擎重写，不能机械改名 | 当成模型改名 |
+| `account_analytic.group`→`account_analytic.plan`（模块名） | **不成立**：CE/EE 均无名为 `account_analytic` 的模块；改名的是模型 `account.analytic.group`→`.plan`，同属 `analytic` 模块 | 15→16 模块改名 |
 | `res.users.apikeys` 新增 | **不成立**：15.0 已有（写作 `_name = _description = 'res.users.apikeys'`，正则易漏） | 15→16 新增 |
 
 ---

@@ -23,8 +23,7 @@ MigrationKnowledgeForge/
 │   ├── source-diff-mining.md       # B: two-ref diff mining + S1–S6 research ranking
 │   ├── skill-authoring.md          # D: skill layout, frontmatter, references, scanner, QA
 │   ├── design-system.md            # C: house CSS tokens & anti-clipping rules
-│   ├── odoo-version-pairs.md       # F: verified matrix + presets + version-scope discipline
-│   ├── version-scope-redlines.md   # G: canonical 5→20 change-ownership table (anti mis-attribution)
+│   ├── pair-instantiation.md       # F: procedure, branch_diff presets, codemod-target rule
 │   ├── cross-version-models.md     # G: cross-version core-model index pattern + diff tool
 │   └── intermediate-archive.md     # work/<version>/ convention: research map, verify tracker, consistency script
 └── scripts/
@@ -37,6 +36,13 @@ MigrationKnowledgeForge/
     ├── normalize_markdown.py       # blank-line boundary normalizer (idempotent)
     └── diff_core_models.py         # G: model/field-level cross-version diff (branch_diff specialisation)
 ```
+
+**Scope boundary:** this skill ships **method only**. It deliberately holds no Odoo version
+facts — no branch matrix, no change-ownership table, no counter-example list. Those are
+knowledge-base content and live at the workspace root: `Odoo_Version_Knowledge.md` (framework/
+API-level ownership + branch structure) and `Core_Models_Changelog.md` (core business models).
+When a new version fact is confirmed, write it there and link to it from the artifact; a
+`references/` file that grows version facts has stopped being pair-agnostic.
 
 ## Install & use
 
