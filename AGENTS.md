@@ -25,7 +25,7 @@
 | 路径 | 作用 |
 |---|---|
 | `MigrationKnowledgeForge/` | **元技能**：构建任一版本对产物的方法论 + 脚本（pipeline A–G）。**只放方法论，不放 Odoo 版本事实** |
-| `Odoo19to20Migration/` | 已完成的 19→20 技能（SKILL + 6 份 references + 扫描器） |
+| `Odoo19to20Migration/` | 已完成的 19→20 技能（SKILL 20.2.0 + 11 份 references + 66 条规则扫描器） |
 | `Odoo18to19Migration/` | 已完成的 18→19 技能 + 配套 `Odoo_Migration_Cookbook_18_to_19.md` |
 | `Odoo17to18Migration/` | 已完成的 17→18 技能 + 配套 `Odoo_Migration_Cookbook_17_to_18.md` |
 | `Odoo16to17Migration/` | 已完成的 16→17 技能 + 配套 `Odoo_Migration_Cookbook_16_to_17.md`（**17.0 无 upgrade_code codemod，纯手工**） |
