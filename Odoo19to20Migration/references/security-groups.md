@@ -1,78 +1,156 @@
-# Security & ORM (19 → 20)
+# Security: `ir.access` (19.0 → 20.0)
 
-## 1. The security file: `ir.model.access.csv` + `ir.rule` XML → `security/ir.access.csv`
+The #1 breaking change of this version pair. Source: `odoo/addons/base/models/ir_access.py`,
+`odoo/addons/base/security/ir.access.csv`, `odoo/upgrade_code/19.4-00-ir-access.py`.
 
-Odoo 20 loads **only** `ir.access.csv`. `ir.model.access.csv` is ignored and
-`<record model="ir.rule">` in XML raises `KeyError: 'ir.rule'`.
+## 1. Two models merged into one
 
-19 (`security/ir.model.access.csv`):
+| Model | 19.0 | 20.0 |
+|---|---|---|
+| `ir.model.access` | present | **absent** |
+| `ir.rule` | present | **absent** |
+| `ir.access` | absent | **`ir_access.py:71`** |
 
-```csv
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_lock,lock,model_my_lock,base.group_user,1,1,1,0
+`ir.access` fields (`:71-140`):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | Char required | label |
+| `active` | Boolean | **only active rows are enforced** |
+| `model_id` | m2o `ir.model`, required, ondelete cascade | target model |
+| `group_id` | m2o `res.groups` | **empty ⇒ restriction (record rule); set ⇒ permission (grant)** |
+| `operation` | Selection, 15 values | operation subset |
+| `domain` | Char | domain string; the grant applies only inside it |
+| `kind` | Selection (`permission`/`restriction`), computed | `'permission' if group_id else 'restriction'` (`:130-131`) |
+
+## 2. Legal `operation` values
+
+`CRUD_SELECTION`, `ir_access.py:17-34`:
+
+```
+crud  cru  crd  cud  rud  cr  cu  cd  ru  rd  ud  c  r  u  d
 ```
 
-20 (`security/ir.access.csv`):
+There is **no `s`**, no `perm_*` columns. Order is normalised to `c,r,u,d`
+(codemod `:396` joins in `MODES` order).
+
+## 3. File and columns
+
+20.0 `odoo/addons/base/security/` contains only `base_groups.xml` and
+`ir.access.csv`. 19.0 had `base_groups.xml`, `base_security.xml`,
+`ir.model.access.csv`.
+
+- **`base_security.xml` is gone** — record rules moved into CSV rows carrying `domain`.
+- Header (`ir.access.csv:1`, identical to the codemod writer at `:389`):
 
 ```csv
 id,name,model_id,group_id/id,operation,domain
-access_my_lock,my.lock,my.lock,base.group_user,cru,
 ```
 
-| Column | Odoo 20 meaning |
-|---|---|
-| `model_id` | technical model name (`sale.order`), not `module.model_x` |
-| `group_id/id` | group XML id; empty = global rule |
-| `operation` | `crud`, `cru`, `cr`, … — never `rc`, never `perm_*` columns |
-| `domain` | record-rule domain, or empty |
+Real rows from 20.0 base:
 
-Further rules on this file:
+```csv
+access_decimal_precision_config,decimal.precision configuration,decimal.precision,base.group_system,ru,
+ir_attachment_public_rule,read public attachments,ir.attachment,base.group_user,r,"[('public', '=', True)]"
+ir_attachment_res_access_write,write res_model,ir.attachment,base.group_user,cud,"[('res_access_write', '=', True)]"
+```
 
-- 19 `model_id/id` → 20 `model_id` (technical name, no module prefix).
-- Domains `[(1,'=',1)]` / `[('1','=','1')]` fail validation → use empty domain.
-- Domain on a non-stored field raises *Field has no SQL representation* → use stored field/path.
-- Company domain `('company_id','in',company_ids+[False])` fails →
-  `['|',('company_id','=',False),('company_id','in',company_ids)]`.
-- Custom `res.groups` XML must be listed in the manifest **before** `ir.access.csv`.
-- Codemod: `odoo-bin upgrade_code --script ir-access` performs this merge
-  (incl. `ref()` refs, true/false domains, exclusive groups).
+Column mapping from 19.0 (`id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink`):
 
-## 2. ORM & Python renames (CE+EE unless noted)
+| 19.0 | 20.0 | Rule |
+|---|---|---|
+| `model_id:id` = `model_my_lock` | `model_id` = `my.lock` | **technical model name**, not an xml-id (`ir.model._rec_names_search = ('name','model')`, `ir_model.py:230`) |
+| `group_id:id` = `group_system` | `group_id/id` = `base.group_system` | **fully-qualified xml-id required** |
+| four `perm_*` columns | one `operation` string | concatenate in `c,r,u,d` order |
+| — | `domain` | former `ir.rule.domain_force`; always-true domain → empty |
 
-| Odoo 19 | Odoo 20 |
-|---|---|
-| `_sql_constraints = [('name','sql','msg')]` | `_name = models.Constraint('sql','msg')` (attr name = constraint name) |
-| `self.fields_view_get(...)` | `self._get_view(...)` |
-| `self.check_access_rights('read')` | `self.check_access('read')` (raises) / `self.has_access('read')` (bool) |
-| `self.check_access_rights('read', raise_exception=False)` | `self.has_access('read')` (bool) |
-| `self.user_has_groups('x.group_y')` | `self.env.user.has_groups('x.group_y')` |
-| `self._context` | `self.env.context` |
-| `self.env.user.company_id` | `self.env.company` |
-| `ir.config_parameter.get_param/set_param` | typed: `get_int/get_str/get_bool/get_float`, `set_int/set_str/set_bool/set_float` |
-| `pytz` | `datetime.UTC` and `zoneinfo` |
-| window action `toggle_active` | `action_archive` / `action_unarchive` |
-| `write(archive=True)` | `write(active=False)` |
-| `mail.thread.cc` | `mail.thread` |
+## 4. Three fatal mapping rules
 
-Constraint example (20):
+### (a) Empty `group_id` on an ACL is `base.group_everyone`, not "global"
+
+Codemod `19.4-00-ir-access.py:517-519`:
 
 ```python
-_code_uniq = models.Constraint(
-    'unique(code, company_id)',
-    'Code must be unique per company.',
-)
+if not group:
+    _logger.info("INFO %s: ir.model.access without group, base.group_everyone instead: ...")
+    group = 'base.group_everyone'
 ```
 
-## 3. Search & domains
+`base.group_everyone` exists in 20.0 (`base_groups.xml:92`, "Role / Everyone",
+implied_by portal/public/user). Leaving the column **empty turns the grant into a
+restriction** — i.e. "everyone may read" silently becomes "everyone may not read".
 
-- `_name_search` → `_rec_names_search` (tuple in 20, codemod `19.5`) and/or `_search_display_name`.
-- `from odoo.osv import expression` → **import error**; use `from odoo.orm.domains import Domain`.
-- `expression.AND/OR` → `Domain.AND/OR` (or `&`/`|`); `expression.is_false(m,d)` → `Domain(d).is_false()`;
-  `TRUE/FALSE` → `Domain.TRUE` / `Domain.FALSE` (`FALSE_DOMAIN` → `Domain.FALSE`).
-- `_search_display_name` signature: `(self, name, domain=None, operator='ilike', limit=None, order=None)`.
-- `_read_group_stage_ids(self, stages, domain, order)` → drop `order`.
-- View modifiers `in 'x'`/`not in 'x'` → `== 'x'`/`!= 'x'` (tuple membership `('a','b')` stays valid).
-- Raw `SQL` object as domain leaf: 19 warns, 20 raises `TypeError` → `Domain.custom(to_sql=lambda table: SQL(...))`.
-- `read_group`: 19 `(domain, fields, groupby, offset, limit, orderby, lazy)` →
-  20 `(domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None) -> list[tuple]`;
-  aggregates use `field:agg` specs plus `__count`.
+### (b) `ir.rule.groups` (m2m) → `ir.access.group_id` (m2o): one row per group
+
+Codemod `:590-606` yields one `FAccess` per group of a rule. Duplicate ids are
+uniquified with a `_1`, `_2` suffix (`uniquify`, `:377-384`).
+
+### (c) True domains normalise to empty; false domains must survive
+
+```python
+# :728-730
+def make_domain(domain=None):
+    return "" if domain is None or TRUE_DOMAIN_RE.match(domain) else domain
+```
+
+`TRUE_DOMAIN_RE = \[\]|\[\(1,\s*["']=["'],\s*1\)\]` — both `[]` and `[(1,'=',1)]`
+become empty. `[(0,'=',1)]` (always false) is **kept as-is**; deleting such a row
+turns "never visible" into "always visible".
+
+## 5. Domains must hit STORED fields (new hard validation)
+
+`_check_domain` (`ir_access.py:190-218`) does `safe_eval` + `Domain(...).validate(model)`
+and raises `ValidationError('Invalid domain …')`. When a field has no SQL
+representation:
+
+```
+odoo/orm/domains.py:1022  Field has no SQL representation because it is not stored
+```
+
+That message does **not** exist in the 19.0 tree (`git grep "no SQL representation" 19.0`
+returns nothing) — it is new in 20.0. Fix by adding `store=True` / `precompute=True`
+or by rewriting the domain onto stored fields.
+
+Also: `_check_model_name` (`:178-182`) forbids `domain` rows on `ir.access` itself
+("Accesses with domain can not be applied on model Access itself").
+
+## 6. Manual work the codemod does not do
+
+`upgrade_code --script ir-access` handles: CSV → CSV, `<record model="ir.model.access">`
+and `<record model="ir.rule">` extraction out of XML, true-domain normalisation,
+exclusive-group normalisation (`EXCLUSIVE_GROUPS = {base.group_user, base.group_portal,
+base.group_public}`, `:28`), `manifest['data']` rewriting.
+
+It does **not**:
+
+1. Understand your domains. `('company_id','in',company_ids+[False])` still needs the
+   `['|',('company_id','=',False),('company_id','in',company_ids)]` rewrite.
+2. Handle `base.group_public`. 20.0 lint forbids it in `ir.access.csv`
+   (`test_lint/tests/test_security_files.py:14-37`) — use `base.group_everyone`.
+3. Migrate `active=False` records: codemod logs `ERROR … with field 'active', skipping`
+   (`:547-552`, `:579-584`).
+4. Migrate records **modified by a downstream module**: `WARNING … modified ir.model.access,
+   skipping` (`:505-507`) — the original row is kept verbatim.
+5. Fix code that touches the models directly: `env['ir.rule']` / `env['ir.model.access']`
+   raise KeyError. Use `env['ir.access']`.
+
+Log levels are the action list: `INFO` normal, `WARNING` partially handled,
+`ERROR` **not handled**.
+
+## 7. `res.groups` itself is unchanged in 20.0
+
+`odoo/addons/base/models/res_groups.py`: `_name`, `_rec_name='full_name'`,
+`_order='privilege_id, sequence, name, id'`, `full_name`, and
+`_name_uniq = models.Constraint("UNIQUE (privilege_id, name)")` are identical in both
+branches. 20.0 only adds `_clear_cache_name = 'groups'` (`:20`).
+
+The privileges refactor is **19.0**. 19→20 only changes the access-file format.
+
+New groups in 20.0 `base_groups.xml` (referencing them breaks a 19.0 install):
+`group_user_regular` (`:35`), `group_sanitize_override` (`:45`),
+`group_allow_export` (`:64`), `group_everyone` (`:92`).
+
+## 8. `ir.access` vs `ir.ui.view.group_ids`
+
+`ir.ui.view.group_ids` is still a **m2m** to `res.groups` in 20.0
+(`ir_ui_view.py:184`) — untouched by the `ir.rule` merge. Do not "convert" it.
