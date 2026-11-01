@@ -58,8 +58,11 @@
 | 16.0 | 1100 | 518 | 569 | 466 | 1621 |
 | 17.0 | 1186 | 612 | 762 | 603 | 1897 |
 | 18.0 | 1318 | 656 | 884 | 683 | 2141 |
+| 19.0 | 1350 | 665 | 1059 | 787 | 2345 |
 
 17→18 delta：CE 模型 −36/+168、CE 模块 −36/+80、EE 模型 −50/+172、EE 模块 −39/+119、去重模型 −86/+330。**同时看到"移除 86 个模型"很容易误判为断裂清单**——里面绝大多数是文件拆分、改名与模块合并的记账差异；断裂要以 §3 逐条源码取证为准。
+
+18→19 delta：CE 模型 −207/+239、CE 模块 −51/+61、EE 模型 −79/+254、EE 模块 −63/+167、去重模型 −272/+476。**CE 侧"移除 207 个模型"里有 200 多个是 `test_new_api.*` 改名为 `test_orm.*`**，同样是记账差异；`sale.order.template` 出现在 EE 移除名单里也只是 EE 不再重声明（CE 侧仍在）。
 
 ### 2.1 `branch_diff.py` 取证预设（按版本对）
 
@@ -188,21 +191,48 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 | **EE** 模块 `account_consolidation`、`sale_ebay` **整模块移除** | **17 → 18** | 源码：EE 18.0 `addons/` 目录对照 |
 | **EE** `certificate.certificate` 迁移位置（`certificate` 模块） | **17 → 18** | 源码：EE `certificate/models/certificate.py:21` |
 | 前端：新增 `html_editor` 模块，`web_editor` 改为依赖它（原 `web_editor` 的编辑器内核移出） | **17 → 18** | 源码：17.0 无 `addons/html_editor/`；18.0 `web_editor/__manifest__.py:12` 依赖 `html_editor` |
-| **EE** `account_budget` 模型族**重写**：`crossovered.budget`、`crossovered.budget.lines`、`account.budget.post` 移除 → `budget.analytic`、`budget.line`、`budget.report`、`budget.split.wizard` 新增（kept=0） | **17 → 18** | 源码：EE 17.0 `account_budget/models/account_budget.py`；EE 18.0 `budget_analytic.py`/`budget_line.py`；`diff_core_models.py --repo <EE> --scan-modules account_budget`。注意：18.0 `i18n/*.po` 仍写着 `crossovered_budget`——那是过期翻译，不是模型证据 |
-| `stock.quant.package` → `stock.package`（+ `stock.package.history`；`stock.package_level` 移除） | **18 → 19** | 源码：18.0 存在，19.0 不存在 |
-| `hr.contract` → `hr.version`（`hr_contract` 并入 `hr`；`hr.employee.base` 移除） | **18 → 19** | 源码：18.0 `hr_contract`，19.0 `hr_version` |
-| `hr.expense.sheet` → `hr.expense` | **18 → 19** | 源码：18.0 存在，19.0 不存在 |
-| `product.packaging` 模型**移除**（+ `product.template.packaging_ids`） | **18 → 19** | 源码：18.0 存在，19.0/EE 不存在 |
-| `res.partner.mobile` 字段**移除**（用 `phone`） | **18 → 19** | 源码：18.0 存在，19.0 不存在 |
-| `stock.picking.move_ids_without_package` / `move_line_ids_without_package` / `date` / `group_id` **移除** | **18 → 19** | 源码：18.0 存在，19.0 不存在 |
-| `procurement.group`、`account.fiscal.position.tax` 模型**移除**（`procurement.group` 移除同时带走 `stock.move.group_id`、`stock.picking.group_id`、`sale.order.procurement_group_id`） | **18 → 19** | 源码：18.0 存在，19.0 不存在 |
-| `stock.reference` 模型**新增**（单据引用链：`move_ids` m2m + 计算 `picking_ids`） | **18 → 19** | 源码：`addons/stock/models/stock_reference.py`，18.0 无。**不是** `procurement.group` 的替代 |
-| `res.users.groups_id` → `group_ids`（字段改名） | **18 → 19** | 源码：18.0 `groups_id`，19.0 `group_ids` |
+| **`stock.valuation.layer` 模型整体删除**，估值字段全部上移到 `stock.move`（`value`/`remaining_qty`/`remaining_value`/`standard_price`/`is_in`/`is_out`/`is_dropship`/`is_valued`）；新增 `product.value` 手工调值历史表 | **18 → 19**（头号断裂） | 源码：18.0 `stock_account/models/stock_valuation_layer.py:16` → 19.0 该文件不存在；19.0 `stock_account/models/stock_move.py:24-53`、`product_value.py:17`。存量数据无厂商脚本 |
+| `procurement.group` 模型**移除**，带走 `stock.move.group_id`、`stock.picking.group_id`、`sale.order.procurement_group_id`；新增 `stock.reference`（单据引用链） | **18 → 19** | 源码：18.0 有、19.0 无；19.0 `stock/models/stock_reference.py`。`stock.reference` **不是**后继，语义不同 |
+| `stock.quant.package` → `stock.package`；`stock.package_level` 移除；`stock.package.history` 新增 | **18 → 19** | 源码：19.0 `stock/models/stock_package.py:18`；`package_level` 全树 0 |
+| `stock.move.name` 字段**移除** → `description_picking`（compute + inverse）+ `description_picking_manual` | **18 → 19** | 源码：19.0 `stock_move.py` 里 `name` 的字段声明数为 0；`description_picking:52` |
+| `stock.picking.date` **移除**（`scheduled_date`/`date_deadline` 仍在）；`move_ids_without_package`/`move_line_ids_without_package`/`has_packages`/`move_line_exist` 移除 | **18 → 19** | 源码：18.0 `stock_picking.py:599`（`date`）→ 19.0 无；19.0 `:595`/`:599` |
+| **`uom.category` 模型移除**，`uom.uom` 改树（`_parent_name='relative_uom_id'`、`_parent_store`）；`factor_inv`/`uom_type`/`ratio` 移除，新增 `relative_factor`/`parent_path` | **18 → 19** | 源码：18.0 `uom/models/uom_uom.py:12`（category）/`:45`（uom）→ 19.0 同文件只剩 `:18` |
+| `uom.uom.factor` **同名但语义反转**（18.0 = 分类内比值；19.0 = 沿树递归的绝对量） | **18 → 19** | 源码：19.0 `uom_uom.py:41-44` 声明、`:147` `_compute_quantity`、`:196` `_compute_price`。`qty * factor` 全部要重读 |
+| `product.packaging` 模型**移除**（+ `product.template.packaging_ids`）；`stock.move.product_packaging_*` 移除 → `packaging_uom_id`/`packaging_uom_qty` | **18 → 19** | 源码：18.0 有、19.0 全树 0 |
+| `product.template`：`uom_po_id`/`uom_category_id` 移除，`pricelist_item_count` → `pricelist_rule_ids`，新增 `uom_ids` | **18 → 19** | 源码：字段级 diff 18.0 vs 19.0 |
+| `res.groups` privilege 重构：`category_id` 移除 → `privilege_id` → **新模型** `res.groups.privilege`；`users` → `user_ids`；`trans_implied_ids` → `all_implied_ids`（`recursive=True`）；唯一约束改 `UNIQUE (privilege_id, name)` | **18 → 19** | 源码：18.0 `res_users.py:176/184/191/1464/199` → 19.0 `res_groups.py:17/36/39/71`、`res_groups_privilege.py:5-14`。**`res.groups` 两版都没有 `groups_id` 字段** |
+| `res.users.groups_id` → `group_ids`（+ `all_group_ids`） | **18 → 19** | 源码：18.0 `res_users.py:386` → 19.0 `:257` |
+| `res.partner`：`mobile`/`shortcut`/`title` 移除（19.0 里三者 `fields.` 声明数归零）；`res.partner.title` 模型移除；继承字段 `picking_warn`/`sale_line_warn` 移除 | **18 → 19** | 源码：`odoo/addons/base/models/res_partner.py` 三字段 18.0=3 → 19.0=0 |
+| `hr.contract` / `hr.contract.history` → `hr.version`；`hr.employee.base` 移除；模块 `hr_contract` 并入 `hr` | **18 → 19** | 源码：19.0 `hr/` 内有 `hr.version`，`hr_contract` 模块目录不存在 |
+| `hr.candidate` / `hr.candidate.skill` 移除 → 回到 `hr.applicant`（两版皆有）；`hr.expense.sheet` 移除（审批状态落到 `hr.expense` 行） | **18 → 19** | 源码：`hr_candidate` 18.0 有、19.0 无；`hr_expense_sheet` 同 |
+| `sale.order.option`（报价可选行）与 `sale.order.cancel`（取消向导）**移除** | **18 → 19** | 源码：18.0 `sale_management/models/sale_order_option.py:8`、`sale/wizard/sale_order_cancel.py:9` → 19.0 无 |
+| **`membership` 整个应用移除**（含 `website_membership`；`membership.invoice`/`.membership_line`/`report.membership` 全消失） | **18 → 19** | 源码：CE 模块与模型集 diff |
+| `mail.resend.message`/`.partner`/`sms.resend`/`sms.resend.recipient` **移除** | **18 → 19** | 源码：19.0 全树 0 |
+| `account.fiscal.position.tax` 模型**移除** → 税标签 / 替代税（`account.tax.original_tax_ids`/`replacing_tax_ids`/`fiscal_position_ids` 新增） | **18 → 19** | 源码：18.0 有、19.0 全树 0 |
+| `account.journal`：`alias_id` → `alias_name`（**降维**：从 `mail.alias` 记录降为字符串）；`account_control_ids`/`autocheck_on_post` 移除 | **18 → 19** | 源码：字段级 diff 18.0 vs 19.0 |
+| `account.tax.name_searchable` 移除；`account.move.partner_credit` 移除 | **18 → 19** | 源码：字段级 diff；`to_check`→`checked` 属 **17→18**，本步不要再动 |
+| **`_sql_constraints` 静默失效**：19.0 只发一条 `_logger.warning` 就**不建约束**，改为 per-attribute `models.Constraint` / `models.Index` / `models.UniqueIndex` | **18 → 19** | 源码：19.0 `odoo/orm/model_classes.py:159-165`（warn）；`odoo/orm/models.py:428`（`_table_objects`）、`:3268-3273`（只遍历 `_table_objects`）；`odoo/orm/table_objects.py:26/79/125/185` |
+| `odoo/models.py`、`odoo/api.py`、`odoo/fields.py` 变成**包**，实现搬进 `odoo/orm/`（22 个文件）；`odoo/__init__.py` → `odoo/init.py`（命名空间包） | **18 → 19** | 源码：19.0 三个 shim `__init__.py` 的注释原文是"avoid merge conflicts"；`from odoo import api, fields, models` 照旧可用 |
+| `self._cr` / `self._uid` / `self._context` 兼容 property **移除**；`@api.returns` **移除** | **18 → 19** | 源码：18.0 `models.py:6270-6272` 有 → 19.0 `orm/models.py` 一个都没有；`@api.returns` 19.0 `orm/decorators.py` 无 |
+| `from odoo.api import Meta/Params/propagate`、`odoo/conf/` 包、`get_module_resource`、`from odoo import registry` **全部失效** | **18 → 19** | 源码：19.0 `odoo/api/__init__.py` 无这三名；无 `odoo/conf/`；`get_module_resource` 全树 0；`odoo/init.py` 只暴露 `SUPERUSER_ID`/`_`/`_lt`/`Command` |
+| **`Domain` 类新增**（`Domain`/`DomainBool`/`DomainNot`/`DomainAnd`/`DomainOr`/`DomainCondition`…），经 `odoo/fields/__init__.py` 导出 | **18 → 19** | 源码：18.0 全树无 `Domain` 类（只有 `odoo/osv/expression.py:766 class expression`）；19.0 `odoo/orm/domains.py:196`、导出 `odoo/fields/__init__.py:20`。**`from odoo import Domain` 不成立** |
+| `read_group` **弃用**（19.0 加 `@api.deprecated`）；`formatted_read_group` **新增**（18.0 全树 0 处） | **18 → 19** | 源码：18.0 `models.py:2819` → 19.0 `orm/models.py:2754-2755`；`formatted_read_group` 见 `addons/web/models/models.py:802` |
+| `check_field_access_rights`、`toggle_active` **弃用**（不是移除）；`_apply_ir_rules` **移除**（0 处）；`_check_field_access`/`_has_field_access` 新增 | **18 → 19** | 源码：19.0 `orm/models.py:3442`（弃用）、`:3375`/`:3390`（新增）、`:5802-5803`（`toggle_active` 弃用）；`_apply_ir_rules` 19.0 无 |
+| `_read_group_groupby` 钩子签名新增 `alias` 形参 | **18 → 19** | 源码：`(self, groupby_spec, query)` → `(self, alias, groupby_spec, query)`，覆写过就 `TypeError` |
+| `web_editor` 模块**移除**，编辑内核回 `html_editor`，网站构建器拆到**新增** `html_builder` | **18 → 19** | 源码：19.0 无 `addons/web_editor/`；`addons/html_builder/` 新增 |
+| 看板 `kanban-box` **兼容分支移除**（18.0 只告警能渲染） | **18 → 19** | 源码：18.0 `kanban_arch_parser.js:25` `LEGACY_KANBAN_BOX_ATTRIBUTE`、`:153` `console.warn` → 19.0 同文件只剩 `:8 KANBAN_CARD_ATTRIBUTE = "card"` |
+| `ir.actions.act_window.target` 的 `'inline'` **取值移除** | **18 → 19** | 源码：18.0 `ir_actions.py:311` 枚举含 `('inline', 'Inline Edit')` → 19.0 枚举无（全树 `target="inline"` 两版都是 0 处用法） |
+| HTTP 路由 `type='json'` → **弃用别名** `jsonrpc`（线协议不变） | **18 → 19** | 源码：19.0 `odoo/http.py:815` 逐字"Since 19.0, @route(type='json') is a deprecated alias to @route(type='jsonrpc')" |
+| `res.users.authenticate` 从 **classmethod** 变**实例方法**，`db` 形参消失 | **18 → 19** | 源码：18.0 `res_users.py:951` `def authenticate(cls, db, credential, user_agent_env)` → 19.0 `:784` `def authenticate(self, credential, user_agent_env)` |
+| `mail.thread` 的 `track_visibility` 兼容 `getattr` 回退**移除** | **18 → 19** | 源码：17.0/18.0 `mail_thread.py` 仍有 `getattr(field, 'track_visibility', None)`（18.0 `:591`）→ 19.0 全树 0 |
+| `project.role`、`project.template.create.wizard` 模型**新增** | **18 → 19** | 源码：18.0 全树 0 → 19.0 `project/models/project_role.py`、`project/wizard/project_template_create_wizard.py` |
+| **EE** `account_disallowed_expenses`(+`_fleet`) → `account_fiscal_categories`(+`_fleet`)；模型 `account.disallowed.expenses.*` 全族移除 | **18 → 19** | 源码：EE 模块与模型集 diff |
+| **EE** `account_auto_transfer` → `account_transfer`；`hr_*_contract` 族 9 个模块塌缩为 `hr_work_entry_*` / `hr_sign` / `planning_attendance` | **18 → 19** | 源码：EE 模块清单 diff |
+
 | `is_storable` **上移** `stock` → `product` 核心（字段自 18.0 就存在） | **19 → 20** | 源码：18.0 `stock/product.py`，20.0 `product/product_template.py` |
 | `account.group`；`stock.scrap`；`hr.leave.type`；`hr.version.wizard`；`hr.contract.type`；`mail.thread.cc`；`payment.provider`；`res.bank`；`product.template.attribute.exclusion` 模型**移除** | **19 → 20** | 源码：19.0 存在，20.0 不存在 |
 | **EE** `hr.payslip.input.type` 模型**移除**，输入类型**并入 `hr.salary.rule`**（`hr.payslip.input` 改挂 `salary_rule_id`；`name`/`code`/`input_suffix`/`user_instructions` 转为 related） | **19 → 20** | 源码：EE 19.0 `hr_payroll/models/hr_payslip_input_type.py` vs EE 20.0（文件消失，`hr_payslip_input.py` 用 `salary_rule_id`）。注意：`input_usage_payslip` 是 `hr.salary.rule` 上早已存在的布尔字段（19.0 就有），不是"替代模型" |
-| ORM → `odoo/orm` shim 包（`from odoo import models` 仍可用） | **19**（19 引入 shim，19 完成拆分） | `Odoo19to20Migration/` + 本文 §2 |
-| `read_group` 签名重写；`Domain`/`Query`/缓存模块迁移 | **19 → 20** | `Odoo19to20Migration/references/` |
+| `read_group` **签名重写**（`_read_grouping_sets` 等）；`Query` 迁到 `odoo/orm/query.py` | **19 → 20** | `Odoo19to20Migration/references/`。注意 `Domain` 类是 **19.0 新增**、`read_group` 的**弃用**也在 19.0，两者都不是 19→20 的项 |
 | Python 下限 3.10 → **3.12** | **20.0** | 本文 §2 |
 | `odoo/osv` **移除** | **20.0** | `Odoo19to20Migration/` |
 | `ir.model.access.csv` → `security/ir.access.csv`（19→20 头号断裂） | **19 → 20**（落地 19.4） | `Odoo19to20Migration/references/security-and-orm.md` |
@@ -217,9 +247,9 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 ### 4.1 版本归属类
 
 - `ir.model.access.csv` 转换 → **19.4 / 19→20**（不是 18→19）。
-- `models.Constraint` 作为**必填项** → 自 **18.1** 起只是可选（不是 18→19 的硬断裂）。
+- `models.Constraint` / `TableObject` 的**可用性** → 纯 CE **18.0 全树没有这两个 class**（`_sql_constraints` 在 `models.py:609/824-864` 仍完整生效），机制与表对象是 **19.0** 才有的。codemod 名叫 `18.1-00-sql-constraint` 是因为 Online 走 18.1 小版本；对 CE 而言 `_sql_constraints` 的静默失效就是 **18→19**。
 - `check_access` / `has_access` → **18.0**（18 里已有，不是 18→19 新增）。
-- `Domain` API → **18.1**（不是 19→20）。
+- `Domain` API → **19.0**（18.0 全树没有 `Domain` class，只有 `odoo/osv/expression.py:766 class expression`）。既不是 18.1，也不是 19→20。
 - `group_operator` → `aggregator` 改名 → **17.2**（不是 19→20）。
 - `tree` → `list` → **17.5**（codemod 随 18 树发布；不是 19→20）。
 - 视图 `colors` / `decoration-*` → **不是 17→18**：17.0 已在用，18.0 仍在。整理时把它列进 17→18 只会制造噪音。
@@ -233,9 +263,9 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 - 看板 `kanban-box` **移除** → **错，属弃用**：18.0 仍解析，只告警。硬改写为 `kanban-card` 不是必需项。
 - `mrp.document` **直接移除** → **错，属合并**：18.0 `mrp/models/product_document.py:10,13` 用 `_inherit = 'product.document'` + `attached_on_mrp`。按"删模型"改会丢掉附件关联。
 - `_check_recursion` → `_has_cycle` **纯改名** → **错，返回值语义反转**：旧返回 True 表示"检测到环"，新返回 True 表示"成功（无环）"。照抄改名会把校验条件写反。
-- OWL 框架版本"随 18.0 升级" → **不存在**：17.0 与 18.0 的 `web/static/lib/owl/owl.js` 逐字节相同（sha256 `284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e`）。真正的 OWL 3 在 19.0。jQuery 虽从主包拆到 `web.assets_jquery`，但文件本体 10992 行完全一致。
-- ORM 包拆分 + shim → **19**（不是 18→19 的整体断裂）。
-- Owl 3 框架 + `res.groups` privilege 变化 → **19**（不是 19→20 的新增）。
+- OWL 框架版本"随 18.0 升级" → **不存在**：17.0、18.0、19.0 三版的 `web/static/lib/owl/owl.js` 逐字节相同（sha256 `284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e`）。**OWL 3 在 20.0**（文件头从 UMD 变成 `var owl = (() => {`）。jQuery 虽从主包拆到 `web.assets_jquery`，但文件本体 10992 行完全一致。
+- ORM 包拆分 + shim → **18→19**（18.0 `odoo/models.py` 是单文件，19.0 才是 `odoo/orm/` 22 个文件 + 三个 shim 包）。写成"不是 18→19"是错的，反过来把它算成 19→20 也是错的。
+- `res.groups` privilege 重构 → **18→19**（`res_groups.py` / `res_groups_privilege.py` 在 19.0 才出现）；**OWL 3 → 20.0**。两者不属于同一版本对，不能写在同一行。
 - `openerp` → `odoo` 改名 → **9→10**（11.0 只是清理遗留别名——不要列成 11→12 断裂）。
 - `@api.one` 移除 / `fields.Date` 运行时化 / `parent_path` / `ir.actions.act_window.view` 移除 → **11→12**（不是 12→13）。
 - `account.invoice` → `account.move` → **12→13**（不是 11→12，也不是 13→14）。
@@ -266,6 +296,13 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 - `t-raw` **15.0 移除** → 两半都错：15.0 只是*弃用*，且**从未移除**（16.0/17.0/18.0/19.0 都保留弃用分支并告警）。"16.0 `qweb.py` 里没有 `t-raw`"是因为文件已改名为 `ir_qweb.py`，那里有 7 处。
 - `mail.channel` → `discuss.channel` "属 18.0" → **属 16→17**：17.0 `mail/models/discuss/discuss_channel.py:32` 已是 `_name = 'discuss.channel'`，16.0 全树没有 `discuss.channel`。把它推迟到 17→18 会让讨论/直播客服定制在 17.0 直接 `KeyError`。
 - `note.note` → `project.task` "纯属虚构/17+ 都没有该模型" → **属 16→17**：16.0 有 `addons/note`（`note.note`/`.stage`/`.tag`，`application: True`），17.0 整模块消失，替代模块 `project_todo`。正确表述是"16→17 移除并改为 `project_todo`"，不是"从不存在"。同理 `hr.plan` 的替代 `mail.activity.plan` 是 **17.0 新增**，不是"一直存在"。
+- `t-esc` → `t-out` → **弃用自 15.0，从未移除**：19.0 `ir_qweb.py:2491` 仍在发"Found deprecated directive @t-esc … Replace by @t-out"。它不是 18→19 的断裂，也不是 19→20 的。
+- Python 下限 3.11 / 3.12 → **20.0**：18.0 与 19.0 都是 `MIN_PY_VERSION = (3, 10)`。不要为 18→19 排运行时升级。
+- `stock.move.product_uom` → `uom_id` → **19→20**（19.0 `stock_move.py` 仍声明 `product_uom`）。
+- `mail.thread.cc` 移除、`res.partner.company_type` 移除 → **19→20**（19.0 仍有 `mail_thread_cc.py` 与 `company_type`）。
+- `res.groups.groups_id` → `group_ids` → **不存在这个改名**：`res.groups` 在 18.0 与 19.0 都没有 `groups_id` 字段。真正改名的是 `res.users.groups_id` → `group_ids`（18→19）。
+- `read_group` **弃用** → **19.0**；`read_group` **签名重写**（`_read_grouping_sets`）→ **19→20**。两件事不能写成一条。
+- `check_field_access_rights` / `toggle_active` **移除** → **错，属弃用**：19.0 `orm/models.py:3442` / `:5802-5803` 仍在，只发 `DeprecationWarning`。
 - `column_invisible` "17.0 新要求" → **不是变更**：16.0 核心视图已在用 `column_invisible`（如 `account/views/account_move_views.xml`），17.0 只是把它列入 `VIEW_MODIFIERS`。批量把 `invisible="1"` 改成 `column_invisible="1"` 不是 16→17 的修复项。
 - Python 字段 `states` "17 被拒" → **仅告警**：`17.0 odoo/fields.py:539-540` 发 `UserWarning`，不抛异常；但修饰语义消失（该只读的字段变可写），属**静默失效**。
 - `name_get` "自 16.4 弃用" → 以源码为准：16.0 `models.py` 无告警，**17.0 `models.py:1694-1712` 才 `warnings.warn(..., DeprecationWarning)`**，18.0 移除。替代配方是覆写 `_compute_display_name`，不是重声明 `display_name` 字段。
