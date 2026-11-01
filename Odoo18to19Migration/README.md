@@ -1,37 +1,46 @@
 # Odoo18to19Migration — agent skill
 
-An agent skill (Claude/agent-skills `SKILL.md` format, compatible with the
-`odoo-agent-pro-kit` plugin layout) for migrating custom Odoo **18.0** addons
-to **19.0**, CE and EE.
+An agent skill (agent-skills `SKILL.md` format) for migrating custom Odoo **18.0** addons to **19.0**, CE and EE.
 
-This is the **18→19** member of the multi-version migration workspace
-(see the root [`README.md`](../README.md)). The 19→20 member lives in
-`../Odoo19to20Migration/`.
+This is the **18→19** member of the multi-version migration workspace (root [`README.md`](../README.md)). The 17→18 member lives in `../Odoo17to18Migration/`; the 19→20 member in `../Odoo19to20Migration/`.
+
+## The five breaks that matter
+
+| # | Break | Failure mode |
+|---|---|---|
+| 1 | `stock.valuation.layer` removed, valuation fields move to `stock.move` | reports go empty; needs a data migration |
+| 2 | `_sql_constraints` stops building constraints | **silent** — warning only, no index created |
+| 3 | `res.groups` → privilege (`category_id` gone, `users`→`user_ids`) | group XML errors loudly, memberships fail quietly |
+| 4 | `uom` becomes a tree; `factor` keeps its name but changes meaning | numbers wrong, nothing raises |
+| 5 | `web_editor` module removed → `html_editor` / `html_builder` | install fails, or assets 404 into a blank UI |
 
 ## Contents
 
 ```
 Odoo18to19Migration/
-├── SKILL.md                      # frontmatter + workflow + hard rules (18→19)
-├── references/                   # progressive-disclosure tables (source-verified)
-│   ├── security-and-orm.md       # ir.model.access UNCHANGED; res.groups; ORM/import renames
-│   ├── binary-http-mail.md       # type='json'→jsonrpc, RPC deprecation, mail/SQL
-│   ├── views-qweb-owl.md         # Owl 2→3, kanban card, view strictness, action targets
-│   ├── modules-mapping.md        # module/model/field renames + symptom index
-│   ├── api-deltas-vol2.md        # runtime/imports, cache & SQL, model API, fields, tests
-│   └── upgrade-code.md           # odoo-bin upgrade_code usage + script contract
+├── SKILL.md                          # frontmatter + blast-radius ranking + hard rules
+├── references/                       # 10 progressive-disclosure tables, all source-verified
+│   ├── runtime-and-orm.md            #   package layout, internal imports, Domain, _cr family,
+│   │                                 #   read_group, field-access, _read_group hooks
+│   ├── constraints-and-fields.md     #   _sql_constraints → models.Constraint, field attrs
+│   ├── security-groups.md            #   res.groups.privilege, field map, XML recipe, ACL red line
+│   ├── uom-and-product.md            #   uom tree, factor semantics, packaging, product fields
+│   ├── inventory-valuation.md        #   valuation move, product.value, procurement.group, picking/move
+│   ├── business-models.md            #   account, hr, sales, membership, mail, res.partner
+│   ├── views-frontend.md             #   Owl red line, web_editor split, kanban-box, target='inline'
+│   ├── http-auth-binary.md           #   route jsonrpc, authenticate signature, binary/report
+│   ├── modules-mapping.md            #   51 CE + 63 EE removed modules, renames, symptom index
+│   └── upgrade-code.md               #   CLI contract, 9 real scripts, migrations/19.0 skeleton
 └── scripts/
-    ├── scan_addon.py             # stdlib scanner, CI-friendly exit code (version-agnostic)
-    ├── check_markdown.py         # markdown compatibility linter for these docs
-    └── normalize_markdown.py     # inserts missing blank lines at block boundaries
+    ├── scan_addon.py                 # 49 code rules + 39 manifest depends rules, stdlib only
+    ├── check_markdown.py             # markdown compatibility linter for these docs
+    └── normalize_markdown.py         # inserts missing blank lines at block boundaries
 ```
 
 ## Install
 
-- **odoo-agent-pro-kit plugin**: copy the folder into `plugin/skills/`
-  (`plugin/skills/Odoo18to19Migration/`).
-- **Claude Code / generic agent skills**: copy into your skills directory
-  (e.g. `~/.claude/skills/`) or reference the folder in your plugin manifest.
+- **plugin layout**: copy the folder into `plugin/skills/Odoo18to19Migration/`.
+- **generic agent skills**: copy into your skills directory (e.g. `~/.claude/skills/`) or reference it from your plugin manifest.
 - No dependencies: the scanner is Python stdlib; the skill itself is markdown.
 
 ## Use
@@ -39,18 +48,18 @@ Odoo18to19Migration/
 1. Triage an addons tree:
    `python3 Odoo18to19Migration/scripts/scan_addon.py /path/to/addons`
    (`--addon my_module`, `--json`, `--quiet`; exit 1 = findings).
-2. Ask the agent: *"migrate addon `my_module` from 18 to 19 using the
-   odoo_18_to_19_migration skill"* — the skill drives: scan → codemod
-   (`odoo-bin upgrade_code --from 18.0`) → manual mappings from `references/`
-   → validate (`-u` + tests) → report.
+2. Ask the agent: *"migrate addon `my_module` from 18 to 19 using the odoo_18_to_19_migration skill"* — the skill drives scan → codemod (`upgrade_code --from 18.0`) → manual mappings from `references/` → `migrations/19.0/` → validate → report.
+
+## Scanner contract
+
+- Every finding prints: file, line, rule id, the 19.0 replacement, whether a bundled codemod covers it, and the reference file.
+- `[codemod]` = `odoo-bin upgrade_code --from 18.0` rewrites it. `[manual ]` = human edit.
+- Two rules carry explicit gaps in their fix text: `http-route-json` (the codemod needs a trailing comma and only scans `controllers/` files) and `dep-web-editor-assets` (asset bundles referencing `web_editor` fail silently).
+- Exit code 1 = findings, 0 = clean. Smoke-tested both ways: an 18.0-style addon yields **49 findings (6 codemod / 43 manual)**; a 19.0-style addon yields **0**.
 
 ## Scope & provenance
 
-- Covers the **18.0 → 19.0** jump only. Items that changed *before* 19 (e.g.
-  `aggregator` rename in 17.2, `Domain` API in 18.1, `type='json'`→`jsonrpc` in
-  18.1, `check_access`/`has_access` in 18.0) appear only where still relevant to
-  cleaning up 18 code — never as if new in 19.
-- Tables are condensed from the Odoo ORM Changelog (odoo.com 19.0 docs) and
-  cross-checked community 18→19 upgrade write-ups. Rows still needing source
-  confirmation are tagged **[verify]**; Enterprise-only rows are tagged
-  **[EE-verify]** and must be re-checked against the Enterprise 19.0 tree.
+- Covers the **18.0 → 19.0** jump only. Anything that changed earlier (17.2 `aggregator`, 17→18 `to_check`→`checked` and `tree`→`list`) or later (19→20 Owl 3, Python 3.12, `ir.access.csv`, `odoo/osv` removal, `stock.move.uom_id`) is listed in a dedicated **"explicitly NOT 18→19"** table so it never leaks into a 18→19 plan.
+- All rows were derived from local CE/EE `18.0` and `19.0` branches; line numbers are in the cookbook appendix A and in each reference file.
+- Rows still needing source confirmation are tagged `[verify]`; Enterprise-only rows are `[EE-verify]` and must be re-checked against the Enterprise 19.0 tree.
+- Method: `../work/18to19/RESEARCH_SOURCES.md`. Verification log: `../work/18to19/VERIFY_TRACKER.md`.
