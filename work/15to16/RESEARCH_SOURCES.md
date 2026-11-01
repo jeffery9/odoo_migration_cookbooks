@@ -1,38 +1,66 @@
 # 15→16 研究来源查证地图（work/15to16）
 
-核查日期：2026-11-01。目标：锁定 Odoo **15.0 → 16.0** 真实破坏性变更，并严格划清版本作用域
-（不属于 15→16 的改动一律排除，交后续技能处理）。
+核查日期：2026-11-01（本轮源码级复盘：15.0 ↔ 16.0 双分支比对，CE + EE）。
+目标：锁定 Odoo **15.0 → 16.0** 真实破坏性变更，严格划清版本作用域，并**推翻**流传的误判。
 
-## 一、16.0 源码核实（GitHub `odoo/odoo` 分支 `16.0`）
+## 一、一手来源：本地源码仓库（事实基准）
 
-| 文件 | 核实结论 | 作用域含义 |
+- CE：`/Volumes/ssd-1tb/_repos/odoo`（分支 `15.0`、`16.0`；另取 11.0/12.0/13.0/14.0/17.0/18.0/19.0 做跨版本定位）
+- EE：`/Volumes/ssd-1tb/_repos/odoo-enterprise`（同名分支）
+- 手法：
+  - 模型集：`git grep -h -oE "_name *= *([a-zA-Z_]+ *= *)*['\"][a-z][a-z0-9_]*(\.[a-z0-9_]+)+['\"]"` → `comm` 求差。
+    **正则必须允许 `_name = _description = '...'`**，否则漏掉 `res.users.apikeys` 之类（本轮修掉的一个假阳性）。
+  - 模块集：`git ls-tree -r --name-only <ref> | grep __manifest__.py` → 取目录名后求差。
+  - 行号取证：`git grep -n` / `git show <ref>:<path> | sed -n`。
+
+### 1.1 实测规模
+
+| 维度 | 15.0 | 16.0 | 差异 |
+|---|---|---|---|
+| 模型（CE+EE 合并去重） | 1479 | 1647 | −134 / +305 |
+| CE 模块 | 465 | 517 | −57 / +109 |
+| EE 模块 | 379 | 466 | −24 / +111 |
+
+### 1.2 关键取证位置
+
+| 主题 | 15.0 | 16.0 |
 |---|---|---|
-| `odoo/release.py` | `version_info = (16, 0, 0, FINAL, 0, '')` | 确认 16.0；Python 地板未变（15/16 均 3.8/3.9/3.10） |
-| `odoo/addons/base/models/ir_ui_view.py` | 第 82–96 行仍 `attrs = node.attrib.pop('attrs')` 并转 modifiers；第 237 行 `type` 选单含 `('tree','Tree')` | **`attrs`/`states` 在 16.0 仍有效**；`<tree>` 仍是合法视图类型 → 二者属 16→17/17→18，不在 15→16 |
-| `odoo/models.py` | 第 1574 行 `def name_get`、第 1651 行 `def _name_search`、第 1472 行 `def user_has_groups`、第 3523 行 `def check_access_rights` 仍存在 | **这些 API 在 16.0 仍存在** → 移除属 17→18，不在 15→16 |
-| `odoo/modules/module.py` | 第 280 行 `def get_resource_path(...)` 仍存在 | **`get_resource_path` 在 16.0 仍存在** → 移除属 16→17，不在 15→16 |
-| `odoo/api.py` | `api.multi` 已不存在 | **`api.multi` 在 16.0 移除** → 15→16 需删除装饰器 |
-| `odoo/upgrade_code` | 目录列举返回 404（模块不存在） | **16.0 无任何 codemod** → 15→16 全手工 + OpenUpgrade 做 DB 重命名 |
-| `odoo/fields.py`（15.0 与 16.0） | 均无 `track_visibility` / `tracking` 关键字（机制在 `mail` mixin） | `track_visibility`→`tracking` 的替换以社区指南为准（见下） |
+| 支付模型/字段 | `payment_transaction.py:32/40`、`payment_token.py:24`、`payment/models/account_payment_method.py:12` | `payment_provider.py:15/25`、`payment_transaction.py:32/40`、`payment_token.py:22`、`account_payment/models/account_payment_method_line.py:12` |
+| 忠诚度 | `coupon/models/coupon_program.py:26/44`、`gift_card/models/gift_card.py:9` | `loyalty_program.py:55/60`、`loyalty_reward.py:54/62/63`、`loyalty_card.py:12` |
+| 会计报告 | `account_financial_html_report` 族（EE） | `addons/account/models/account_report.py:24/243` |
+| 分析会计 | `analytic_account.py:31/36`（tag + group） | `analytic_plan.py:9`、`analytic_mixin.py:11`、`account_move_line.py:364` |
+| 税务汇总 | `account_move.py:252`、`sale_order.py:243`（`tax_totals_json` Char） | `account_move.py:445`、`sale_order.py:278`（`tax_totals` Binary）、`account_tax.py:1188` |
+| 翻译 | `ir_translation.py:151` | `tools/translate.py:1618-1722`（迁移查询）、`models.py`（`get_field_translations`/`update_field_translations`） |
+| 视图机制 | `models.py:1626`（`load_views`）、`models.py:544`（`view_init`） | `ir_ui_view.py:2500`（`get_views`）、`:2754`（弃用别名）、无 `view_init` |
+| 缓存 API | 无 `flush_recordset` | `models.py:5684/6072/6091` |
+| 字段类型 | 无 `class Json` | `fields.py:3205/3237/3792`、`api.py:384`（`@api.private`） |
+| QWeb | `qweb.py:1087/1141/1153` | `ir_qweb.py:1938/2055/2060/2065` |
+| Python 地板 | `__init__.py:19` `MIN_PY_VERSION=(3,7)` | 同（**未变**）；17.0 为 `(3,10)` |
+| codemod | 无 `odoo/upgrade_code` | 同（18.0 首次出现） |
+| EE 订阅/预约 | `sale_subscription/models/*`（`sale.subscription`）、`calendar_appointment_*.py` | `sale_subscription/models/sale_order*.py`、`appointment/models/appointment_*.py` |
 
-## 二、社区来源（框架级清单 + 结构差异）
+## 二、二手来源（仅作旁证；与源码冲突一律以源码为准）
 
-| 来源 | 关键结论 | 可信度 |
+| 来源 | 关键结论 | 本轮裁定 |
 |---|---|---|
-| **OCU（Odoo Community Upgrade）《Migrate Odoo 15 to 16》** | 15→16 结构差异：14 模型改名、23 模块合并、42 字段改名、138 约束变更；`payment.acquirer`→`payment.provider`、`coupon`→`loyalty`、`ir_translation` 移除→JSONB、`stock.production.lot`→`stock.lot`、`account_analytic.group`→`account_analytic.plan`、`mail.channel.partner`→`mail.channel.member`、`account.tax.report`→`account.report`、`account.account.user_type_id`→`account_type`、`account_payment` 自动安装接管支付字段/视图/菜单 | CONFIRMED（结构统计 + 多源一致） |
-| **oejia《Odoo 16 关键变化》** | 支付字段/方法改名明细：`acquirer_id`→`provider_id`、`provider`→`code`、`acquirer_reference`→`provider_reference`、`_handle_feedback_data`→`_handle_notification_data`（GitHub 文档 PR #1981） | CONFIRMED |
-| **DeployMonkey《Migrate Odoo 15 to 16》** | `track_visibility`→`tracking=True`（"deprecated in v14, removed in v16"）、`@http.route(website=True)` 网站模块重构需复核、`group_expand` 看板分组、记录规则 `global` 行为变化、遗留 widget→Owl 2 持续迁移 | `track_visibility`=CONFIRMED（多指南一致）；其余为 `[verify]`（单一来源） |
-| **Braincuber《Database Migration in Odoo》** | 提及 `@api.multi removed in v13+` | 与源码（16.0 api.py 无 api.multi）一致 |
+| OCU《Migrate Odoo 15 to 16》 | "14 模型改名 / 23 模块合并 / 42 字段改名 / 138 约束变更"；`payment.acquirer`→`provider`、`coupon`→`loyalty`、`ir_translation`→JSONB、`stock.production.lot`→`stock.lot`、`account_analytic.group`→`account_analytic.plan`、`mail.channel.partner`→`member`、`account.tax.report`→`account.report`、`user_type_id`→`account_type`、`account_payment` 自动安装 | **方向对、规模严重低估**（实际 −134/+305 模型）；`account_analytic` 模块不存在，改名的是模型 `account.analytic.group` |
+| oejia《Odoo 16 关键变化》（GitHub docs PR #1981） | 支付字段/方法改名明细 | **经源码全部坐实**（含 `provider`→`code`） |
+| DeployMonkey《Migrate Odoo 15 to 16》 | `track_visibility`→`tracking`（"removed in v16"）、`website=True` 路由、`group_expand`、记录规则 `global`、遗留 widget | **前两条被推翻**：`track_visibility` 到 19.0 才移除；`group_expand` 15.0 已有。其余降为 `[verify]` |
+| Braincuber 等博客 | "`@api.multi` removed in v13+" | **与源码一致**（11/12 有定义，13.0 起消失）；本技能据此把它移出 15→16 断点清单 |
 
-## 三、与更早版本技能的作用域对账（避免重复/越界）
+## 三、作用域对账（避免重复/越界）
 
-- 15→16 不含：视图 `attrs`/`states` 硬拒（16→17）、`<tree>`→`<list>`（17→18）、`name_get` 等移除（17→18）、
-  `get_resource_path`→`file_path`（16→17）、Owl 3（19）、`web_editor` 拆分（19）、`res.groups` privilege / `ir.access.csv`（19/20）、
-  `type='json'`→`jsonrpc`（18.1）、`group_operator`→`aggregator`（17.2）、SCSS 移除（晚于 17）。
-- 15→16 独有：支付系统重构、优惠券→忠诚度、翻译表移除、批量模型/模块改名、`track_visibility`→`tracking`、`api.multi` 移除。
+- **15→16 独有（本轮新增认定）**：会计报告引擎重写（`account.report` + handler）、`account.account.type` 去模型化、
+  分析会计去标签化（`analytic_distribution` Json）、`ir.translation` 移除、`tax_totals_json`→`tax_totals`、
+  `get_access_action`→`_get_access_action`、`fields_view_get`→`get_view`、`stock.location.route`→`stock.route`、
+  `template.reset.mixin`、EE 订阅/预约/租赁定价重写、`payment_test`→`payment_demo`、`payment_transfer`→`payment_custom`。
+- **不属于 15→16**：`@api.multi`（12→13）、`track_visibility`（18→19）、`t-raw`/`t-esc`（15.0 起弃用，从未移除）、
+  `group_expand`（14→15）、`attrs`/`states`（16→17）、`<tree>`→`<list>`（17→18）、`name_get` 等（17→18）、
+  `get_resource_path`（16→17）、Owl 3 / `web_editor` 拆分（19）、`res.groups` privilege / `ir.access.csv`（19/20）、
+  `type='json'`→`jsonrpc`（18.1）、`group_operator`→`aggregator`（17.2）、Python 3.10 地板（16→17）。
 
-## 四、诚实标注汇总（见 VERIFY_TRACKER.md）
+## 四、诚实标注汇总（详见 VERIFY_TRACKER.md）
 
-`[verify]`：网站 `website=True` 路由、记录规则 `global` 行为、`t-raw` 移除、`fields.Html` 精细化 sanitize、
-遗留 widget→Owl 2 清理、PG 下限、自定义翻译脚本改写。
-`[EE-verify]`：支付 EE 连接器改名、优惠券/礼品卡 EE 扩展、EE 安全微调。
+`[verify]`：`website=True` 路由、记录规则 `global`、`fields.Html` 细化 sanitize 参数、PG 下限、
+`mail.channel.member` 关联字段名、`stock.lot` 的 xmlid 前缀。
+`[EE-verify]`：支付 EE 连接器、EE 忠诚度派生、会计报表 handler 扩展点、EE 订阅字段映射。
