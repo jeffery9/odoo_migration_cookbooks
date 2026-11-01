@@ -20,6 +20,7 @@
 ## 三、补全清单(33 处表格 + 3 处代码行)
 
 依据来源标记:
+
 - **【源码】** = 已在 Odoo 20.0 Community 源码(github.com/odoo/odoo,分支 20.0)中核实;
 - **【md】** = 取自上传的 `Odoo_Migration_Cookbook_19_to_20_2col.md` 附录 "Mapping tables / Recovery";
 - **【重构】** = 原文无法逐字恢复,按语义与上下文补全,建议人工复核。
