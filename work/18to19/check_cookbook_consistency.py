@@ -9,6 +9,7 @@
 退出码：0 = 一致；1 = 存在漂移（详见输出）。
 """
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -146,6 +147,26 @@ def main():
         elif fn not in cookbook:
             issues.append(f"[uncited-ref]   {fn} 未出现在 Cookbook 附录 C")
 
+    # 3) 区域一致性：附录 C 的「区」列 vs 各参考表头部的 "> Zone:"
+    #    Core/CE/EE 分区（见 MigrationKnowledgeForge/references/cookbook-zoning.md）
+    #    要求"一本书里同一件事只归一个区"，所以附录 C 与文件头必须给同一个答案。
+    ZONE_ROW = re.compile(
+        r'^\|\s*`([\w./-]+\.md)`\s*\|.*\|\s*(CE\+EE|CORE|CE|EE)\b', re.M)
+    declared = {}
+    for m in ZONE_ROW.finditer(cookbook):
+        declared[os.path.basename(m.group(1))] = m.group(2)
+    for fn in ref_names:
+        body = read(os.path.join(REF_DIR, fn))
+        m = re.search(r'^> Zone:\s*(CE\+EE|CORE|CE|EE)\b', body, re.M)
+        if not m:
+            issues.append(f"[zone-missing]  {fn} 缺少 \"> Zone:\" 声明")
+            continue
+        header = m.group(1)
+        if fn not in declared:
+            issues.append(f"[zone-uncited]  {fn} 未出现在附录 C 的区域列")
+        elif declared[fn] != header:
+            issues.append(f"[zone-drift]    {fn}: 附录 C 标 {declared[fn]}，文件头写 {header}")
+
     if issues:
         print("一致性漂移:")
         for it in issues:
@@ -153,7 +174,12 @@ def main():
         print(f"\n共 {len(issues)} 处漂移；请同步 Cookbook 与 references 后重跑。")
         return 1
 
-    print(f"OK: {len(TOKENS)} 个 token 双向一致；{len(ref_names)} 份参考表全部被 Cookbook 引用。")
+    zones = {}
+    for z in declared.values():
+        zones[z] = zones.get(z, 0) + 1
+    zsum = "、".join(f"{k}×{v}" for k, v in sorted(zones.items()))
+    print(f"OK: {len(TOKENS)} 个 token 双向一致；{len(ref_names)} 份参考表全部被 Cookbook 引用；"
+          f"区域对齐（{zsum}）。")
     return 0
 
 
