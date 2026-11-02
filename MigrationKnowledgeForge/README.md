@@ -10,7 +10,11 @@ version pairs/products can reuse them.
 
 **Product contract:** each version pair ships exactly **two** artifacts, in order —
 a **Cookbook** (authored first, the source of truth) then a **Migration Skill**
-(forged second, fact-aligned to the Cookbook). See `SKILL.md`.
+(forged second, fact-aligned to the Cookbook). See `SKILL.md`. Cookbooks are
+**zoned**: every change chapter sits in one of three parts — **Core** (framework,
+including the `base` / `web` / `mail` infrastructure modules), **CE** (community
+applications), **EE** (enterprise applications) — with a zone ledger in chapter 0 and
+exactly one cross-zone chapter. See `references/cookbook-zoning.md`.
 
 ## Contents
 
@@ -19,10 +23,11 @@ MigrationKnowledgeForge/
 ├── SKILL.md                        # meta-skill: pipelines, provenance hierarchy, hard rules
 ├── README.md
 ├── references/
+│   ├── cookbook-zoning.md          # C/D: three-zone structure (Core / CE / EE), decision rules, heading contract
 │   ├── cookbook-pipeline.md        # A: clipped-PDF repair → model → completion → render → verify
 │   ├── source-diff-mining.md       # B: two-ref diff mining + S1–S6 research ranking
 │   ├── skill-authoring.md          # D: skill layout, frontmatter, references, scanner, QA
-│   ├── design-system.md            # C: house CSS tokens & anti-clipping rules
+│   ├── design-system.md            # C: house CSS tokens, anti-clipping rules, zone part dividers
 │   ├── pair-instantiation.md       # F: procedure, branch_diff presets, codemod-target rule
 │   ├── cross-version-models.md     # G: cross-version core-model index pattern + diff tool
 │   └── intermediate-archive.md     # work/<version>/ convention: research map, verify tracker, consistency script
@@ -33,6 +38,7 @@ MigrationKnowledgeForge/
     ├── branch_diff.py              # defs/classes/exports/grep diffs between two refs
     ├── skill_scaffold.py           # new skill folder skeleton (+ QA scripts copied in)
     ├── check_markdown.py           # markdown compatibility linter (strict renderers)
+    ├── check_zones.py              # three-zone structure gate (parts, ledger, section numbering)
     ├── normalize_markdown.py       # blank-line boundary normalizer (idempotent)
     └── diff_core_models.py         # G: model/field-level cross-version diff (branch_diff specialisation)
 ```
@@ -55,6 +61,8 @@ python3 scripts/diff_core_models.py --repo /path/to/odoo --ref-a 19.0 --ref-b 20
 python3 scripts/skill_scaffold.py --dir ./NewSkill --name new_migration --title "New 1→2" --description "…"
 python3 scripts/verify_pdf.py --pdf book.pdf --must-file completed.txt
 python3 scripts/check_markdown.py SKILL.md references/*.md
+python3 scripts/check_zones.py Odoo_Migration_Cookbook_19_to_20.md   # three-zone gate, exit 1 on violations
+python3 scripts/check_zones.py --self-test                           # gate the gate
 ```
 
 Python deps for rendering: `pymupdf`, `weasyprint`; system deps (Debian):

@@ -1,7 +1,7 @@
 ---
 name: migration_knowledge_forge
-description: Meta-skill that manufactures migration knowledge artifacts for ANY Odoo version pair (17→18, 18→19, 19→20, …; other products by parameterization). Enforces a two-artifact contract per version pair — a Cookbook (authored first, the source of truth) and a Migration Skill (forged second, fact-aligned to the Cookbook). Use when asked to (a) repair a clipped/broken source PDF book and rebuild it as a clean cookbook, (b) author a new migration cookbook volume from two version branches, (c) mine verified API deltas between two versions (def/export/keyword diffs with provenance), or (d) scaffold a new migration agent skill (SKILL.md + references + scanner + markdown QA). Encapsulates the pipelines, design system, provenance rules and QA gates used to produce the Odoo 19→20 cookbook Volume I (fixed edition), Volume II and the odoo_19_to_20_migration skill. Carries **method only**: Odoo version facts (branch structure matrix, change ownership, counter-examples) live in the workspace knowledge base `Odoo_Version_Knowledge.md`, never in this skill's references.
-version: 1.1.0
+description: Meta-skill that manufactures migration knowledge artifacts for ANY Odoo version pair (17→18, 18→19, 19→20, …; other products by parameterization). Enforces a two-artifact contract per version pair — a Cookbook (authored first, the source of truth) and a Migration Skill (forged second, fact-aligned to the Cookbook) — and a mandatory three-zone cookbook structure (Core framework / CE applications / EE applications). Use when asked to (a) repair a clipped/broken source PDF book and rebuild it as a clean cookbook, (b) author a new migration cookbook volume from two version branches, (c) mine verified API deltas between two versions (def/export/keyword diffs with provenance), or (d) scaffold a new migration agent skill (SKILL.md + references + scanner + markdown QA). Encapsulates the pipelines, design system, provenance rules and QA gates used to produce the Odoo 19→20 cookbook Volume I (fixed edition), Volume II and the odoo_19_to_20_migration skill. Carries **method only**: Odoo version facts (branch structure matrix, change ownership, counter-examples) live in the workspace knowledge base `Odoo_Version_Knowledge.md`, never in this skill's references.
+version: 1.2.0
 author: Independent (forge of the Odoo Migration Cookbook I/II + odoo_19_to_20_migration skill)
 category: meta
 odoo_versions: ["any"]
@@ -21,7 +21,8 @@ and/or an agent skill with verified reference tables and a CI scanner.
 A version pair (Odoo X.0 → Y.0) always ships **exactly two artifacts, in this order**:
 
 1. **Cookbook** — the human-readable authoritative migration book: every real X→Y
-   breaking change, written "background + Before/After + source + verify status".
+   breaking change, written "background + Before/After + source + verify status",
+   **and organised into three zones** (Core / CE / EE, see below).
    Produced **first**; it is the single source of truth for facts.
 2. **Migration Skill** (`OdooXXtoYYMigration/`) — the executable agent skill: Cookbook
    facts compressed into provenance-tagged `references/` tables + an `upgrade_code`
@@ -31,15 +32,46 @@ Order is non-negotiable: the Skill is the Cookbook's *executable compression*, n
 independent source. On any conflict, the Cookbook + upstream sources (S1–S3 in
 `references/source-diff-mining.md`) win and the Skill is patched back.
 
+## Cookbook zones — Core / CE / EE (mandatory)
+
+Every cookbook splits its change chapters into **three parts, in this order**:
+
+| Zone | Part heading | Holds |
+|---|---|---|
+| Core | `第一部分 · 内核与技术框架（Core）` | kernel/runtime, package layout, exports, ORM engine, security engine, view/frontend engine, HTTP/binary/report engine, **`base` / `web` / `mail`** infrastructure modules, tooling (`upgrade_code`) |
+| CE | `第二部分 · CE 应用（Community addons）` | community business modules: `product`, `uom`, `stock`, `mrp`, `purchase`, `sale`, `account`, `payment`, `hr*`, `website*` |
+| EE | `第三部分 · EE 应用（Enterprise modules）` | modules shipped only by the enterprise repository |
+
+`base`, `web` and `mail` are **Core** even though they live in an addons directory:
+they are the substrate every business model inherits (`res.partner`, `res.bank`,
+`res.partner.bank`, `mail.thread`), so a rename there breaks the whole tree.
+
+Rules that make the split decidable (full procedure, hard cases and heading contract
+in `references/cookbook-zoning.md`):
+
+1. Classify by **symbol kind first** (package/import/export, runtime floor, engine API,
+   field *parameter*, view type, `ir.*` model, CLI/codemod → Core).
+2. Then by **infrastructure module** (`base` / `web*` / `mail` → Core).
+3. Then by **repository in the target tree** (enterprise-only → EE, else CE).
+4. When in doubt → **CE**; Core is a curated list, never "anything low-level".
+5. **One change, one home.** It appears in full exactly once, in its owning zone; other
+   zones carry a two-line cross-zone pointer, never a duplicate entry.
+6. Inside a zone, order chapters by **dependency**, not importance.
+7. `第 0 章` carries a **zone ledger** table (区域 / 章节区间 / 章数 / 变更条目), and
+   exactly one cross-zone chapter (`迁移实战清单`) closes the numbered chapters.
+
+The Skill mirrors the split: each `references/*.md` declares `> Zone: CORE|CE|EE|CE+EE`
+and the Skill README ships a reference → zone → cookbook-chapter table.
+
 ## Pipelines (pick by input)
 
 | Input | Pipeline | Entry points |
 |---|---|---|
 | PDF whose tables/code are clipped at a container edge | A. Repair & rebuild | `scripts/pdf_extract.py` → completion pass → `scripts/booklib.py` → `scripts/verify_pdf.py`; procedure in `references/cookbook-pipeline.md` |
 | Two version branches (git refs) of a product | B. Mine verified deltas | `scripts/branch_diff.py` + rules in `references/source-diff-mining.md` |
-| Verified delta notes that must become a book | C. Author a cookbook volume | `scripts/booklib.py` (design system in `references/design-system.md`) |
+| Verified delta notes that must become a book | C. Author a cookbook volume | `scripts/booklib.py` (design system in `references/design-system.md`) + three-zone structure in `references/cookbook-zoning.md` |
 | Verified delta notes that must become an agent skill | D. Forge a skill | `scripts/skill_scaffold.py` + conventions in `references/skill-authoring.md` |
-| Any markdown/PDF artifact produced here | E. QA gate | `scripts/check_markdown.py`, `scripts/normalize_markdown.py`, `scripts/verify_pdf.py` |
+| Any markdown/PDF artifact produced here | E. QA gate | `scripts/check_markdown.py`, `scripts/normalize_markdown.py`, `scripts/check_zones.py`, `scripts/verify_pdf.py` |
 | A new Odoo version pair (5→6 … 19→20) | F. Instantiate pair | `references/pair-instantiation.md` (procedure, presets, codemod-target rule) + `scripts/branch_diff.py`; branch facts in `Odoo_Version_Knowledge.md` §2 |
 | Cross-version core-model tracking (≥2 pairs exist) | G. Cross-version index | `references/cross-version-models.md` + `scripts/diff_core_models.py`; ownership rulings in `Odoo_Version_Knowledge.md` §3/§4 |
 
@@ -70,6 +102,10 @@ accumulating version knowledge has stopped being reusable across pairs.
 4. Continue with pipelines **B → C (cookbook first) → D (skill second)** using
    `--versions "<old>,<new>"` everywhere. If a cookbook already exists, B → D suffices.
    The Skill must derive from the Cookbook — never authored independently.
+5. Split the cookbook into the three zones before writing prose: sort the mined changes
+   through the Core/CE/EE tests (`references/cookbook-zoning.md` §2), then fill chapters
+   in dependency order inside each zone. Retrofitting a topic-ordered book means
+   renumbering chapters **and** every `§N.M` reference in one commit.
 
 ## Completion / provenance hierarchy (mandatory)
 
@@ -101,6 +137,11 @@ unwritten or flagged.
   scanner exits 1 on findings (CI gate); every mapping row cites its reference anchor.
 - Markdown: strict-renderer safe — run `check_markdown.py` (0 issues) after `normalize_markdown.py`.
 - Every artifact ships a provenance appendix: branches/files/commands and the date checked.
+- **Zone red line (cookbook):** every change is classified into exactly one zone, listed
+  in full once there, and cross-referenced (two lines) from the others. `base`, `web`,
+  `mail` are Core regardless of directory. A book without the three part dividers, a zone
+  ledger, and contiguous per-chapter section numbers fails `check_zones.py` and is not
+  shippable — run it beside `check_markdown.py`.
 - **Scanner smoke test (per skill):** build a minimal addon that exercises every PATTERNS
   entry, run `scan_addon.py`; it MUST exit 1 with **all** pattern ids hit (none silently
   missed). A clean addon (no patterns present) MUST exit 0. This is the skill's CI gate.
@@ -124,9 +165,11 @@ instead of re-deriving. At minimum archive three (see `references/intermediate-a
 ## Quality gates (per version pair)
 
 **Cookbook (artifact 1)** — single volume; covers the X→Y breaking surface
-(background + Before/After + source + verify status); version-scope verified
-(no pre-X.0 or non-X→Y rows); `[verify]`/`[EE-verify]` flagged; ships a provenance
-appendix; `verify_pdf.py` ⇒ 0 overflow spans (if rendered).
+(background + Before/After + source + verify status); **three parts in the canonical
+order with a zone ledger, one cross-zone chapter, no duplicated entries**;
+version-scope verified (no pre-X.0 or non-X→Y rows); `[verify]`/`[EE-verify]` flagged;
+ships a provenance appendix; `check_zones.py` ⇒ 0 violations; `verify_pdf.py` ⇒ 0
+overflow spans (if rendered).
 
 **Skill (artifact 2)** — `references/` covers the same surface (topics/files as needed,
 not a fixed set); every row carries a provenance anchor; `[verify]`/`[EE-verify]` match the
@@ -140,6 +183,10 @@ parses as YAML; consistency script ⇒ Cookbook ↔ `references/` no drift.
   `OdooXXtoYYMigration/` skill with 6 references + scanner): `Odoo_Migration_Cookbook_*_to_*.md`
   plus `Odoo5to6Migration/` … `Odoo19to20Migration/`. Pairs ≤17 are **pure-hand** (no
   `upgrade_code`); 18→20 ship codemods (see `Odoo_Version_Knowledge.md` §2).
+- `Odoo_Migration_Cookbook_19_to_20.md` — the **first zoned book** (v1.2 contract):
+  14 chapters in three parts + one cross-zone chapter, zone ledger in §0.3, `check_zones.py`
+  clean. `base`/`mail` items moved out of the CE part into Core ch. 7 — the split is a
+  factual claim, not a layout choice.
 - `pdf/Odoo_Migration_Cookbook_19_to_20_fixed.pdf` — pipeline A (45 clipped spans restored).
 - `pdf/Odoo_Migration_Cookbook_19_to_20_Vol2_Closing_the_Gaps.pdf` — pipelines B+C (8 chapters).
 - `Odoo19to20Migration/` — pipeline D (skill with 6 references + scanner).
