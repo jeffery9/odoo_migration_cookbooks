@@ -1,5 +1,7 @@
 # Reference: Model / module renames & translation refactor (15 → 16)
 
+> Zone: CORE+CE+EE
+
 Scope: **15.0 → 16.0 only.** DB-side renames are performed by OpenUpgrade's 16.0
 scripts (including domains, filters, server actions). This file lists the **code-side**
 `_inherit`/`_name`/`env[...]`/xmlid/`depends` changes a custom module must make.

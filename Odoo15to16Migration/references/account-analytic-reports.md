@@ -1,5 +1,7 @@
 # Reference: Accounting reports & analytic accounting (15 → 16)
 
+> Zone: CE
+
 Scope: **15.0 → 16.0 only.** This is the highest-blast-radius area of the jump: an
 engine replacement (reports) and a data-shape change (analytic tags). Neither has an
 automated path — OpenUpgrade can rename tables, but it cannot rewrite report

@@ -49,6 +49,23 @@ EE modules 379→466.
 - `scripts/` — `scan_addon.py` (25 rules, detects 15-only APIs), `check_markdown.py`,
   `normalize_markdown.py` (stdlib-only QA).
 
+## Zones (Core / CE / EE)
+
+Every breaking change is filed under **exactly one** zone (the four-step criterion is
+in cookbook §0.1). Each reference carries a `> Zone:` header on its second line so an
+agent can load only the zone it needs:
+
+| Reference | Zone | Serves (cookbook §) |
+|---|---|---|
+| `orm-api.md` | CORE | the four silent breakers, new field types/decorators (§1–6) |
+| `views-qweb.md` | CORE | views/QWeb unchanged in 15→16 (scope guard) (§1–6) |
+| `security.md` | CORE | `res.groups` / `ir.model.access.csv` unchanged (§1–6) |
+| `upgrade-code.md` | CORE | 16.0 has zero codemods (§1–6) |
+| `models-mapping.md` | CORE+CE+EE | renames/removals/additions; `ir.translation`→jsonb (CORE), account/stock/payment/loyalty (CE), calendar/rental/subscription (EE) |
+| `account-analytic-reports.md` | CE | report engine rewrite + analytic de-tagging (§8, §9) |
+| `payment-loyalty.md` | CE | `payment.acquirer`→`provider`, `coupon`→`loyalty` (§4, §5) |
+| `ee-sales-service.md` | EE | subscription / appointment / rental-pricing rewrites (§12) |
+
 ## Usage
 
 ```bash

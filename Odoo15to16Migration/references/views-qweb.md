@@ -1,5 +1,7 @@
 # Reference: Views & QWeb (15 → 16)
 
+> Zone: CORE
+
 Scope: **15.0 → 16.0 only.** Unlike 16→17 (attrs/states hard-rejected), the **view XML
 syntax is unchanged in 15→16**, and so are the QWeb directives. This file exists mainly to
 stop people from "fixing" things that are not broken yet.

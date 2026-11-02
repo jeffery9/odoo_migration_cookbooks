@@ -75,6 +75,17 @@ CONCEPTS = [
     ("group_expand already in 15.0 (counter-example)", [r"group_expand"]),
 ]
 
+# Every reference must declare its zone(s) on a `> Zone:` header (the three-zone
+# contract shared with the cookbook §0.1). Accepted tokens: CORE / CE / EE, combined
+# with '+', optionally followed by a parenthetical like "(CORE rows: ...)".
+VALID_ZONE_TOKENS = {"CORE", "CE", "EE"}
+
+
+def parse_zone(line: str):
+    body = line.split(":", 1)[1]
+    head = body.split("(")[0].strip()
+    return [t for t in head.split("+") if t]
+
 
 def main():
     if not COOKBOOK.exists():
@@ -89,6 +100,24 @@ def main():
     ref_text = "\n".join(r.read_text(encoding="utf-8") for r in refs)
 
     failures = []
+    # Zone-header alignment: every reference must declare a valid > Zone: header
+    # within its first 6 lines, and the cookbook must itself carry the §0.1 ledger.
+    for r in refs:
+        text = r.read_text(encoding="utf-8")
+        head = text.splitlines()[:6]
+        zone_line = next((ln for ln in head if ln.strip().startswith("> Zone:")), None)
+        if zone_line is None:
+            failures.append(f"  [zone missing] reference '{r.name}' has no '> Zone:' header")
+            continue
+        tokens = parse_zone(zone_line)
+        if not tokens:
+            failures.append(f"  [zone empty] reference '{r.name}' has empty Zone")
+        for tok in tokens:
+            if tok not in VALID_ZONE_TOKENS:
+                failures.append(f"  [zone invalid] reference '{r.name}' invalid Zone token '{tok}'")
+    if "### 0.1" not in cookbook_text and "0.1 三区域读法" not in cookbook_text:
+        failures.append("  [zone missing] cookbook missing §0.1 three-zone ledger")
+
     checked = 0
     for label, alts in CONCEPTS:
         rx = re.compile("|".join(alts))
