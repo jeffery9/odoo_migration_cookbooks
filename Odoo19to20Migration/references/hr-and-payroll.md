@@ -1,5 +1,8 @@
 # HR, time off, and payroll (19.0 → 20.0)
 
+> Zone: CE+EE
+
+
 Second-largest breaking area of this version pair. Sources:
 `addons/hr_holidays/models/*.py`, `addons/hr_work_entry/models/*.py`,
 `addons/hr_work_entry/models/hr_work_entry_type.py`.

@@ -1,5 +1,8 @@
 # Security: `ir.access` (19.0 → 20.0)
 
+> Zone: CORE
+
+
 The #1 breaking change of this version pair. Source: `odoo/addons/base/models/ir_access.py`,
 `odoo/addons/base/security/ir.access.csv`, `odoo/upgrade_code/19.4-00-ir-access.py`.
 

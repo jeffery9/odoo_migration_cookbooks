@@ -1,5 +1,8 @@
 # Runtime & ORM (19.0 → 20.0)
 
+> Zone: CORE
+
+
 Source-verified against `odoo/odoo` branches `19.0` / `20.0`. Every claim cites
 `path:line` on the **20.0** branch (or both, when comparing).
 

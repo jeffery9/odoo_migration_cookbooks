@@ -1,5 +1,8 @@
 # Accounting, payments, and banking (19.0 → 20.0)
 
+> Zone: CE (CORE rows: res.bank, res.partner.bank — see cookbook §7.2)
+
+
 Sources: `addons/account/models/{account_account,account_move}.py`,
 `addons/payment/models/payment_provider.py`, `odoo/addons/base/models/res_partner_bank.py`.
 

@@ -1,5 +1,8 @@
 # `odoo-bin upgrade_code` (19.0 → 20.0)
 
+> Zone: CORE
+
+
 Scripts live in `odoo/upgrade_code/`, named `{version}-{seq}-{name}.py`, each exposing
 an `upgrade(file_manager)` entry point (or a class named `upgrade` whose `__init__`
 does the work — `19.4-00-ir-access.py:295`). Rewrites addon sources in place

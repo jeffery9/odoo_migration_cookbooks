@@ -1,5 +1,8 @@
 # Constraints, fields, and banned model attributes (19.0 → 20.0)
 
+> Zone: CORE
+
+
 ## 1. `_sql_constraints` — unchanged, still silently ignored
 
 | | 19.0 | 20.0 |

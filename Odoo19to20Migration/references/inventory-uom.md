@@ -1,5 +1,8 @@
 # Inventory, manufacturing, and units (19.0 → 20.0)
 
+> Zone: CE
+
+
 Sources: `addons/stock/models/*.py`, `addons/uom/models/uom_uom.py`,
 `addons/product/models/*.py` on branches `19.0` / `20.0`.
 

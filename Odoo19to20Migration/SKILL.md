@@ -1,7 +1,7 @@
 ---
 name: odoo_19_to_20_migration
 description: Migrates custom Odoo 19.0 addons to 20.0 (CE and EE). Use when the user asks to upgrade/migrate modules from 19 to 20, fix 20.0 breakages (ir.access.csv replacing ir.model.access.csv plus ir.rule, hr.leave.type merged into hr.work.entry.type, stock.scrap merged into stock.move is_scrap, account.group folded into account.account parent_id, res.bank merged into res.partner.bank, uom.uom.rounding removed, read_group signature shift, Owl 3 / t-call t-set hoisting, card view type, Material Symbols data-icon), run or extend odoo-bin upgrade_code codemods, or validate a migrated addon. Also use when reviewing migration diffs or grepping for leftover 19-only APIs (check_access_rights, toggle_active, _table_query, odoo.osv, pytz, ormcache_context, odoo.tools.Query, odoo.api.deprecated, group_operator).
-version: 20.2.0
+version: 20.3.0
 author: Independent (companion to the Odoo Migration Cookbook)
 category: migration
 odoo_versions: ["19.0", "20.0"]
@@ -18,7 +18,8 @@ Take a 19.0 custom addon (or a whole addons tree) to 20.0 with no leftover
 ## Sources (authoritative)
 
 - `references/*.md` (11 files) — condensed, source-verified tables. Each cites
-  `path:line` on the 19.0 / 20.0 branches.
+  `path:line` on the 19.0 / 20.0 branches and opens with a `> Zone:` line
+  (`CORE` / `CE` / `EE` / `CE+EE`) that mirrors the cookbook's three parts.
 - Upstream trees: `odoo/odoo` and `odoo/odoo-enterprise` branches `19.0`, `20.0`.
   Read them with `git show "20.0:path"` / `git grep -n <pat> 20.0 -- <glob>`.
   In zsh always quote `"${ref}:addons/..."` — `$ref:addons` is parsed as the `${ref:a}`
@@ -52,7 +53,7 @@ Two platform-level gates that must be satisfied before any of the above matters:
 ## Explicitly NOT 19→20
 
 Do not report these as 19→20 findings; each has been disproved against the source.
-Full table with evidence: cookbook §0.3.
+Full table with evidence: cookbook §0.4.
 
 `<tree>`→`<list>` (17.5) · `_sql_constraints`→`models.Constraint` (18.1, and **still
 warn-only in 20.0**) · `type='json'`→`jsonrpc` (deprecated in **19.0**, **still
