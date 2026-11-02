@@ -1,5 +1,7 @@
 # 16→17 Security & res.groups (UNCHANGED)
 
+> Zone: CORE
+
 **Conclusion: 16→17 does not change the security file format or the `res.groups`
 model.** This reference exists only to mark the red line so 16→17 migrations do
 not accidentally apply later-version security refactors.

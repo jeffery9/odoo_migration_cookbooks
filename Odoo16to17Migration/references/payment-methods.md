@@ -1,5 +1,7 @@
 # Payment: `payment.icon` → `payment.method` (16.0 → 17.0)
 
+> Zone: CE
+
 The 17.0 payment refactor replaces the flat "icon" concept with a real payment-method
 model. Any provider addon (Alipay, WeChat Pay, local gateways) is affected.
 

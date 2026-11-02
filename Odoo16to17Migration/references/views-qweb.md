@@ -1,5 +1,7 @@
 # Views, QWeb and settings (16.0 → 17.0)
 
+> Zone: CORE
+
 Source-verified against the `16.0` / `17.0` branches of `odoo/odoo`.
 
 ## 1. `attrs` and `states` are rejected — the only hard view break

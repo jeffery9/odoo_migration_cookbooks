@@ -1,7 +1,7 @@
 # Odoo 17.0 迁移烹饪书（16.0 → 17.0）
 
 > **适用范围**：Odoo **16.0 → 17.0** 自定义插件（CE 与 EE）升级。
-> **体例**：本烹饪书为原创，无外部 PDF 底本。全部结论以本地仓库源码为准：CE `/Volumes/ssd-1tb/_repos/odoo`（分支 `16.0` / `17.0`）、EE `/Volumes/ssd-1tb/_repos/odoo-enterprise`（同分支），取证方法与行号见附录 A。OCA `maintainer-tools` 的框架清单（PR #104741、#106425、#122085、#135607、b4a7996、daf05d48）作为线索来源，**凡与源码冲突处以源码为准**（第 0.3 节列出 12 条被本轮推翻的说法）。
+> **体例**：本烹饪书为原创，无外部 PDF 底本。全部结论以本地仓库源码为准：CE `/Volumes/ssd-1tb/_repos/odoo`（分支 `16.0` / `17.0`）、EE `/Volumes/ssd-1tb/_repos/odoo-enterprise`（同分支），取证方法与行号见附录 A。OCA `maintainer-tools` 的框架清单（PR #104741、#106425、#122085、#135607、b4a7996、daf05d48）作为线索来源，**凡与源码冲突处以源码为准**（第 0.4节列出 12 条被本轮推翻的说法）。
 > **可信度标记**：`CONFIRMED` = 本地源码直接核实（附 `文件:行号`）；`[verify]` = 单一社区来源或来源分歧、源码无法定论，需实机复核；`[EE-verify]` = Enterprise 专属，需对照 EE 17.0 树复核。
 >
 > **配套技能**：同目录 `Odoo16to17Migration/`（`SKILL.md` + 9 份 `references/` + `scripts/scan_addon.py`）。本书是叙事与判断，技能是机器可读映射表，两者事实一致（由 `work/16to17/check_cookbook_consistency.py` 校验）。
@@ -10,7 +10,17 @@
 
 ## 第 0 章 · 导言
 
-### 0.1 一句话概括 16→17
+### 0.1 三区域账本（Zone ledger）
+
+| 区域 | 章节区间 | 章数 | 变更条目 | 先读理由 |
+|---|---|---|---|---|
+| 一 · Core（技术框架） | 1–4 | 4 | 24 | 运行时/视图/ORM/邮件底座，任何模块必命中 |
+| 二 · CE 应用（Community 业务域） | 5–8 | 4 | 21 | 会计/支付/业务模型/模块映射，业务定制必看 |
+| 三 · EE 应用（Enterprise 专属） | 9–9 | 1 | 1 | EE 报表 handler 化等专属断裂 |
+
+> 判据（四步，命中即止）：① 符号种类——包/导入/导出、运行环境下限、ORM·安全·视图·HTTP 引擎 API、字段参数、视图类型、`ir.*` 模型、CLI/codemod → Core；② 基础设施模块 `base`/`web*`/`mail` → Core（虽在 addons 目录）；③ 仓库——目标树 EE-only → EE，否则 CE；④ 兜底 CE。跨区章节收尾三区域都要用到的作业与索引。
+
+### 0.2 一句话概括 16→17
 
 与 17→18（"移除主导"：`name_get`/`check_access_rights`/`user_has_groups`/`inselect` 被删、`tree`→`list`）和 18→19（"重底座"：ORM 包拆分 + 安全模型重构）不同，**16→17 是"声明语法革命 + 四个业务域整族重写"**：
 
@@ -19,9 +29,9 @@
 3. **两个应用消失**：`note`（Notes）整模块移除、`hr.plan` 族移除（由 17.0 新增的 `mail.activity.plan` 顶替）。
 4. **零 codemod**：16.0 与 17.0 均无 `odoo/upgrade_code/`，18.0 才有（源码核实）。16→17 全部手工。
 
-> **最常见的误判**：把 16→17 当成"只要改 `attrs`"。实际统计（第 0.2 节）显示 CE 侧移除 55 个模型、新增 136 个，其中至少 5 族是"整族换血"。只改视图的迁移会在会计本地化、支付渠道、维修、短信、笔记这五处第二次翻车。
+> **最常见的误判**：把 16→17 当成"只要改 `attrs`"。实际统计（第 0.3节）显示 CE 侧移除 55 个模型、新增 136 个，其中至少 5 族是"整族换血"。只改视图的迁移会在会计本地化、支付渠道、维修、短信、笔记这五处第二次翻车。
 
-### 0.2 实测规模（CE + EE，源码模型集 diff）— CONFIRMED
+### 0.3 实测规模（CE + EE，源码模型集 diff）— CONFIRMED
 
 | 指标 | 16.0 | 17.0 | 变动 |
 |---|---|---|---|
@@ -35,7 +45,7 @@
 >
 > **注意 EE 的 ± 有水分**：EE 里大量 `_name = 'x'` 是"扩展模块里重声明同一个模型"（如 `hr.expense`），这类会同时出现在"移除"和"新增"里。所以**判定真实移除必须回到 CE 侧或看该模型是否只在 EE 出现**。第 8 章的表已按此过滤。
 
-### 0.3 版本作用域纪律与 12 条反例 — CONFIRMED
+### 0.4 版本作用域纪律与 12 条反例 — CONFIRMED
 
 > **规则**：变更归属于它**首次出现**的版本。X→Y 文档只能收 `≥X.0 且 ≤Y.0` 首次出现的变更。
 
@@ -70,7 +80,7 @@
 | 11 | `sale_quotation_builder` 在 17.0 仍存在 | **改名为 `sale_pdf_quote_builder`**（16.0 有前者无后者，17.0 反之） |
 | 12 | `l10n_generic_coa` / `l10n_multilang` 是必备依赖 | **两模块在 17.0 均不存在**；通用科目表由 `account` 的模板映射提供（`chart_template.py:118` 仍认 `generic_coa` 这个 template code） |
 
-### 0.4 推荐工作流
+### 0.5 推荐工作流
 
 1. **扫描（triage）** → `python3 Odoo16to17Migration/scripts/scan_addon.py <addons>`。
 2. **先修硬拒**（不修就装不上）：视图 `attrs`/`states`。
@@ -80,7 +90,7 @@
 
 > 16→17 只有这五步，**没有 `upgrade_code` 这一步**。数据/模型改名不由 OpenUpgrade 自动完成的部分，全部落在第 4 步。
 
-### 0.5 按爆炸半径排序的断裂清单
+### 0.6 按爆炸半径排序的断裂清单
 
 | 排序 | 断裂 | 影响面 | 症状 | 章节 |
 |---|---|---|---|---|
@@ -94,6 +104,12 @@
 | 8 | 钩子 `(cr, registry)` → `env` | 有 init/uninstall 钩子的模块 | 安装时 `TypeError` | 3.2 |
 | 9 | `message_post(body=...)` 语义 | 发消息的代码 | 消息里出现原始 HTML 标签 | 6.3 |
 | 10 | `name_get` 弃用 | 覆写了 `name_get` 的模型 | 日志刷 `DeprecationWarning`（18.0 才失效） | 3.1 |
+
+---
+
+# 第一部分 · 内核与技术框架（Core）
+
+> **本部分收录**：运行环境下限（Python 3.10+）、视图声明语法革命（`attrs`/`states` 硬拒）、ORM 与 Python API（钩子 `(cr, registry)` → `env`、`get_resource_path` → `file_path`、`name_get` 弃用、Python 字段 `states` 失效）、邮件底座（`mail.channel` → `discuss.channel`、`message_post` 语义、`mail.alias.domain`）。这些是**任何 16→17 模块都会命中**的框架级断裂，先于业务域处理。
 
 ---
 
@@ -119,7 +135,7 @@ git ls-tree -d --name-only 17.0 odoo/ | grep -c upgrade_code   # 0
 git ls-tree -d --name-only 18.0 odoo/ | grep -c upgrade_code   # 1
 ```
 
-所以：不存在 `odoo-bin upgrade_code --from 16.0`；本书第 2–8 章的全部映射都是手工；数据迁移写在模块 `migrations/17.0/`（第 9 章）。
+所以：不存在 `odoo-bin upgrade_code --from 16.0`；本书第 2–8 章的全部映射都是手工；数据迁移写在模块 `migrations/17.0/`（第 10 章）。
 
 ### 1.4 `SQL()` 包装器是 17.0 新增 — CONFIRMED
 
@@ -142,7 +158,7 @@ cr.execute(SQL("SELECT id FROM res_partner WHERE email = %s", email))
 
 ---
 
-## 第 2 章 · 视图层：`attrs`/`states` 硬拒（头号断裂）
+## 第 2 章 · `attrs`/`states` 硬拒（头号断裂）
 
 ### 2.1 `attrs` / `states` 被主动拒绝 — CONFIRMED
 
@@ -328,7 +344,7 @@ if self.states:
 
 16.0 的 `fields.py:640` 会把 `states` 继承下来并参与 `readonly`/`required` 推导（`fields.py:894`）。17.0 只在 `setup` 时告警，**不再产生任何视图修饰**。
 
-结论：字段上写 `states={'done': [('readonly', True)]}` 的代码在 17.0 **不报错、但行为丢失**（该只读的地方变可写）。这是典型"静默失效"，务必按第 10.3 节清单逐项搜。
+结论：字段上写 `states={'done': [('readonly', True)]}` 的代码在 17.0 **不报错、但行为丢失**（该只读的地方变可写）。这是典型"静默失效"，务必按第 10.7 节清单逐项搜。
 
 ### 3.5 16→17 **未移除**的 ORM API（红线）— CONFIRMED
 
@@ -341,7 +357,7 @@ if self.states:
 | `inselect` 域运算符 | 仍在 | `odoo/osv/expression.py` 6 处 |
 | 字段 `group_operator` | 仍在 | `fields.py` 11 处 |
 | `@http.route(type='json')` | 仍在 | `http.py` |
-| `mail.channel`（模型名） | **不在**（见 6.1） | 这是 17.0 的真实断裂，不是红线 |
+| `mail.channel`（模型名） | **不在**（见 4.1） | 这是 17.0 的真实断裂，不是红线 |
 
 ### 3.6 缓存 / 域 / 约束：本步无硬变更
 
@@ -351,9 +367,97 @@ if self.states:
 
 ---
 
-## 第 4 章 · 会计：科目表模板族整体移除
+## 第 4 章 · 讨论与邮件：`mail.channel` → `discuss.channel`
 
-### 4.1 模板族被删除，科目表改由 CSV 模板数据驱动 — CONFIRMED
+### 4.1 头号误判纠正：这是 17.0 的变更 — CONFIRMED
+
+```python
+# addons/mail/models/discuss/discuss_channel.py:32（17.0）
+_name = 'discuss.channel'
+```
+
+- 16.0：全树**没有** `discuss.channel`，讨论频道模型是 `mail.channel`（`addons/mail/models/mail_channel.py`）。
+- 17.0：全树**没有** `mail.channel` 的 `_name` 定义；`discuss.channel` 出现在 `mail` 与 `im_livechat`（`im_livechat/models/discuss_channel.py:17`）。
+
+同批改名：
+
+| 16.0 | 17.0 |
+|---|---|
+| `mail.channel` | `discuss.channel` |
+| `mail.channel.member` | `discuss.channel.member` |
+| `mail.channel.rtc.session` | `discuss.channel.rtc.session` |
+
+**影响面**（比想象大）：
+
+- `_inherit = 'mail.channel'` 的模块：改 `discuss.channel`，否则继承静默失效（Odoo 对 `_inherit` 指向不存在模型会报错，属显性；但 `_inherits` 与 `comodel_name` 字符串不会立即报错）。
+- `fields.Many2one('mail.channel')` / `env['mail.channel']` / `env.ref('mail.channel_...')`：全部要改。
+- `mail.message` 上的讨论消息通过 `model='mail.channel'` 关联（`res_id`），**存量数据**需要在 `migrations/17.0/` 里把 `mail_message.model` 从 `mail.channel` 改为 `discuss.channel`（否则历史消息在新频道里看不到）。
+- 直播客服（`im_livechat`）同时继承两者，升级顺序上以 `mail` 为准。
+
+### 4.2 `message_post` 的 `body` 语义 — CONFIRMED
+
+```python
+# addons/mail/models/mail_thread.py:2104（17.0）
+def message_post(self, *, body='', subject=None, ..., attachments=None, attachment_ids=None,
+                 body_is_html=False, ...):
+```
+
+- 16.0：`message_post` **没有** `body_is_html` 参数，`body` 里的 `<p>` 按 HTML 渲染。
+- 17.0：`body` 默认按**纯文本 / Markdown**处理；要发 HTML 有两个选择：
+
+```python
+# 推荐：Markup 对象（内部用户走这条路，不告警）
+from markupsafe import Markup, escape
+self.message_post(body=Markup("<p>Invoice %s confirmed</p>") % escape(inv.name))
+
+# 兼容：显式声明
+self.message_post(body="<p>...</p>", body_is_html=True)
+```
+
+> 17.0 对内部用户用 `body_is_html=True` 会额外打一条 warning："Posting HTML message using body_is_html=True, use a Markup object instead"（`mail_thread.py:2211-2212`）。所以 `body_is_html` 主要用于**迁移期兜底**，长期应改成 `Markup`。
+
+**症状**：消息正文里出现字面 `<p>` 标签、链接不解析、换行丢失。
+
+### 4.3 `mail.alias.domain`：别名域名独立成模型 — CONFIRMED
+
+17.0 新增 `mail.alias.domain`（`addons/mail/models/mail_alias_domain.py:15`）。16.0 的别名域名是 `mail.alias` 上的字符串/公司配置，17.0 改为独立记录，`mail.alias` 通过 `alias_domain_id` 关联。
+
+**影响**：任何直接写 `mail.alias.alias_domain`（Char）或按公司域名拼别名的代码要改；多域名/多公司场景在 17.0 才有正确抽象。新增的 `mail.alias.mixin.optional` 是"可选别名"混入，自定义模型若实现了 `_inherit = ['mail.alias.mixin']` 且不强制要别名，应改用它。
+
+### 4.4 `mail.message.translation`：消息翻译独立成模型 — CONFIRMED
+
+17.0 新增 `mail.message.translation`（`addons/mail/models/mail_message_translation.py:9`），配合 `google_translate` 控制器按语言缓存消息译文。16.0 没有这一层。
+
+**影响**：自定义"消息正文多语言"实现（自己存 JSON 译文）在 17.0 与框架能力重复，建议改用官方模型；反之，读 `mail.message.body` 直接展示的代码不受影响。
+
+### 4.5 其它邮件模型新增（可选采用）
+
+| 17.0 新增 | 作用 | 何时需要关心 |
+|---|---|---|
+| `mail.thread.main.attachment` | 主附件机制（一封邮件一个主附件） | 自定义附件面板/附件计数 |
+| `mail.partner.device` / `mail.notification.web.push` | Web Push 设备与通知 | 自定义通知渠道 |
+| `mail.tracking.duration.mixin` | 跟踪字段"停留时长" | 自定义看板阶段时长统计 |
+| `mail.activity.plan` / `.template` / `mail.activity.schedule` | 活动计划（取代 `hr.plan`） | 见 7.5 |
+
+### 4.6 不变项（别乱改）
+
+- `mail.template` 的 `${object.x}` 语法、`mail.compose.message` 向导、`mail.thread` 的关注/子类型机制在 16→17 **不变**。
+- `mail.gateway.allowed`、`mail.blacklist`、`mail.message.reaction` 不变。
+- `res.users.settings.volumes` 仍在（用于通知偏好音量）。
+
+---
+
+---
+
+# 第二部分 · CE 应用（Community 业务域）
+
+> **本部分收录**：会计（科目表模板族整体移除）、支付（`payment.icon` → `payment.method`）、业务模型整族重写（`product.document`/`sale.order.discount`/`stock`/`mrp`/`repair`/`hr`/`note`/`sms`/POS）、以及 CE 模块与模型映射总表。这些是**业务定制必看**的 CE 仓库变更。
+
+---
+
+## 第 5 章 · 会计：科目表模板族整体移除
+
+### 5.1 模板族被删除，科目表改由 CSV 模板数据驱动 — CONFIRMED
 
 16.0 用一组 `*.template` 模型描述科目表，17.0 **全部删除**（CE 侧模型集 diff）：
 
@@ -396,9 +500,9 @@ addons/l10n_de/models/template_de_skr03.py     # _get_l10n_de_skr03_template_dat
 1. 删掉 `_name = 'account.*.template'` 的模型文件与 `*.template` 数据记录。
 2. 把模板数据改写成 `data/template/<model>-<template_code>.csv`（列名 = 目标模型字段，`id` 用外部 ID 语法）。
 3. 在模块的 `chart_template.py` 里实现 `<code>_template_data()`，注册进 `_get_chart_template_mapping()`。
-4. 若只依赖标准科目表，**不要**在 `depends` 里保留 `l10n_generic_coa` / `l10n_multilang`（17.0 已无这两个模块，见 4.2）。
+4. 若只依赖标准科目表，**不要**在 `depends` 里保留 `l10n_generic_coa` / `l10n_multilang`（17.0 已无这两个模块，见 5.2）。
 
-### 4.2 连带消失的会计相关模块 — CONFIRMED
+### 5.2 连带消失的会计相关模块 — CONFIRMED
 
 | 模块 | 16.0 | 17.0 | 处置 |
 |---|---|---|---|
@@ -410,7 +514,7 @@ addons/l10n_de/models/template_de_skr03.py     # _get_l10n_de_skr03_template_dat
 
 > 红线：`depends` 里出现这 5 个已删模块，17.0 安装会直接报 "module not found"，且报错信息只会说缺依赖，不会提示"该模块已被合并"。
 
-### 4.3 `account.invoice.send` → `account.move.send`：架构替换，不是改名 — CONFIRMED
+### 5.3 `account.invoice.send` → `account.move.send`：架构替换，不是改名 — CONFIRMED
 
 16.0 的 `account.invoice.send`（发票发送向导）在 17.0 完全消失，替换为 `account.move.send`（`addons/account/wizard/account_move_send.py:10`），且**能力模型不同**：
 
@@ -424,7 +528,7 @@ addons/l10n_de/models/template_de_skr03.py     # _get_l10n_de_skr03_template_dat
 
 **建议**：业务代码别硬编码向导模型名，统一走 `account.move` 的发送动作（`action_invoice_sent` 一类），把耦合降到 action 层。
 
-### 4.4 `ir.server.object.lines` 移除 → `update_path` — CONFIRMED
+### 5.4 `ir.server.object.lines` 移除 → `update_path` — CONFIRMED
 
 16.0 的"更新记录"服务器动作把子行存在 `ir.server.object.lines`（`ir_actions.py` 2 处引用）；17.0 该模型不存在，改为在 `ir.actions.server` 上用：
 
@@ -437,15 +541,15 @@ update_boolean_value # :546
 
 **影响面**：读取/创建子行的自定义代码（数据导入、动作生成器、审计工具）需要改成写 `update_path`；纯 UI 配置不受影响（升级时由框架/OpenUpgrade 转换存量数据）。
 
-### 4.5 会计报表引擎：16→17 无第二次重写
+### 5.5 会计报表引擎：16→17 无第二次重写
 
-15→16 已把 `account.financial.html.report` 族换成 `account.report`。**17.0 没有再改这一层**——`account.report` / `.line` / `.column` / `.expression` / `.external.value` 在 16.0 与 17.0 同名同形。EE 侧的变化在"handler 化"（见 8.4），不在 CE 报表引擎。
+15→16 已把 `account.financial.html.report` 族换成 `account.report`。**17.0 没有再改这一层**——`account.report` / `.line` / `.column` / `.expression` / `.external.value` 在 16.0 与 17.0 同名同形。EE 侧的变化在"handler 化"（见 9.1），不在 CE 报表引擎。
 
 ---
 
-## 第 5 章 · 支付：`payment.icon` → `payment.method`
+## 第 6 章 · 支付：`payment.icon` → `payment.method`
 
-### 5.1 模型级重构 — CONFIRMED
+### 6.1 模型级重构 — CONFIRMED
 
 16.0 用 `payment.icon`（一张图 = 一个支付方式图标）描述"渠道支持哪些支付方式"；17.0 换成真正的数据模型 `payment.method`：
 
@@ -460,7 +564,7 @@ _name = 'payment.method'
 
 `code` 是技术标识（如 `card`、`visa`），`primary_payment_method_id` 表达"品牌 → 主方式"（VISA 的主方式是 Card），`provider_ids` 是反向 m2m。
 
-### 5.2 `payment.provider` 字段改造 — CONFIRMED
+### 6.2 `payment.provider` 字段改造 — CONFIRMED
 
 | 16.0 | 17.0 | 说明 |
 |---|---|---|
@@ -470,7 +574,7 @@ _name = 'payment.method'
 | — | `available_currency_ids` / `require_currency` | 新增：按币种限制渠道 |
 | `color` / `state` / `is_published` / `capture_manually` / `support_*`（tokenization/refund/manual_capture/express_checkout） | 保留 | 语义不变 |
 
-### 5.3 `payment.transaction` 字段变化 — CONFIRMED
+### 6.3 `payment.transaction` 字段变化 — CONFIRMED
 
 | 16.0 | 17.0 |
 |---|---|
@@ -480,7 +584,7 @@ _name = 'payment.method'
 
 **静默失效风险**：读 `tx.fees` 的报表/对账代码在 17.0 会 `AttributeError`（这是显性失败，好抓）；但**按 `payment_icon_ids` 过滤渠道**的代码在 17.0 会拿到空集（隐性失败，难抓）。
 
-### 5.4 迁移配方（渠道模块改写顺序）
+### 6.4 迁移配方（渠道模块改写顺序）
 
 1. `payment_icon` 数据记录 → `payment.method` 记录（`code` 用渠道内部约定，`image` 搬图）。
 2. `payment.provider` 的 `_get_supported_...` / 视图里 `payment_icon_ids` → `payment_method_ids`。
@@ -489,86 +593,6 @@ _name = 'payment.method'
 5. `payment.capture.wizard`（17.0 新增）用于"部分捕获"，自定义捕获流程要确认是否被它取代。
 
 > 国内渠道（支付宝/微信）常见做法是继承 `payment.provider` + 自带 `payment.icon` 数据。这类模块在 17.0 **必须改**，否则支付方式在收银台不显示。
-
----
-
-## 第 6 章 · 讨论与邮件：`mail.channel` → `discuss.channel`
-
-### 6.1 头号误判纠正：这是 17.0 的变更 — CONFIRMED
-
-```python
-# addons/mail/models/discuss/discuss_channel.py:32（17.0）
-_name = 'discuss.channel'
-```
-
-- 16.0：全树**没有** `discuss.channel`，讨论频道模型是 `mail.channel`（`addons/mail/models/mail_channel.py`）。
-- 17.0：全树**没有** `mail.channel` 的 `_name` 定义；`discuss.channel` 出现在 `mail` 与 `im_livechat`（`im_livechat/models/discuss_channel.py:17`）。
-
-同批改名：
-
-| 16.0 | 17.0 |
-|---|---|
-| `mail.channel` | `discuss.channel` |
-| `mail.channel.member` | `discuss.channel.member` |
-| `mail.channel.rtc.session` | `discuss.channel.rtc.session` |
-
-**影响面**（比想象大）：
-
-- `_inherit = 'mail.channel'` 的模块：改 `discuss.channel`，否则继承静默失效（Odoo 对 `_inherit` 指向不存在模型会报错，属显性；但 `_inherits` 与 `comodel_name` 字符串不会立即报错）。
-- `fields.Many2one('mail.channel')` / `env['mail.channel']` / `env.ref('mail.channel_...')`：全部要改。
-- `mail.message` 上的讨论消息通过 `model='mail.channel'` 关联（`res_id`），**存量数据**需要在 `migrations/17.0/` 里把 `mail_message.model` 从 `mail.channel` 改为 `discuss.channel`（否则历史消息在新频道里看不到）。
-- 直播客服（`im_livechat`）同时继承两者，升级顺序上以 `mail` 为准。
-
-### 6.2 `message_post` 的 `body` 语义 — CONFIRMED
-
-```python
-# addons/mail/models/mail_thread.py:2104（17.0）
-def message_post(self, *, body='', subject=None, ..., attachments=None, attachment_ids=None,
-                 body_is_html=False, ...):
-```
-
-- 16.0：`message_post` **没有** `body_is_html` 参数，`body` 里的 `<p>` 按 HTML 渲染。
-- 17.0：`body` 默认按**纯文本 / Markdown**处理；要发 HTML 有两个选择：
-
-```python
-# 推荐：Markup 对象（内部用户走这条路，不告警）
-from markupsafe import Markup, escape
-self.message_post(body=Markup("<p>Invoice %s confirmed</p>") % escape(inv.name))
-
-# 兼容：显式声明
-self.message_post(body="<p>...</p>", body_is_html=True)
-```
-
-> 17.0 对内部用户用 `body_is_html=True` 会额外打一条 warning："Posting HTML message using body_is_html=True, use a Markup object instead"（`mail_thread.py:2211-2212`）。所以 `body_is_html` 主要用于**迁移期兜底**，长期应改成 `Markup`。
-
-**症状**：消息正文里出现字面 `<p>` 标签、链接不解析、换行丢失。
-
-### 6.3 `mail.alias.domain`：别名域名独立成模型 — CONFIRMED
-
-17.0 新增 `mail.alias.domain`（`addons/mail/models/mail_alias_domain.py:15`）。16.0 的别名域名是 `mail.alias` 上的字符串/公司配置，17.0 改为独立记录，`mail.alias` 通过 `alias_domain_id` 关联。
-
-**影响**：任何直接写 `mail.alias.alias_domain`（Char）或按公司域名拼别名的代码要改；多域名/多公司场景在 17.0 才有正确抽象。新增的 `mail.alias.mixin.optional` 是"可选别名"混入，自定义模型若实现了 `_inherit = ['mail.alias.mixin']` 且不强制要别名，应改用它。
-
-### 6.4 `mail.message.translation`：消息翻译独立成模型 — CONFIRMED
-
-17.0 新增 `mail.message.translation`（`addons/mail/models/mail_message_translation.py:9`），配合 `google_translate` 控制器按语言缓存消息译文。16.0 没有这一层。
-
-**影响**：自定义"消息正文多语言"实现（自己存 JSON 译文）在 17.0 与框架能力重复，建议改用官方模型；反之，读 `mail.message.body` 直接展示的代码不受影响。
-
-### 6.5 其它邮件模型新增（可选采用）
-
-| 17.0 新增 | 作用 | 何时需要关心 |
-|---|---|---|
-| `mail.thread.main.attachment` | 主附件机制（一封邮件一个主附件） | 自定义附件面板/附件计数 |
-| `mail.partner.device` / `mail.notification.web.push` | Web Push 设备与通知 | 自定义通知渠道 |
-| `mail.tracking.duration.mixin` | 跟踪字段"停留时长" | 自定义看板阶段时长统计 |
-| `mail.activity.plan` / `.template` / `mail.activity.schedule` | 活动计划（取代 `hr.plan`） | 见 7.5 |
-
-### 6.6 不变项（别乱改）
-
-- `mail.template` 的 `${object.x}` 语法、`mail.compose.message` 向导、`mail.thread` 的关注/子类型机制在 16→17 **不变**。
-- `mail.gateway.allowed`、`mail.blacklist`、`mail.message.reaction` 不变。
-- `res.users.settings.volumes` 仍在（用于通知偏好音量）。
 
 ---
 
@@ -686,7 +710,7 @@ def _get_sms_api_class(self):
 
 ---
 
-## 第 8 章 · 模块与模型映射总表
+## 第 8 章 · 模块与模型映射总表（CE）
 
 ### 8.1 模块改名 / 合并（CE）— CONFIRMED
 
@@ -743,7 +767,19 @@ website_sale_loyalty_delivery  website_sale_stock_product_configurator
 | 短信 | `sms.api` | `SmsApi` 类（7.7） |
 | 邮件订阅 | `mailing.contact.subscription` | `mailing.subscription` |
 
-### 8.4 EE 模型（16.0 有、17.0 无，去掉"仅扩展"后）— `[EE-verify]`
+---
+
+---
+
+# 第三部分 · EE 应用（Enterprise 专属）
+
+> **本部分收录**：仅 Enterprise 仓库存在的 16→17 破坏性变更（EE 模型移除、财务报表 `*.report.handler` 化）。CE 用户可跳过；EE 定制者必看。
+
+---
+
+## 第 9 章 · EE 模型变更（16→17）
+
+### 9.1 EE 模型（16.0 有、17.0 无，去掉"仅扩展"后）— `[EE-verify]`
 
 | 16.0 | 17.0 | 说明 |
 |---|---|---|
@@ -764,37 +800,19 @@ website_sale_loyalty_delivery  website_sale_stock_product_configurator
 
 > EE 侧 17.0 新增 247 个模型中，绝大多数是 `*.report.handler`（各国税务/财报）与 `l10n_*` 新模块。**若你定制了 EE 财务报表行（`account.report.line` 的 custom handler），16→17 要按 handler 新架构重写**——这是 EE 侧最大的迁移工作量，CE 用户不受影响。
 
-### 8.5 症状 → 修复索引
-
-| 17.0 症状 | 可能原因 | 锚点 |
-|---|---|---|
-| `ValidationError: Since 17.0, the "attrs" and "states" attributes are no longer used` | 视图残留 `attrs`/`states` | 2.1 |
-| 表单字段永远可见 / 永远可编辑（不报错） | `attrs` 改成表达式时写成了 domain 列表 | 2.2 |
-| 日志刷 `Using active_id, ... in expressions is deprecated` | 表达式里用了 `active_id` | 2.3 |
-| 设置页布局错位 | 旧 `o_setting_left_pane`/`right_pane` | 2.4 |
-| `TypeError: post_init_hook() takes 2 positional arguments but 1 was given` | 钩子签名未改 `env` | 3.2 |
-| `ImportError: cannot import name 'get_resource_path'` | 改用 `file_path` | 3.3 |
-| 该只读的字段可编辑（无报错） | Python 字段 `states` 失效 | 3.4 |
-| `KeyError: 'mail.channel'` / 历史消息看不到 | 频道模型改名 | 6.1 |
-| 消息正文显示字面 `<p>` | `message_post(body=html)` | 6.2 |
-| `KeyError: 'account.tax.template'` / 科目表为空 | 模板族移除 | 4.1 |
-| 安装报 module not found（`l10n_generic_coa` 等） | 依赖模块已并入/移除 | 4.2 / 8.1 |
-| 发票发送向导字段不存在 | `account.invoice.send`→`account.move.send` | 4.3 |
-| 支付方式在收银台不显示 | `payment_icon_ids` 未改 `payment_method_ids` | 5.2 |
-| `AttributeError: 'payment.transaction' has no attribute 'fees'` | `fees` 移除 | 5.3 |
-| 产品附件新上传的查不到 | `product.document` 分流 | 7.1 |
-| `AttributeError: stock.picking.immediate_transfer` | 向导移除 | 7.3 |
-| 维修费用/工序丢失 | `repair` 重写 | 7.4 |
-| 入职计划菜单消失、`hr.plan` 报错 | `hr.plan` 族移除 | 7.5 |
-| 笔记菜单消失 | `note` 模块移除 | 7.6 |
-| `KeyError: 'sms.api'` | 短信网关插件化 | 7.7 |
-| 服务起不来（`SyntaxError`/`ModuleNotFound`） | Python < 3.10 | 1.1 |
+---
 
 ---
 
-## 第 9 章 · 没有 codemod：手动迁移与 `migrations/`
+# 跨区域 · 迁移作业
 
-### 9.1 现实
+> **本部分收录**：跨三区域的迁移作业——零 `upgrade_code` codemod 的现实与 `migrations/17.0/` 数据迁移、端到端实战清单、全局症状→修复索引。
+
+---
+
+## 第 10 章 · 迁移作业：手动迁移、扫描清单与症状索引
+
+### 10.1 现实
 
 - 16.0 / 17.0 均无 `odoo/upgrade_code/`（1.3）。没有 `--from 16.0` 可跑。
 - 纯代码改动（`attrs`→表达式、钩子、`file_path`、`message_post`）由开发者改源码，`git diff` 复核。
@@ -803,7 +821,7 @@ website_sale_loyalty_delivery  website_sale_stock_product_configurator
   - `post-17.0.py`：装后数据迁移（模型改名后的存量数据）。
   - `end-17.0.py`：收尾（清临时表、校验计数）。
 
-### 9.2 必须写数据迁移的四处
+### 10.2 必须写数据迁移的四处
 
 | 场景 | 迁移内容 |
 |---|---|
@@ -813,7 +831,7 @@ website_sale_loyalty_delivery  website_sale_stock_product_configurator
 | `payment.icon` → `payment.method` | 图标记录转支付方式；`provider` 的 m2m 关系重建 |
 | `repair` 重写 | `repair.fee` → `sale.order.line`；`repair.line` → `stock.move` |
 
-### 9.3 Scanner 契约
+### 10.3 Scanner 契约
 
 ```bash
 python3 Odoo16to17Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
@@ -822,18 +840,14 @@ python3 Odoo16to17Migration/scripts/scan_addon.py /path/to/addons --addon my_mod
 
 每条发现带四要素：`id`（规则名）、`file:line`、17.0 替换建议、`references/*.md` 锚点。**全部标记 `manual`**——16→17 没有 codemod，扫描器不做自动改写。
 
-### 9.4 写 `migrations/17.0/` 的纪律
+### 10.4 写 `migrations/17.0/` 的纪律
 
 - 一个脚本一个目的，幂等（重复执行不炸）。
 - 改模型名前先确认目标模型在 17.0 存在（`env.registry` 里查得到）。
 - 涉及 `ir_model_data` 的改名（如 `mail.channel_*` → `discuss.channel_*`）要同步 `res_model` 字段，否则 XML ID 解析失败。
 - 大表迁移分批提交（`cr.commit()` 每 1000 条），避免长事务锁表。
 
----
-
-## 第 10 章 · 迁移实战清单
-
-### 10.1 Grep 速查（pattern → 动作 → 锚点）
+### 10.5 Grep 速查（pattern → 动作 → 锚点）
 
 ```
 attrs="                       → 内联 invisible/readonly/required 表达式（2.1）
@@ -875,7 +889,7 @@ type='json' 路由          → 17.0 仍是 type='json'（0.3）
 ir.model.access.csv       → 17.0 格式不变（0.3）
 ```
 
-### 10.2 端到端工作流
+### 10.6 端到端工作流
 
 1. **Triage**：跑 scanner，按文件分组看发现项。
 2. **硬拒优先**：先把所有视图的 `attrs`/`states` 改完（不然装不上，看不到后面任何错误）。
@@ -888,7 +902,7 @@ ir.model.access.csv       → 17.0 格式不变（0.3）
    - 手工点一遍：设置页布局、支付收银台、发票发送、维修报价、笔记菜单。
 6. **报告**：逐模块列出人工修改（附章节锚点）、剩余 `[verify]`/`[EE-verify]`、测试状态。
 
-### 10.3 静默失效清单（不报错，但行为变了）
+### 10.7 静默失效清单（不报错，但行为变了）
 
 | 项 | 16 行为 | 17 行为 | 检测手法 |
 |---|---|---|---|
@@ -900,6 +914,32 @@ ir.model.access.csv       → 17.0 格式不变（0.3）
 | `mail.message.model='mail.channel'` | 正确关联 | 孤儿数据（历史消息消失） | SQL 查 `mail_message.model` |
 | `note.note` 数据 | 笔记应用 | 无（需迁移） | 查 `note_note` 表存在性 |
 | 自定义 `l10n_*` 科目表 | 模板记录 | 空科目表 | 升级后查 `account_account` 行数 |
+
+### 10.8 症状 → 修复索引
+
+| 17.0 症状 | 可能原因 | 锚点 |
+|---|---|---|
+| `ValidationError: Since 17.0, the "attrs" and "states" attributes are no longer used` | 视图残留 `attrs`/`states` | 2.1 |
+| 表单字段永远可见 / 永远可编辑（不报错） | `attrs` 改成表达式时写成了 domain 列表 | 2.2 |
+| 日志刷 `Using active_id, ... in expressions is deprecated` | 表达式里用了 `active_id` | 2.3 |
+| 设置页布局错位 | 旧 `o_setting_left_pane`/`right_pane` | 2.4 |
+| `TypeError: post_init_hook() takes 2 positional arguments but 1 was given` | 钩子签名未改 `env` | 3.2 |
+| `ImportError: cannot import name 'get_resource_path'` | 改用 `file_path` | 3.3 |
+| 该只读的字段可编辑（无报错） | Python 字段 `states` 失效 | 3.4 |
+| `KeyError: 'mail.channel'` / 历史消息看不到 | 频道模型改名 | 6.1 |
+| 消息正文显示字面 `<p>` | `message_post(body=html)` | 6.2 |
+| `KeyError: 'account.tax.template'` / 科目表为空 | 模板族移除 | 4.1 |
+| 安装报 module not found（`l10n_generic_coa` 等） | 依赖模块已并入/移除 | 4.2 / 8.1 |
+| 发票发送向导字段不存在 | `account.invoice.send`→`account.move.send` | 4.3 |
+| 支付方式在收银台不显示 | `payment_icon_ids` 未改 `payment_method_ids` | 5.2 |
+| `AttributeError: 'payment.transaction' has no attribute 'fees'` | `fees` 移除 | 5.3 |
+| 产品附件新上传的查不到 | `product.document` 分流 | 7.1 |
+| `AttributeError: stock.picking.immediate_transfer` | 向导移除 | 7.3 |
+| 维修费用/工序丢失 | `repair` 重写 | 7.4 |
+| 入职计划菜单消失、`hr.plan` 报错 | `hr.plan` 族移除 | 7.5 |
+| 笔记菜单消失 | `note` 模块移除 | 7.6 |
+| `KeyError: 'sms.api'` | 短信网关插件化 | 7.7 |
+| 服务起不来（`SyntaxError`/`ModuleNotFound`） | Python < 3.10 | 1.1 |
 
 ---
 
@@ -963,8 +1003,6 @@ ir.model.access.csv       → 17.0 格式不变（0.3）
 | V8 | `note` → `project_todo` 的官方数据迁移路径 | `[verify]`：查 OpenUpgrade 17.0 是否有 `note` 脚本 |
 | V9 | Owl 1 遗留（`owl="1"`）在 17.0 是否仍被接受 | `[verify]`：17.0 仍有 7 个文件使用，语义待确认 |
 
----
-
 ## 附录 C · 配套参考表索引
 
 机器可读映射在 `Odoo16to17Migration/references/`，共 9 份，与本书逐章对应：
@@ -973,13 +1011,13 @@ ir.model.access.csv       → 17.0 格式不变（0.3）
 |---|---|---|
 | `references/views-qweb.md` | 第 2 章 | `attrs`/`states` 改写表、表达式规则、`column_invisible` 纠错、`<setting>`、红线 |
 | `references/orm-api.md` | 第 1、3 章 | 钩子 `env`、`file_path`、`name_get`、字段 `states`、`SQL()`、运行时地板 |
-| `references/account-chart.md` | 第 4 章 | 模板族移除、CSV 样板、`account.move.send`、`update_path` |
-| `references/payment-methods.md` | 第 5 章 | `payment.method`、provider/transaction 字段 diff、迁移配方 |
-| `references/http-rpc-mail.md` | 第 6 章 | `discuss.channel`、`message_post`、`mail.alias.domain`、消息翻译 |
+| `references/account-chart.md` | 第 5 章 | 模板族移除、CSV 样板、`account.move.send`、`update_path` |
+| `references/payment-methods.md` | 第 6 章 | `payment.method`、provider/transaction 字段 diff、迁移配方 |
+| `references/http-rpc-mail.md` | 第 4 章 | `discuss.channel`、`message_post`、`mail.alias.domain`、消息翻译 |
 | `references/business-models.md` | 第 7 章 | `product.document`、`sale.order.discount`、stock/mrp、repair、hr、note、sms |
 | `references/modules-mapping.md` | 第 8 章 | 模块改名/移除、模型族、EE 移除、症状锚点 |
 | `references/security.md` | 第 4、8 章 | 安全文件格式不变；改模型名后的 ACL 行 |
-| `references/upgrade-code.md` | 第 9 章 | 无 codemod 的证据、五类必写数据迁移 |
+| `references/upgrade-code.md` | 第 10 章 | 无 codemod 的证据、五类必写数据迁移 |
 
 一致性由 `work/16to17/check_cookbook_consistency.py` 双向校验（55 个核心 token + 9 份参考表引用）。
 
