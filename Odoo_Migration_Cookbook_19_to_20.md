@@ -2,7 +2,7 @@
 
 > **适用范围**：Odoo **19.0 → 20.0** 自定义插件（CE 与 EE）升级。
 > **核实基准**：`/Volumes/ssd-1tb/_repos/odoo`（CE）与 `…/odoo-enterprise`（EE）的 **19.0 / 20.0** 两个分支，`git show` / `git grep` 逐条取证，基准日 2026-11-01。文中 `路径:行号` 均指对应分支上的真实位置，可直接 `git show "20.0:path" | sed -n 'N,Mp'` 复核。
-> **体例**：本卷为原创单卷，与同目录 `Odoo19to20Migration/`（Skill，10 份 references）保持事实一致；本书可读性强，Skill 可被 agent 直接调用。
+> **体例**：本卷为原创单卷，按 **Core / CE / EE 三区域**编排（判据见 §0.3），与同目录 `Odoo19to20Migration/`（Skill，11 份 references）保持事实一致；本书可读性强，Skill 可被 agent 直接调用。
 > **可信度标记**：`CONFIRMED` = 已用 19.0/20.0 源码逐行核实；`[verify]` = 单一二手来源、源码未坐实；`[EE-verify]` = Enterprise 专属、必须对照 EE 20.0 树复核，部署前不得当作已验证内容呈现。
 > **红线**：绝不臆造 XML-ID 或方法名；查不到的标识符一律标 `[verify]` / `[EE-verify]`；只收录首次出现在 **[19.0, 20.0]** 的变更。
 
@@ -53,7 +53,7 @@ comm -23 /tmp/v20/CE_M_19.0.txt /tmp/v20/CE_M_20.0.txt   # 移除
 comm -13 /tmp/v20/CE_M_19.0.txt /tmp/v20/CE_M_20.0.txt   # 新增
 ```
 
-> **读数字的纪律**：CE 移除的 80 个模型里，约 30 个是测试模型改名（`test_orm.*`、`test_convert.*`、`test_converter.*`、`test.translation.import.*`、`decimal.precision.test`、`my.model`），另有 9 个是各本地化 EDI 的向导/日志模型因模块合并而消失。真正的业务模型断裂只有十几条，全部列在第 5–9 章。
+> **读数字的纪律**：CE 移除的 80 个模型里，约 30 个是测试模型改名（`test_orm.*`、`test_convert.*`、`test_converter.*`、`test.translation.import.*`、`decimal.precision.test`、`my.model`），另有 9 个是各本地化 EDI 的向导/日志模型因模块合并而消失。真正的业务模型断裂只有十几条，全部列在第 9–13 章。
 
 **扫描器标定（同一把尺子量两个版本）**：`scripts/scan_addon.py` 的 66 条规则在 8 个核心 addon
 （sale / account / stock / hr / hr_holidays / payment / website_sale / mail）上的命中数：
@@ -64,10 +64,30 @@ comm -13 /tmp/v20/CE_M_19.0.txt /tmp/v20/CE_M_20.0.txt   # 新增
 ```
 
 20.0 那 3 条全是**真**的遗留缺陷，不是误报：`sale.order.line._get_rounding` 仍在读已删除的
-`uom.rounding`（§5.3），`account` 的 JS 里还留着两个 `fa-` 类。规则若在目标版本上大面积命中，
+`uom.rounding`（§9.3），`account` 的 JS 里还留着两个 `fa-` 类。规则若在目标版本上大面积命中，
 说明规则写错了——标定比断言更有说服力。
 
-### 0.3 明确不属于 19→20 的变更（最重要的一张表）
+### 0.3 三区域读法：Core / CE / EE
+
+全书按**改动归属**分三个区域，一条变更**只出现一次**，记在它所属的区域里：
+
+| 区域 | 章节区间 | 章数 | 变更条目 | 先读理由 |
+|---|---|---|---|---|
+| 一 · Core（技术框架） | 1–8 | 8 | 38 | 改错了任何插件都写不出能跑的代码：底座、包结构、ORM/安全/视图/HTTP 引擎、`base`/`web`/`mail`、codemod 工具链 |
+| 二 · CE 应用 | 9–12 | 4 | 19 | 业务模型改名/合并/字段类型变化，按依赖顺序排列（`base`/`web`/`mail` 不在其中） |
+| 三 · EE 应用 | 13–13 | 1 | 5 | 只在企业版发布的模块族整体重组 |
+
+判据（按顺序，命中即止）：
+
+1. **符号种类**——改的是包/导入/导出、运行环境下限、ORM·安全·视图·HTTP 引擎 API（方法、属性、装饰器、**字段参数**、视图类型、资产包）、`ir.*` 模型，还是 CLI/codemod？→ **Core**。
+2. **基础设施模块**——改动落在 **`base` / `web`（含 `web_*`）/ `mail`** 上？→ **Core**。这三个是所有插件的公共底座：`res.partner`、`res.bank`、`res.partner.bank`、`mail.thread` 都在这条线上。它们住在 addons 目录里，但**不是应用**。
+3. **仓库**——否则它就是业务模型或模块。目标版本里只有企业版仓库发布它？→ **EE**；否则 → **CE**。
+4. **搬迁**——归属在 19.0→20.0 之间换过仓库或模块的，按**目标版本**归属记，并标 `[zone-moved]`。
+5. **兜底**——仍拿不准 → **CE**。Core 是**受控名单**，不是"低层/重要"的同义词。
+
+`变更条目` 的口径 = 该区域带编号的小节数（一小节一个主题）。跨区域的影响不重复正文，只用指针：`res.partner.bank` 的字段改名记在 Core（§7.2），会计/支付侧的自定义视图若 xpath 到旧字段，第二部分只给一行"跨区影响"。
+
+### 0.4 明确不属于 19→20 的变更（最重要的一张表）
 
 > **纪律**：变更归属于它**首次出现**的版本。19→20 只收 [19.0, 20.0] 的新断裂。下表每一条都曾在二手资料里被标成"19→20"，全部**已被源码推翻**。
 
@@ -94,7 +114,7 @@ comm -13 /tmp/v20/CE_M_19.0.txt /tmp/v20/CE_M_20.0.txt   # 新增
 
 **反过来的错误也要纠**：`Owl 2 → Owl 3` **是** 19→20（旧文本把它写成 19.0 已完成，实测 sha256 证明 19.0 仍是 2.8.4）。
 
-### 0.4 弃用 ≠ 移除：三条"同代人"的不同结局
+### 0.5 弃用 ≠ 移除：三条"同代人"的不同结局
 
 这是 19→20 最容易踩空的地方——三条都在 18/19 被标 deprecated，但 20.0 的处理**完全不同**：
 
@@ -108,29 +128,36 @@ comm -13 /tmp/v20/CE_M_19.0.txt /tmp/v20/CE_M_20.0.txt   # 新增
 
 **结论**：不要拿"19 里会 warning"当成"19→20 会断"，也不要拿"deprecated since 18"当成"20 里还能用"。逐条查 20.0 树。
 
-### 0.5 爆炸半径（按"装了就跑不起来"排序）
+### 0.6 爆炸半径（按"装了就跑不起来"排序）
 
-| # | 断裂 | 症状 | 章 |
-|---|---|---|---|
-| 1 | `ir.access.csv` 未转换 | 装模块即崩；`<record model="ir.rule">` 抛 `KeyError`/`ValueError: Invalid model name 'ir.rule'` | §2 |
-| 2 | `hr.leave.type` 删除 | `KeyError: 'hr.leave.type'`、`holiday_status_id` 全链失效（HR/请假/工时/薪酬） | §7 |
-| 3 | `stock.scrap` 删除 | 报废菜单/按钮/报表全断，`scrap_id` 外键失效 | §5 |
-| 4 | `stock.move.product_uom` → `uom_id` | 静默取到 `False`；库存/制造/采购全面错量 | §5 |
-| 5 | `payment.provider.state` 删除 | 支付配置页空白、`is_live`/`is_published` 未赋值 → 线上支付直接不可用 | §6 |
-| 6 | `account.move.checked` → `review_state` | 对账/审阅队列失效 | §6 |
-| 7 | `account.group` 删除 | 科目分组树消失，`group_id` 全链失效 | §6 |
-| 8 | `read_group` 签名换位 | **不报错**，第 2/3 个位置参数被当成 `groupby`/`aggregates`，结果全错 | §3 |
-| 9 | `res.bank` 删除 + `res.partner.bank` 字段改名 | 银行账户页崩、汇款模板失效 | §6 |
-| 10 | Owl 3 | 组件不渲染、`t-call` 变量丢失、图标空白 | §9 |
-| 11 | Python 3.12 / PG 16 | 容器起不来 | §1 |
-| 12 | EE FSM 改名 | 整个现场服务模块组无法安装 | §11 |
+排序只看后果，不看区域——一次真迁移里，这三件事是交替撞上来的。`区` 列指出该条目属于哪一部分。
 
-### 0.6 推荐工作流
+| # | 断裂 | 症状 | 区 | 章 |
+|---|---|---|---|---|
+| 1 | `ir.access.csv` 未转换 | 装模块即崩；`<record model="ir.rule">` 抛 `KeyError`/`ValueError: Invalid model name 'ir.rule'` | CORE | §2 |
+| 2 | `hr.leave.type` 删除 | `KeyError: 'hr.leave.type'`、`holiday_status_id` 全链失效（HR/请假/工时/薪酬） | CE | §11 |
+| 3 | `stock.scrap` 删除 | 报废菜单/按钮/报表全断，`scrap_id` 外键失效 | CE | §9 |
+| 4 | `stock.move.product_uom` → `uom_id` | 静默取到 `False`；库存/制造/采购全面错量 | CE | §9 |
+| 5 | `payment.provider.state` 删除 | 支付配置页空白、`is_live`/`is_published` 未赋值 → 线上支付直接不可用 | CE | §10 |
+| 6 | `account.move.checked` → `review_state` | 对账/审阅队列失效 | CE | §10 |
+| 7 | `account.group` 删除 | 科目分组树消失，`group_id` 全链失效 | CE | §10 |
+| 8 | `read_group` 签名换位 | **不报错**，第 2/3 个位置参数被当成 `groupby`/`aggregates`，结果全错 | CORE | §3 |
+| 9 | `res.bank` 删除 + `res.partner.bank` 字段改名 | 银行账户页崩、汇款模板失效 | CORE | §7.2 |
+| 10 | Owl 3 | 组件不渲染、`t-call` 变量丢失、图标空白 | CORE | §5 |
+| 11 | Python 3.12 / PG 16 | 容器起不来 | CORE | §1 |
+| 12 | EE FSM 改名 | 整个现场服务模块组无法安装 | EE | §13 |
+
+### 0.7 推荐工作流
 
 1. **扫描**（triage）→ 2. **codemod 先跑**（`upgrade_code --from 19.0`）→ 3. **人工映射**（安全文件残留域、业务模型/字段改名、视图 xpath、残留旧 API）→ 4. **校验**（`-u` + 测试 + 逐个清 `KeyError` / `ImportError` / `TypeError`）→ 5. **出报告**。
 
 底座先决条件写在最前面：**Python ≥ 3.12、PostgreSQL ≥ 16**（见 §1.1），否则后面全是噪声。
 
+---
+
+# 第一部分 · 内核与技术框架（Core）
+
+> **本部分收录**：`odoo/` 内核与框架级 API，以及 **`base`/`web`/`mail` 三个基础设施模块**——运行时底座、包结构、ORM/安全/视图/HTTP 引擎、框架数据模型、`upgrade_code` 工具链。一句话判据：**改了它，任何插件都可能写不出能跑的代码**。分区判据见 §0.3。
 ---
 
 ## 第 1 章 · 框架与运行时
@@ -158,7 +185,7 @@ comm -13 /tmp/v20/CE_M_19.0.txt /tmp/v20/CE_M_20.0.txt   # 新增
 
 - `odoo/osv/` 整个目录在 20.0 不存在 → `from odoo.osv import expression` **ImportError**。
 - `odoo/http.py` 变成 `odoo/http/` 包（13 个模块：`__init__ _facade dispatcher geoip requestlib response retrying router routing_map server server_log session stream`）。**公开导入路径不变**：`from odoo import http` 仍可用。
-- 注意 `odoo/http/stream.py` 的存在 → `odoo.http.stream` 是新的流式响应入口（§10.2）。
+- 注意 `odoo/http/stream.py` 的存在 → `odoo.http.stream` 是新的流式响应入口（§6.2）。
 - `from odoo import models, fields, api` 仍是规范写法（`odoo/models|fields|api` 在 19/20 都是 shim 包）。
 - `odoo/orm/__init__.py` **两版逐字节相同** → 19→20 没有 ORM 包结构变更，别把 19.0 的重底座再算一遍。
 
@@ -312,7 +339,7 @@ odoo/orm/domains.py:1022: Field has no SQL representation because it is not stor
 
 ### 2.5 手工转换清单（codemod 覆盖不到的部分）
 
-`upgrade_code --script ir-access`（§12）能处理：`ir.model.access.csv` → `ir.access.csv`、`<record model="ir.model.access">` / `<record model="ir.rule">` 从 XML 抽出、真/假域归一化、互斥组（`EXCLUSIVE_GROUPS = {base.group_user, base.group_portal, base.group_public}`）归一、`manifest['data']` 自动改写。
+`upgrade_code --script ir-access`（§8）能处理：`ir.model.access.csv` → `ir.access.csv`、`<record model="ir.model.access">` / `<record model="ir.rule">` 从 XML 抽出、真/假域归一化、互斥组（`EXCLUSIVE_GROUPS = {base.group_user, base.group_portal, base.group_public}`）归一、`manifest['data']` 自动改写。
 
 **覆盖不到、必须人工**：
 
@@ -328,7 +355,7 @@ odoo/orm/domains.py:1022: Field has no SQL representation because it is not stor
 
 `odoo/addons/base/models/res_groups.py` 两版对照：`_name`、`_rec_name='full_name'`、`_order='privilege_id, sequence, name, id'`、`full_name` 计算字段、`_name_uniq = models.Constraint("UNIQUE (privilege_id, name)")` **完全一致**。20.0 只多了一行 `_clear_cache_name = 'groups'`（`:20`）。
 
-- 所以：**privilege 重构属 19.0**（§11 不谈），19→20 只换了访问文件格式。
+- 所以：**privilege 重构属 19.0**（§13 不谈），19→20 只换了访问文件格式。
 - 但 20.0 的 `base_groups.xml` 新增了若干组：`group_user_regular`（`:35`）、`group_sanitize_override`（`:45`）、`group_allow_export`（`:64`）、`group_everyone`（`:92`）。引用这些组的插件在 19.0 上装不了。
 
 ---
@@ -508,338 +535,9 @@ _read_group(domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, 
 
 ---
 
-## 第 5 章 · 库存、制造与单位
+## 第 5 章 · 视图、前端与 Owl 3
 
-### 5.1 `stock.scrap` 模型删除 — CONFIRMED（合并，不是改名）
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| 模型 `stock.scrap` | 存在（`addons/stock/models/stock_scrap.py`） | **不存在** |
-| `addons/stock/models/stock_scrap.py` | 存在 | **删除**；新增 `stock_scrap_reason_tag.py` |
-| `addons/stock/views/stock_scrap_views.xml` | 存在 | **删除**；新增 `stock_scrap_reason_tag_views.xml` |
-| 承载者 | 独立模型 | `stock.move`（`is_scrap = fields.Boolean(readonly=True)`，`stock_move.py:139`） |
-
-20.0 新增的相关字段：
-
-| 模型 | 字段 | 说明 |
-|---|---|---|
-| `stock.move` | `is_scrap` (Boolean, readonly) | 报废标记；`stock.move.line.is_scrap` 同名字段 |
-| `stock.move` | `scrap_reason_tag_ids` (m2m) | 报废原因改为标签 |
-| `stock.move` | `should_replenish_scrapped` (Boolean) | 是否补货 |
-| `stock.move` | `product_value_ids` (o2m) | 与库存估值打通（§5.4） |
-| `stock.lot` | `is_scrap` (Boolean, compute) | `stock_lot.py:64`，由 move line 反推 |
-| 新模型 | `stock.scrap.reason.tag` | 原因标签 |
-
-**迁移动作**：
-
-- `stock.scrap` 的所有引用（`scrap_id` 外键在 20.0 `stock.move` 上**已删除**）→ 改为 `stock.move` + `is_scrap=True` 的域。
-- 报废向导（`stock.scrap` 的 create/write 流程）→ `stock.move` 直接建记录，或用 `stock.zero.demand.confirmation` 等 20.0 新向导（`[verify]`，按业务路径核）。
-- 报表 `report.stock.label_*` / `report.stock.report_reception` 在 20.0 被新模型取代（§5.5）。
-
-### 5.2 `stock.return.picking` 向导删除 — CONFIRMED
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| 模型 `stock.return.picking` / `.line` | 存在（`addons/stock/wizard/stock_picking_return.py`） | **不存在** |
-| 退货入口 | 向导 `_create_return()`（`stock_picking_return.py:161`） | 模型方法 `stock.picking._create_return()`（`stock_picking.py:976`） |
-| 新增字段 | — | `stock.picking.return_reason_id` (m2o)、`allow_spontaneous_returns` (Boolean)、`show_return` (Boolean) |
-
-调用点改写：`self.env['stock.return.picking'].with_context(active_id=...).create({...}).action_create_returns()` → 直接 `picking._create_return()`（并把退货原因走 `return_reason_id`）。
-
-### 5.3 `uom.uom.rounding` 删除 — CONFIRMED
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| `rounding` 字段 | `fields.Float(compute="_compute_rounding")`（`addons/uom/models/uom_uom.py:39`） | **删除** |
-| `_compute_rounding` | `:62-67`，docstring 原文："Set in a compute to ensure compatibility with previous calls to `uom.rounding`" | **删除** |
-| 取整来源 | 单位自带 `rounding` | 统一走"Product Unit"小数精度：`round()` → `tools.float_round(value, precision_digits=digits, rounding_method=...)`（`:108-112`） |
-
-影响：任何 `product_uom.rounding`、`uom.rounding`、`self.env.ref('uom.product_uom_unit').rounding` 都 `AttributeError`。
-
-替代：`uom.round(value)`；需要**精度数值**本身时，就用被删掉的那个 compute 的原文——`10 ** -self.env['decimal.precision'].precision_get('Product Unit')`。
-
-**连核心自己都忘了改**：20.0 里 `sale.order.line._get_rounding`（`addons/sale/models/sale_order_line.py:2293-2295`）与 `purchase.order.line._get_rounding`（`addons/purchase/models/purchase_order_line.py:929-931`）仍写着 `return self.product_uom_id.rounding` / `return self.uom_id.rounding`，而这两个 helper 全树**没有任何调用点**——是死代码。照抄它们就等于把一个必崩的写法搬进你的模块。
-
-> 反例提醒：`res.currency.rounding`、`account.cash.rounding` 是**另外两个字段**，20.0 都还在。只有接收者是 uom 的 `.rounding` 才是 19→20 事项。
-
-同批新增（可选）：`uom.uom.unece_code`、`is_unece_code_supported`（UN/ECE 计量单位代码，EDI 用）。
-
-> 提醒：19.0 已经把 `uom.uom` 树化（`_parent_name='relative_uom_id'`、`relative_factor`），那是 **18→19**。19→20 只删了 `rounding`。
-
-### 5.4 `stock.move` 字段改名与搬迁 — CONFIRMED
-
-| 19.0 | 20.0 | 类型 |
-|---|---|---|
-| `product_uom` | **`uom_id`** | 改名（`stock.move`、`stock.move.line` 同批） |
-| `location_final_id` | **`forecasted_location_id`** | 改名 |
-| `scrap_id` | — | **删除**（报废合并，§5.1） |
-| `manual_consumption` | — | 删除 |
-| `order_finished_lot_ids` | — | 删除 |
-| `show_operations` | — | 删除（`stock.picking` 同删） |
-| — | `uom_id`、`quantity_product_uom`、`origin_company_id`、`order_partner_id`、`cogs_aml_ids`、`invoice_line_ids`、`product_value_ids` | 新增 |
-
-> **`product_uom` → `uom_id` 是静默失效**：`record.product_uom` 在 20.0 返回 `False` 而不是抛异常（`fields` 未定义 → `AttributeError`；但如果是 `record.read(['product_uom'])` 或 `values.get('product_uom')` 就静默为 `None`）。库存数量、价格换算、报表全错。
-
-### 5.5 标签与条码报表重构 — CONFIRMED
-
-`report.*` 系列在 20.0 被 `*_label_layout` 取代：
-
-| 19.0 | 20.0 |
-|---|---|
-| `report.product.report_producttemplatelabel2x7/4x7/4x12/4x12noprice/dymo` | `report.product.label.base`、`report.product.report_product_label_dymo/pdf/zpl` |
-| `report.stock.label_lot_template_view`、`report.stock.label_product_product_view` | `stock.location.label.layout`、`stock.package.label.layout`、`stock.picking.type.label.layout`、`mrp.finished.product.label.layout` |
-| `report.stock.report_reception` | `report.stock.label_*` 家族 + `stock.picking.type.label.layout` |
-| `stock.quantity.history` | — |
-
-`stock_picking_batch` **模块**并入 `stock`（模型名 `stock.picking.batch` 不变，只改 `depends`）；`delivery_stock_picking_batch` 同时删除。
-
-### 5.6 单位与产品模型搬家 — CONFIRMED
-
-| 19.0 | 20.0 |
-|---|---|
-| `website.base.unit`（在 `website_sale/models/website_base_unit.py`） | `product.base.unit`（在 `product/models/product_base_unit.py`） |
-
-`product.template` 的其他 19→20 变化：
-
-| 19.0 | 20.0 |
-|---|---|
-| `expense_policy` (Selection) | **`reinvoice_policy`**（+ `visible_reinvoice_policy`） |
-| `service_to_purchase` (Boolean) | 删除 |
-| `property_price_difference_account_id` | 删除 |
-| — | `is_published`、`free_qty`、`minimum_quantity`、`store_by`、`suggest_accessory_products` / `suggest_alternative_products` / `suggest_optional_products`、`fixed_pricelist_rule_ids` |
-
-`is_storable` **确实搬了**：19.0 在 `addons/stock/models/product.py` 里对 `product.template` 声明，20.0 落在核心 `addons/product/models/product_template.py:127`。字段名没变，所以没有迁移动作，但「不装 `stock` 也能看到 `is_storable`」是 20.0 的新事实。
-
-`res.partner.company_type` **在 20.0 删除**（`res_partner.py` 里 11 处用法 → 0 处），由布尔 `is_company` 承担；同批 `company_registry` → `additional_identifiers`（Json，按本地化方案分键）。
-
-### 5.7 制造：`mrp.production.show_produce_all` 删除 — CONFIRMED
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| 字段 | `show_produce_all = fields.Boolean(compute='_compute_show_produce', help='Technical field to check if produce all button can be shown')`（`addons/mrp/models/mrp_production.py:291`） | **不存在**（全树 0 次） |
-| "全部生产"按钮的可见性 | 由该技术字段统一控制 | 改为视图里**逐按钮**写 `invisible`（`addons/mrp/views/mrp_production_views.xml:277-284` 四个 `button_mark_done` 变体） |
-
-用量对比：`show_produce_all` 19.0 **135** 次 → 20.0 **0** 次。继承 `mrp.production` 表单并
-`xpath` 到"Produce"按钮的模块，必须改判据（`state` + 数量），不要再去读这个字段。
-
----
-
-## 第 6 章 · 会计、支付与银行
-
-### 6.1 `account.group` 删除 → `account.account` 自层级 — CONFIRMED
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| 模型 `account.group` | 存在 | **不存在** |
-| 科目分组 | `account.account.group_id` → `account.group`（19.0 `account_account.py:113`） | `account.account.parent_id` → `account.account`（`account_account.py:133`）+ 计算 `parent_ids` (m2m, `:142`) |
-
-`parent_ids` 由 `parent_path` 反推（`:406-408`）：
-
-```python
-account.parent_ids = self.browse(int(pid) for pid in account.parent_path.split('/') if pid)
-```
-
-`code` / `name` 的计算都 `depends=['code','parent_ids']` / `['name','parent_ids']`（`:52`、`:60`）——即"科目编码随父级级联"的逻辑从 `account.group` 搬到了科目自身。
-
-迁移动作：
-
-- `account.group` 的 CSV/XML 数据 → `account.account` 记录 + `parent_id`。codemod `19.3-00-account-groups` 会做这件事。
-- `account.group` 上的 `foldable` XML 布尔归一 → codemod `19.3-00-account-report-foldable`。
-- 任何 `env['account.group']` → `env['account.account']`；`group_id` → `parent_id`。
-
-### 6.2 `account.move.checked` → `review_state` — CONFIRMED（语义反转）
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| 字段 | `checked = fields.Boolean(...)`（`account_move.py:317`），`_compute_checked`（`:2432`） | **删除** |
-| 替代 | — | `review_state = fields.Selection(...)`（`account_move.py:320`），取值含 `todo` / `anomaly` / … |
-| 索引 | — | `_checked_idx = models.Index("(journal_id) WHERE (review_state IN ('todo','anomaly'))")`（`:823`） |
-| 权限 | — | `_get_review_state_access_groups()` / `_check_review_state_access()`（`:3896/:3902`） |
-
-**不是布尔改名**：`checked=False` 在 20.0 对应 `review_state` 的多个取值（`todo`/`anomaly`/…），反向也不唯一。任何 `if move.checked:` / `move.checked = True` 都必须按业务重写，不能机械替换。
-
-### 6.3 `account.move` 的 JSON 化 — CONFIRMED（类型变更，静默）
-
-| 字段 | 19.0 | 20.0 |
-|---|---|---|
-| `tax_totals` | Binary | **Json** |
-| `needed_terms` | Binary | **Json** |
-| `payment_term_details` | Binary | **Json** |
-| `invoice_payments_widget` | Binary | **Json** |
-| `invoice_outstanding_credits_debits_widget` | Binary | **Json** |
-
-含义：19.0 里这些字段存的是 base64 编码的 JSON 字符串，读出来要 `json.loads(base64.b64decode(...))`；20.0 直接是 dict/list。**读侧不报错但拿到的是 str 而非 dict**，`widget['content']` 会 `TypeError` 或静默取空。写侧 `json.dumps` 后赋给 Json 字段会双重编码。
-
-### 6.4 `payment.provider` 保留，`state` 删除 — CONFIRMED（纠正旧结论）
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| 模型 `payment.provider` | 存在 | **仍然存在**（`addons/payment/models/payment_provider.py:20`） |
-| `state` (Selection: `disabled`/`test`/`enabled`) | 存在（`payment_provider.py:41`） | **删除** |
-| — | — | `is_live` (Boolean)、`is_published` (Boolean)（`:41-56`） |
-| `_order` | `module_state, state desc, sequence, name` | `module_state desc, is_published desc, sequence, name` |
-
-所以正确说法是"**一个三值状态拆成两个布尔**"，不是"模型移除"，也不是"字段改名"：
-
-| 19.0 `state` | 20.0 |
-|---|---|
-| `disabled` | `active=False` |
-| `test` | `active=True, is_live=False` |
-| `enabled` | `active=True, is_live=True`（+ `is_published` 控制网站可见） |
-
-`is_published` 的语义来自 19.0 的 `_onchange_state_switch_is_published`（`self.is_published = self.state == 'enabled'`）。
-
-### 6.5 `res.bank` 删除 → `res.partner.bank` 扁平化 — CONFIRMED（比旧结论更大）
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| 模型 `res.bank` | 存在（`odoo/addons/base/models/res_bank.py`） | **不存在**；该文件在 20.0 被 `res_partner_bank.py` 取代 |
-| `res.partner.bank.acc_number` | 存在（`_rec_name='acc_number'`） | **`account_number`**（`_rec_name='account_number'`） |
-| `res.partner.bank.acc_holder_name` | 存在 | **`holder_name`** |
-| `res.partner.bank.acc_type` | 存在 | **`account_type`** |
-| `res.partner.bank.sanitized_acc_number` | 存在 | **`sanitized_account_number`** |
-| `res.partner.bank.bank_id` (m2o `res.bank`) | 存在 | **删除** |
-| `res.partner.bank.bank_name` | `related='bank_id.name'` | **存储字段** `fields.Char()` |
-| — | — | **平铺银行地址**：`street` / `street2` / `zip` / `city` / `state_id` / `country_id` / `bank_bic` / `clearing_label_id` / `clearing_number` |
-
-20.0 `res.partner.bank` 的约束也换了名字语义：`_unique_number = models.Constraint('unique(sanitized_account_number, partner_id)', ...)`。
-
-新增模型 `clearing.label`（`clearing_label_id` 的 comodel）。旧文本里"[待核] `acc_number`→`account_number`、`acc_holder_name`→`holder_name`"——**已坐实**，且比旧猜测多两项（`acc_type`、`sanitized_acc_number`）与一项删除（`bank_id`）。
-
----
-
-## 第 7 章 · 人力（本节是 19→20 的第二大断裂区）
-
-### 7.1 `hr.leave.type` 删除 → `hr.work.entry.type` — CONFIRMED（旧结论写反了）
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| `hr.leave.type` | 存在（`addons/hr_holidays/models/hr_leave_type.py:34`） | **不存在**；`hr_leave_type.py` 从 `hr_holidays/models/` 删除 |
-| `hr.work.entry.type` | 存在（`addons/hr_work_entry/models/hr_work_entry_type.py`） | **存在且成为唯一"时间类型"**（`_description = 'Time Type'`） |
-| `hr_holidays/models/hr_work_entry_type.py` | 无 | **新增**（请假侧对 `hr.work.entry.type` 的扩展） |
-
-**`hr.work.entry.type` 就是改名目标**（旧文本"S 不是改名目标"是错的）。字段用量计数可以直接定案（口径：`addons/hr_holidays/*` + `addons/hr/*`）：
-
-```
-holiday_status_id      723 (19.0) →     0 (20.0)
-leave_type_id            2 (19.0) →     0 (20.0)
-work_entry_type_id       0 (19.0) →  1368 (20.0)
-```
-
-`hr.leave` 的字段级对应：
-
-| 19.0 | 20.0 |
-|---|---|
-| `holiday_status_id` (m2o `hr.leave.type`) | **`work_entry_type_id`** (m2o `hr.work.entry.type`) |
-| `holiday_status_requires_allocation` | **`work_entry_type_requires_allocation`** |
-| `leave_type_request_unit` | **`work_entry_type_request_unit`** |
-| `leave_type_support_document` | **`work_entry_type_support_document`** |
-| `leave_type_increases_duration` | **`work_entry_type_increases_duration`** |
-| `request_unit_half` / `request_unit_hours` (Boolean 对) | **`request_duration`** (Selection) + `request_date_hour_from` / `_to` (Datetime) |
-| `employee_overtime` / `overtime_deductible` | **删除**（加班规则模型整组删除） |
-| — | `count_as` (Selection: `working_time` / `absence`)、`time_rule_id`、`allowed_work_entry_type_ids`、`is_time_rule_trimmed` |
-
-同一个 `count_as` 也替换了 `resource.calendar.leaves.time_type`（§10.3）。
-
-### 7.2 `hr.work.entry` 删除 → `hr.time.rule` — CONFIRMED（架构级）
-
-| | 19.0 | 20.0 |
-|---|---|---|
-| `hr.work.entry` 模型 | 存在（`addons/hr_work_entry/models/hr_work_entry.py`） | **不存在**；该文件删除 |
-| — | — | `hr.time.rule`（`addons/hr_work_entry/models/hr_time_rule.py`）+ `hr.time.rule.source.mixin` |
-| 产出方式 | 物化每条工作区间记录 | **按规则在内存中切分区间**（`_Iv` NamedTuple + `resolve_intervals_by_sequence`） |
-| `hr_holidays` | — | 新增 `hr_time_rule.py`、`hr_time_rule_allocation_log.py` |
-
-20.0 `hr_time_rule.py` 的区间管道（`:20-30`）用 `_Iv(start, end, wet, source, rule, acc, pp)` 表示一段区间，`resolve_intervals_by_sequence` 按 `sequence` 在重叠区间里裁决归属。这意味着：
-
-- **定制 `hr.work.entry` 的写入逻辑（很多考勤/薪酬插件都做）在 20.0 无处可挂**，必须改写为 `hr.time.rule` 的规则声明或覆写区间解析。
-- `hr.work.entry` 的报表/导出（EE 的 `hr.work.entry.export.mixin`、`hr.work.entry.report` 都在 20.0 EE 删除）→ 由 `hr.export.work.entries` 取代（CE 20.0 新模型）。
-
-### 7.3 加班规则模型整组删除 — CONFIRMED
-
-19.0 → 20.0 删除：`hr.attendance.overtime.line`、`hr.attendance.overtime.rule`、`hr.attendance.overtime.ruleset`（CE）以及 EE 的 `hr.attendance.overtime.*` 同族。替代走 `hr.time.rule` 的 `pp`（premium pay）累加器。
-
-### 7.4 其他 HR 模型增删 — CONFIRMED
-
-| 19.0 | 20.0 |
-|---|---|
-| `hr.version.wizard` | 删除 |
-| `hr.contract.type` | 删除 |
-| `hr.departure.wizard` | → `hr.employee.departure`（+ `load.public.holiday.wizard`） |
-| `hr.employee.certification.report` | 删除 |
-| `hr.expense.post.wizard` | 删除 |
-| `hr_holidays_homeworking` / `hr_homeworking` / `hr_homeworking_calendar` / `hr_hourly_cost` / `hr_org_chart` | 模块删除（`hr_address_extended` 新增） |
-| — | `hr.employee.type`、`hr.job.tag`、`hr.leave.employee.report`、`hr.export.work.entries` |
-
----
-
-## 第 8 章 · 销售、会员、邮件与网站
-
-### 8.1 站点销售插件合并 — CONFIRMED
-
-| 19.0 模块 | 20.0 |
-|---|---|
-| `website_sale_wishlist` | 并入 **`website_sale`** |
-| `website_sale_comparison` | 并入 **`website_sale`** |
-| `website_sale_stock_wishlist` / `website_sale_comparison_wishlist` / `website_sale_collect_wishlist` | 删除 |
-| `website_sale_autocomplete` | 删除（→ `website_address_autocomplete`） |
-
-XML-id 与新模板（`[verify]` 具体名称按 20.0 `website_sale` 树核）：`website_sale.product_wishlist`、`website_sale.product_compare`、`website_sale.model_product_wishlist`；加购按钮从 `a[@id='add_to_cart']` 变 `button[@name='add_to_cart']`。
-
-### 8.2 `mail.thread.cc` 删除 — CONFIRMED
-
-19.0 有 `mail.thread.cc`（及测试模型 `mail.test.cc`），20.0 两个都无。抄送能力并入标准 `mail.thread`。任何 `_inherit = ['mail.thread.cc']` → `['mail.thread']`。
-
-`mail` 相关新增（20.0）：`mail.poll` / `mail.poll.option` / `mail.poll.vote`、`discuss.category`、`mail.call.artifact`、`mail.track.mixin`。`mail.tracking.value` 从核心 `mail` 移出 → 新增 CE 模块 **`mail_tracking`**（+ `mail_tracking_mass_mailing`、`mail_tracking_sms`）。
-
-### 8.3 模块级增删（CE）— CONFIRMED
-
-| 删除（节选重要项） | 新增（节选重要项） |
-|---|---|
-| `base_iban`、`base_vat`（并入 `base`，见下） | `base_report_wkhtmltox`、`base_report_paper_muncher` |
-| `hr_work_entry_holidays`、`hr_homeworking*`、`hr_org_chart`、`hr_hourly_cost` | `hr_address_extended`、`hr_calendar_google` |
-| `l10n_latam_base`（模型 `l10n_latam.identification.type` 删除） | `l10n_eu_account_vies`、`l10n_pk_edi`、`l10n_ph_invoice` |
-| `l10n_dk_nemhandel*`、`l10n_dk_oioubl`、`l10n_tr_nilvera*`（CE 侧） | `l10n_tr_nilvera*`（迁到 EE）、`l10n_gr_edi_delivery_note` |
-| `stock_picking_batch`（并入 `stock`）、`delivery_stock_picking_batch` | `pos_stock`、`printer`、`mrp_delivery`、`purchase_alternative*` |
-| `purchase_requisition_sale` | `crm_sale_project`、`sale_project_margin`、`website_sale_project` |
-| `iot_base`、`iot_box_image` | `iot_webserial` |
-| `account_peppol_advanced_fields`、`account_peppol_response` | `account_payment_custom`、`mail_tracking*`、`portal_discuss`、`populate` |
-| `test_*` 十余个（`test_orm`、`test_convert`、`test_converter`、`test_access_rights`、`test_inherits`、`test_read_group`、`test_rpc`、`test_search_panel`、`test_translation_import`、`test_action_bindings`、`test_auth_custom`、`test_mimetypes`、`test_testing_utilities`） | `test_base`、`test_l10n`、`test_populate`、`test_tests`、`test_translation`、`test_translation_mode`、`test_utm`、`test_web` |
-
-> **`base_iban` / `base_vat` 的处置**：两个模块在 20.0 CE 消失，功能并入 `base`。插件 `depends: ['base_vat']` 在 20.0 装不上——删掉即可（校验已内置）。`[verify]` 具体合并位置本次未逐行核。
-
-### 8.4 `res.partner` 字段 — CONFIRMED
-
-| 19.0 | 20.0 |
-|---|---|
-| `company_registry` | **删除** → `additional_identifiers` (Json) + `routing_scheme` / `routing_identifier` / `routing_endpoint` |
-| `company_type` (Selection) | **删除**（用 `is_company` 布尔判断） |
-| `is_vat` (Boolean) | **`has_vat`**（computed，`compute_sql`，`res_partner.py:322`） |
-| `peppol_eas` / `peppol_endpoint` | **删除** → `routing_scheme` (Selection) / `routing_identifier` (Char) / `routing_endpoint` (Char) + `available_routing_schemes` (Json) |
-| `l10n_latam_identification_type_id` | **删除** → 各本地化的 `*_id_code` / `*_id_value` 对（`l10n_ar_afip_*`、`l10n_co_dian_*`、`l10n_pe_sunat_*`）+ `additional_identifiers` |
-| `first_name` / `last_name` / `middle_name`（部分本地化） | → `l10n_ph_first_name` / `_last_name` / `_middle_name` 等 |
-| — | `address` / `address_inline` (Char)、`incoterm_id` / `purchase_incoterm_id`、`pickup_delivery_method_id` |
-
-> `company_registry` → `additional_identifiers` 不是"改个名字"：`additional_identifiers` 是 Json，按本地化 **scheme 键**存多个标识。读取侧要按 scheme 取，旧代码 `partner.company_registry` 一律静默 `None`。
-
-### 8.5 `sale.order` — CONFIRMED（小改）
-
-`SALE_ORDER_STATE` 两版都是 `draft/sent/sale/cancel`（19.0 `sale_order.py:27-31`）。20.0 新增：
-
-- `locked = fields.Boolean(...)`（`sale_order.py:98`）——"锁定"从状态变成布尔标记。
-- `state` 上加 `group_expand=True`（`:93`）。
-
-任何按 `state == 'done'` 写的代码在 19.0 就已经不成立，改成 `locked` 才是 20.0 的正确迁移。
-
-### 8.6 `utm.source.mixin` 删除 — CONFIRMED
-
-19.0 有 `utm.source.mixin`、`utm.test.source.mixin`、`utm.test.source.mixin.other`；20.0 三个都无。`utm.mixin` 仍在。改用 `utm.mixin` 的 `source_id`。
-
----
-
-## 第 9 章 · 视图、前端与 Owl 3
-
-### 9.1 Owl 2.8.4 → Owl 3.0.0 — CONFIRMED（旧结论唯一的"版本归属反了"）
+### 5.1 Owl 2.8.4 → Owl 3.0.0 — CONFIRMED（旧结论唯一的"版本归属反了"）
 
 ```
 17.0  owl.js sha256 = 284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e  (2.8.4)
@@ -868,7 +566,7 @@ Owl 3 的落地改动：
 - `DropdownItem` 只用 `attrs=`；`href=` / `dataset=` 是非法 props。
 - 完整迁移助手需显式跑：`odoo-bin upgrade_code --script owl3-migration`（无版本前缀，`--from` 选不中）。
 
-### 9.2 `card` 成为独立视图类型 — CONFIRMED（新增，非改名）
+### 5.2 `card` 成为独立视图类型 — CONFIRMED（新增，非改名）
 
 | | 19.0 | 20.0 |
 |---|---|---|
@@ -888,7 +586,7 @@ Owl 3 的落地改动：
 | `project.view_project_kanban` | `project.view_project_card` |
 | kanban 上的 `card_ids="%(…view_task_card)d"` | 指向新的 card 视图 |
 
-### 9.3 图标：Font Awesome / `oi-*` → Material Symbols + `data-icon` — CONFIRMED
+### 5.3 图标：Font Awesome / `oi-*` → Material Symbols + `data-icon` — CONFIRMED
 
 20.0 新增 lint `odoo/addons/test_lint/tests/test_icons.py`（19.0 无），规则：
 
@@ -911,7 +609,7 @@ Owl 3 的落地改动：
 
 → **没有机械映射表**。`oi-arrow-right` → `east` 这种必须按 `icons.py` 的 `tags` 搜同义词，或直接查 20.0 同位置视图。
 
-### 9.4 ribbon 与表单 xpath — `[verify]`
+### 5.4 ribbon 与表单 xpath — `[verify]`
 
 旧文本列的 20 条表单 xpath（`oe_title` → `//h1`、`oe_subtotal_footer` → `//group[hasclass('oe_subtotal_footer')]`、`navspy` → `div#sale_order_sidebar_button` 等）**本次未逐条复核**，全部降级为 `[verify]`，列在附录 B。
 
@@ -924,9 +622,9 @@ Owl 3 的落地改动：
 
 ---
 
-## 第 10 章 · HTTP、二进制、报表与工具
+## 第 6 章 · HTTP、二进制、报表与工具
 
-### 10.1 路由：`type='json'` 在 20.0 仍是别名 — CONFIRMED
+### 6.1 路由：`type='json'` 在 20.0 仍是别名 — CONFIRMED
 
 两版同一句源码：
 
@@ -939,7 +637,7 @@ Owl 3 的落地改动：
 
 外部集成仍是 JSON-2 `/json/2/<model>/<method>` 与 XML-RPC `/xmlrpc/2`，20.0 **都还在**——不要把外部客户端迁走。
 
-### 10.2 二进制与报表 — CONFIRMED（部分）
+### 6.2 二进制与报表 — CONFIRMED（部分）
 
 | 项 | 19.0 | 20.0 |
 |---|---|---|
@@ -951,7 +649,16 @@ Owl 3 的落地改动：
 
 `ir.attachment.datas` 删除的影响面：`attachment.datas` 在 19.0 是 base64 字符串，20.0 一律 `attachment.raw`（`BinaryValue`，可带 `.filename`）。写侧 `{'datas': base64...}` 在 20.0 会被 `_check_contents` 明确拒绝（`ir_attachment.py:496` 的 `assert … 'datas' not in values`）。
 
-### 10.5 `request.website` 删除 → `self.env.website` — CONFIRMED
+### 6.3 时间/资源 — CONFIRMED
+
+| 19.0 | 20.0 |
+|---|---|
+| `resource.calendar.leaves.time_type` | **`count_as`**（`working_time` / `absence`，见 `hr_work_entry_type.py:41-44`） |
+| `resource.calendar.tz` | 删除 |
+| attendance 的 `name` / `day_period` | 删除 |
+| `pytz` | `zoneinfo` / `datetime.UTC`（§1.5） |
+
+### 6.4 `request.website` 删除 → `self.env.website` — CONFIRMED
 
 | | 19.0 | 20.0 |
 |---|---|---|
@@ -961,7 +668,7 @@ Owl 3 的落地改动：
 `self.env.website` 是 env 属性，模型方法里也能用；旧的 `request.website` 在模型层本来就会
 `RuntimeError`（request 未绑定），这次是**连控制器层一起收掉**。
 
-### 10.6 依赖面：`xlwt` 从 requirements 消失，`PyPDF2` 没动 — CONFIRMED
+### 6.5 依赖面：`xlwt` 从 requirements 消失，`PyPDF2` 没动 — CONFIRMED
 
 | 包 | 19.0 `requirements.txt` | 20.0 `requirements.txt` |
 |---|---|---|
@@ -972,85 +679,59 @@ Owl 3 的落地改动：
 这条最容易写反：网上大量"PyPDF2 要换成 odoo.tools.pdf"的建议属于 15→16 时代的旧账，
 20.0 的 requirements 还钉着 `PyPDF2`。只有 `xlwt` 是真的被移出依赖清单。
 
-### 10.3 时间/资源 — CONFIRMED
-
-| 19.0 | 20.0 |
-|---|---|
-| `resource.calendar.leaves.time_type` | **`count_as`**（`working_time` / `absence`，见 `hr_work_entry_type.py:41-44`） |
-| `resource.calendar.tz` | 删除 |
-| attendance 的 `name` / `day_period` | 删除 |
-| `pytz` | `zoneinfo` / `datetime.UTC`（§1.5） |
-
-### 10.4 `odoo.http` 包内可选新入口 — `[verify]`
+### 6.6 `odoo.http` 包内可选新入口 — `[verify]`
 
 `odoo/http/` 包新增 `stream.py`；`content_disposition` → `odoo.http.stream` 的具体替换关系**本次未逐行核实**，见附录 B。
 
 ---
 
-## 第 11 章 · Enterprise（EE）
+## 第 7 章 · 框架数据模型：base 与 mail
 
-> 全部标 `[EE-verify]` 的条目已对照 EE 20.0 树做过模型集与 manifest 核对；字段级细节仍需按项目复核。
+> 本章三条都落在 **`base` / `mail`** 上。它们住在 addons 目录里，却是**基础设施模块**：每个业务模型都继承 `res.partner` 与 `mail.thread`，改这里的字段等于改所有插件的底座，所以按 §0.3 的判据归 **Core**，不归 CE。
 
-### 11.1 FSM 整族迁移：`industry_fsm*` → `planning_field_service*` — CONFIRMED
+### 7.1 `res.partner` 字段 — CONFIRMED
 
-这是 EE 侧最大的一次产品线迁移。
+| 19.0 | 20.0 |
+|---|---|
+| `company_registry` | **删除** → `additional_identifiers` (Json) + `routing_scheme` / `routing_identifier` / `routing_endpoint` |
+| `company_type` (Selection) | **删除**（用 `is_company` 布尔判断） |
+| `is_vat` (Boolean) | **`has_vat`**（computed，`compute_sql`，`res_partner.py:322`） |
+| `peppol_eas` / `peppol_endpoint` | **删除** → `routing_scheme` (Selection) / `routing_identifier` (Char) / `routing_endpoint` (Char) + `available_routing_schemes` (Json) |
+| `l10n_latam_identification_type_id` | **删除** → 各本地化的 `*_id_code` / `*_id_value` 对（`l10n_ar_afip_*`、`l10n_co_dian_*`、`l10n_pe_sunat_*`）+ `additional_identifiers` |
+| `first_name` / `last_name` / `middle_name`（部分本地化） | → `l10n_ph_first_name` / `_last_name` / `_middle_name` 等 |
+| — | `address` / `address_inline` (Char)、`incoterm_id` / `purchase_incoterm_id`、`pickup_delivery_method_id` |
+
+> `company_registry` → `additional_identifiers` 不是"改个名字"：`additional_identifiers` 是 Json，按本地化 **scheme 键**存多个标识。读取侧要按 scheme 取，旧代码 `partner.company_registry` 一律静默 `None`。
+
+### 7.2 `res.bank` 删除 → `res.partner.bank` 扁平化 — CONFIRMED（比旧结论更大）
 
 | | 19.0 | 20.0 |
 |---|---|---|
-| 应用模块 | `industry_fsm`（name="Field Service"，`summary="Schedule and track onsite operations, time and material"`） | `planning_field_service`（name="Field Service"，`summary="Plan intervention in planning"`） |
-| `depends` | `['project_enterprise', 'timesheet_grid', 'base_geolocalize']` | **`['planning', 'web_map', 'base_geolocalize', 'portal_rating']`** |
-| 承载模型 | `project.task`（FSM 是对 project 的扩展） | **`planning.slot`**（FSM 变成 planning 的应用） |
-| 伴生模块 | `industry_fsm_sale` / `_sale_report` / `_report` / `_stock` / `_sms` / `_repair` / `_subscription`、`helpdesk_fsm*`、`documents_fsm`、`l10n_din5008_industry_fsm` | `planning_field_service_sale*` / `_stock` / `_sms` / `_worksheet` / `_repair`、`helpdesk_planning_field_service*`、`l10n_din5008_planning_field_service` |
-| 跟踪模型 | `fsm.stock.tracking` / `fsm.stock.tracking.line` | **`field.service.stock.tracking`** / `field.service.stock.tracking.line` |
-| 报表 | `report.industry_fsm.worksheet_custom`、`report.project.task.user.fsm`、`worksheet.template.load.wizard` | 删除 |
+| 模型 `res.bank` | 存在（`odoo/addons/base/models/res_bank.py`） | **不存在**；该文件在 20.0 被 `res_partner_bank.py` 取代 |
+| `res.partner.bank.acc_number` | 存在（`_rec_name='acc_number'`） | **`account_number`**（`_rec_name='account_number'`） |
+| `res.partner.bank.acc_holder_name` | 存在 | **`holder_name`** |
+| `res.partner.bank.acc_type` | 存在 | **`account_type`** |
+| `res.partner.bank.sanitized_acc_number` | 存在 | **`sanitized_account_number`** |
+| `res.partner.bank.bank_id` (m2o `res.bank`) | 存在 | **删除** |
+| `res.partner.bank.bank_name` | `related='bank_id.name'` | **存储字段** `fields.Char()` |
+| — | — | **平铺银行地址**：`street` / `street2` / `zip` / `city` / `state_id` / `country_id` / `bank_bic` / `clearing_label_id` / `clearing_number` |
 
-**结论**：不是"`industry_fsm` 并入 `project`"，而是"**Field Service 从 Project 应用迁到 Planning 应用**"。任何基于 `project.task` 写死的 FSM 定制，在 20.0 要重做到 `planning.slot` 上。
+20.0 `res.partner.bank` 的约束也换了名字语义：`_unique_number = models.Constraint('unique(sanitized_account_number, partner_id)', ...)`。
 
-### 11.2 AI 家族重组 — CONFIRMED（模块级）
+新增模型 `clearing.label`（`clearing_label_id` 的 comodel）。旧文本里"[待核] `acc_number`→`account_number`、`acc_holder_name`→`holder_name`"——**已坐实**，且比旧猜测多两项（`acc_type`、`sanitized_acc_number`）与一项删除（`bank_id`）。
 
-| 19.0 | 20.0 |
-|---|---|
-| `ai_app` | 删除 |
-| — | 新增约 40 个：`ai_agentic`、`ai_agentic_documents`、`ai_agentic_knowledge`、`ai_mcp`、`ai_product`、`ai_sale`、`ai_stock`、`ai_project`、`ai_purchase`、`ai_documents_fleet`、`ai_hr_recruitment_integration_website_livechat`、`ai_marketing_automation*`、`ai_website_*`、`ai_calendar`、`ai_cloud_storage`、`ai_esg`、`ai_helpdesk`、`ai_timesheet_grid`、`ai_html_builder`、`ai_social`、`ai_mass_mailing` |
-| `esg_csrd` / `esg_csrd_ai` / `esg_csrd_hr` / `esg_csrd_hr_fleet` / `esg_project` | **并入 `ai_esg`** |
+### 7.3 `mail.thread.cc` 删除 — CONFIRMED
 
-模型级：新增 `ai.session`、`ai.session.event`、`ai.skill`、`ai.tool`、`ai.mcp.request.dispatcher`、`ai.embedding.mixin`、`ai.web.page`、`ai.website.service`、`ai.automation.trigger`、`ai.preview.card.mixin`、`ai.add.knowledge.articles`、`ai.attachment.vacuum`、`ai.web.scraper.batch`；`ai.topic` 删除。
+19.0 有 `mail.thread.cc`（及测试模型 `mail.test.cc`），20.0 两个都无。抄送能力并入标准 `mail.thread`。任何 `_inherit = ['mail.thread.cc']` → `['mail.thread']`。
 
-### 11.3 固定资产 — CONFIRMED
+`mail` 相关新增（20.0）：`mail.poll` / `mail.poll.option` / `mail.poll.vote`、`discuss.category`、`mail.call.artifact`、`mail.track.mixin`。`mail.tracking.value` 从核心 `mail` 移出 → 新增 CE 模块 **`mail_tracking`**（+ `mail_tracking_mass_mailing`、`mail_tracking_sms`）。
 
-| 19.0 | 20.0 |
-|---|---|
-| `account.asset`（`state='model'` 复用同一模型表达"模型"） | **`account.depreciation.model`**（独立模型）+ `account.asset.variant` + `depreciation.ledger.wizard` + `certificate.wizard` |
-
-### 11.4 薪酬 — CONFIRMED
-
-| 19.0 | 20.0 |
-|---|---|
-| `hr.payslip.input.type` | **删除**，并入 `hr.salary.rule` |
-| `hr.payroll.dashboard.warning`、`hr.payroll.index`、`hr.payroll.note`、`hr.payroll.edit.payslip.*` | 删除 |
-| `l10n_be_hr_payroll_{acerta,dimona,partena,prisma,sd_worx,ucm}`（6 个导出模块 + 6 个员工模型） | 删除 |
-| `l10n_fr_hr_payroll` / `_account`、`l10n_us_hr_payroll_adp`、`l10n_hk_hr_payroll_empf`、`l10n_it_hr_payroll_sd_worx` | 删除 |
-| — | `l10n_{iq,kw,om,ph}_hr_payroll` + `_account`、`l10n_sa_hr_payroll_attendance`、`l10n_sa_hr_payroll_gosi`、`l10n_hk_autopay` / `l10n_hk_payment_autopay` |
-
-`hr.payslip.input` 改挂 `salary_rule_id`；`code` / `name` / `input_suffix` / `user_instructions` 转 related。**`input_usage_payslip` 是 `hr.salary.rule` 上既有布尔，不是替代模型**（旧文本这条纠正是对的，保留）。
-
-### 11.5 其他 EE 模块级 — CONFIRMED
-
-| 19.0 | 20.0 |
-|---|---|
-| `pos_blackbox_be`（+ 7 个伴生） | 删除 |
-| `pos_iot_ingenico`、`pos_restaurant_urban_piper`、`pos_urban_piper_*`（3 个） | 删除；新增 `pos_self_order_urban_piper` |
-| `mrp_workorder_iot`、`mrp_workorder_expiry`、`quality_mrp_workorder_iot` | 删除；新增 `mrp_iot`、`quality_control_iot_webserial`、`obox*` 家族（7 个） |
-| `voip_onsip`、`whatsapp_oauth` | 删除；新增 `voip_cloud_storage_google`、`voip_project`、`voip_sale`、`spreadsheet_dashboard_voip` |
-| `account_winbooks_import`、`documents_fsm` | 删除 |
-| `l10n_es_reports_2024` / `_2025`、`l10n_mx_reports_closing`、`l10n_mx_xml_polizas`、`l10n_nl_returns`、`l10n_se_returns`、`l10n_pk_reports`、`l10n_pl_reports_*`（3 个） | 删除 |
-| — | `account_reports_spreadsheet`、`spreadsheet_edition_account`、`account_direct_debit`、`account_loans_extract`、`data_merge_product`、`stock_pricer`、`timesheet_grid_calendar` |
 
 ---
 
-## 第 12 章 · `upgrade_code` codemod
+## 第 8 章 · `upgrade_code` codemod
 
-### 12.1 真实契约 — CONFIRMED
+### 8.1 真实契约 — CONFIRMED
 
 ```bash
 odoo-bin upgrade_code --from 19.0 --addons-path /path/to/addons          # 区间 [19.0, 运行版本] 全部脚本
@@ -1078,7 +759,7 @@ sys.exit(int(is_dirty))          # 1 = 有文件被改写
 
 → CI 门禁可以直接用：非 0 表示还有 codemod 未应用（或需要 review）。
 
-### 12.2 19→20 实际会跑的脚本（20.0 树内清单，共 19 个）— CONFIRMED
+### 8.2 19→20 实际会跑的脚本（20.0 树内清单，共 19 个）— CONFIRMED
 
 **关键事实**：`19.0` 树内只有 **9 个**脚本，**没有任何 `19.x-*`**。所有 `19.1` / `19.3` / `19.4` / `19.5` 脚本**只存在于 20.0**——它们就是"19→20 的 codemod"，版本前缀取的是升级服务侧的 `--from` 下界（`(19,0) ≤ (19,1) ≤ (20,0)` 为真，所以 `--from 19.0` 会选中）。
 
@@ -1105,7 +786,7 @@ sys.exit(int(is_dirty))          # 1 = 有文件被改写
 
 > **旧文本里的 `20.0-00-search-date-filters` 不存在**：20.0 树内没有 `20.0-*` 前缀脚本。任何"跑 `20.0-00-xxx`"的建议都是臆造。
 
-### 12.3 `19.4-00-ir-access` 的真实行为 — CONFIRMED
+### 8.3 `19.4-00-ir-access` 的真实行为 — CONFIRMED
 
 从 `19.4-00-ir-access.py` 读出的契约：
 
@@ -1121,7 +802,7 @@ sys.exit(int(is_dirty))          # 1 = 有文件被改写
 
 **日志等级即行动清单**：`INFO` = 正常；`WARNING` = 部分处理需人工看（`modified by` 记录被跳过）；`ERROR` = **未处理**（`active` 字段、无 model 的记录被跳过）。
 
-### 12.4 自写脚本
+### 8.4 自写脚本
 
 ```python
 def upgrade(file_manager):
@@ -1139,24 +820,395 @@ def upgrade(file_manager):
 
 ---
 
-## 第 13 章 · 迁移实战清单
+# 第二部分 · CE 应用（Community addons）
+
+> **本部分收录**：社区版**业务插件**的模型、字段与工作流断裂，按依赖顺序排列（`product`/`uom` → 库存制造 → 会计支付银行 → 人力 → 销售网站）。框架级 API 与 `base`/`web`/`mail` 不在此列，见第一部分。
+---
+
+## 第 9 章 · 库存、制造与单位
+
+### 9.1 `stock.scrap` 模型删除 — CONFIRMED（合并，不是改名）
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| 模型 `stock.scrap` | 存在（`addons/stock/models/stock_scrap.py`） | **不存在** |
+| `addons/stock/models/stock_scrap.py` | 存在 | **删除**；新增 `stock_scrap_reason_tag.py` |
+| `addons/stock/views/stock_scrap_views.xml` | 存在 | **删除**；新增 `stock_scrap_reason_tag_views.xml` |
+| 承载者 | 独立模型 | `stock.move`（`is_scrap = fields.Boolean(readonly=True)`，`stock_move.py:139`） |
+
+20.0 新增的相关字段：
+
+| 模型 | 字段 | 说明 |
+|---|---|---|
+| `stock.move` | `is_scrap` (Boolean, readonly) | 报废标记；`stock.move.line.is_scrap` 同名字段 |
+| `stock.move` | `scrap_reason_tag_ids` (m2m) | 报废原因改为标签 |
+| `stock.move` | `should_replenish_scrapped` (Boolean) | 是否补货 |
+| `stock.move` | `product_value_ids` (o2m) | 与库存估值打通（§9.4） |
+| `stock.lot` | `is_scrap` (Boolean, compute) | `stock_lot.py:64`，由 move line 反推 |
+| 新模型 | `stock.scrap.reason.tag` | 原因标签 |
+
+**迁移动作**：
+
+- `stock.scrap` 的所有引用（`scrap_id` 外键在 20.0 `stock.move` 上**已删除**）→ 改为 `stock.move` + `is_scrap=True` 的域。
+- 报废向导（`stock.scrap` 的 create/write 流程）→ `stock.move` 直接建记录，或用 `stock.zero.demand.confirmation` 等 20.0 新向导（`[verify]`，按业务路径核）。
+- 报表 `report.stock.label_*` / `report.stock.report_reception` 在 20.0 被新模型取代（§9.5）。
+
+### 9.2 `stock.return.picking` 向导删除 — CONFIRMED
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| 模型 `stock.return.picking` / `.line` | 存在（`addons/stock/wizard/stock_picking_return.py`） | **不存在** |
+| 退货入口 | 向导 `_create_return()`（`stock_picking_return.py:161`） | 模型方法 `stock.picking._create_return()`（`stock_picking.py:976`） |
+| 新增字段 | — | `stock.picking.return_reason_id` (m2o)、`allow_spontaneous_returns` (Boolean)、`show_return` (Boolean) |
+
+调用点改写：`self.env['stock.return.picking'].with_context(active_id=...).create({...}).action_create_returns()` → 直接 `picking._create_return()`（并把退货原因走 `return_reason_id`）。
+
+### 9.3 `uom.uom.rounding` 删除 — CONFIRMED
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| `rounding` 字段 | `fields.Float(compute="_compute_rounding")`（`addons/uom/models/uom_uom.py:39`） | **删除** |
+| `_compute_rounding` | `:62-67`，docstring 原文："Set in a compute to ensure compatibility with previous calls to `uom.rounding`" | **删除** |
+| 取整来源 | 单位自带 `rounding` | 统一走"Product Unit"小数精度：`round()` → `tools.float_round(value, precision_digits=digits, rounding_method=...)`（`:108-112`） |
+
+影响：任何 `product_uom.rounding`、`uom.rounding`、`self.env.ref('uom.product_uom_unit').rounding` 都 `AttributeError`。
+
+替代：`uom.round(value)`；需要**精度数值**本身时，就用被删掉的那个 compute 的原文——`10 ** -self.env['decimal.precision'].precision_get('Product Unit')`。
+
+**连核心自己都忘了改**：20.0 里 `sale.order.line._get_rounding`（`addons/sale/models/sale_order_line.py:2293-2295`）与 `purchase.order.line._get_rounding`（`addons/purchase/models/purchase_order_line.py:929-931`）仍写着 `return self.product_uom_id.rounding` / `return self.uom_id.rounding`，而这两个 helper 全树**没有任何调用点**——是死代码。照抄它们就等于把一个必崩的写法搬进你的模块。
+
+> 反例提醒：`res.currency.rounding`、`account.cash.rounding` 是**另外两个字段**，20.0 都还在。只有接收者是 uom 的 `.rounding` 才是 19→20 事项。
+
+同批新增（可选）：`uom.uom.unece_code`、`is_unece_code_supported`（UN/ECE 计量单位代码，EDI 用）。
+
+> 提醒：19.0 已经把 `uom.uom` 树化（`_parent_name='relative_uom_id'`、`relative_factor`），那是 **18→19**。19→20 只删了 `rounding`。
+
+### 9.4 `stock.move` 字段改名与搬迁 — CONFIRMED
+
+| 19.0 | 20.0 | 类型 |
+|---|---|---|
+| `product_uom` | **`uom_id`** | 改名（`stock.move`、`stock.move.line` 同批） |
+| `location_final_id` | **`forecasted_location_id`** | 改名 |
+| `scrap_id` | — | **删除**（报废合并，§9.1） |
+| `manual_consumption` | — | 删除 |
+| `order_finished_lot_ids` | — | 删除 |
+| `show_operations` | — | 删除（`stock.picking` 同删） |
+| — | `uom_id`、`quantity_product_uom`、`origin_company_id`、`order_partner_id`、`cogs_aml_ids`、`invoice_line_ids`、`product_value_ids` | 新增 |
+
+> **`product_uom` → `uom_id` 是静默失效**：`record.product_uom` 在 20.0 返回 `False` 而不是抛异常（`fields` 未定义 → `AttributeError`；但如果是 `record.read(['product_uom'])` 或 `values.get('product_uom')` 就静默为 `None`）。库存数量、价格换算、报表全错。
+
+### 9.5 标签与条码报表重构 — CONFIRMED
+
+`report.*` 系列在 20.0 被 `*_label_layout` 取代：
+
+| 19.0 | 20.0 |
+|---|---|
+| `report.product.report_producttemplatelabel2x7/4x7/4x12/4x12noprice/dymo` | `report.product.label.base`、`report.product.report_product_label_dymo/pdf/zpl` |
+| `report.stock.label_lot_template_view`、`report.stock.label_product_product_view` | `stock.location.label.layout`、`stock.package.label.layout`、`stock.picking.type.label.layout`、`mrp.finished.product.label.layout` |
+| `report.stock.report_reception` | `report.stock.label_*` 家族 + `stock.picking.type.label.layout` |
+| `stock.quantity.history` | — |
+
+`stock_picking_batch` **模块**并入 `stock`（模型名 `stock.picking.batch` 不变，只改 `depends`）；`delivery_stock_picking_batch` 同时删除。
+
+### 9.6 单位与产品模型搬家 — CONFIRMED
+
+| 19.0 | 20.0 |
+|---|---|
+| `website.base.unit`（在 `website_sale/models/website_base_unit.py`） | `product.base.unit`（在 `product/models/product_base_unit.py`） |
+
+`product.template` 的其他 19→20 变化：
+
+| 19.0 | 20.0 |
+|---|---|
+| `expense_policy` (Selection) | **`reinvoice_policy`**（+ `visible_reinvoice_policy`） |
+| `service_to_purchase` (Boolean) | 删除 |
+| `property_price_difference_account_id` | 删除 |
+| — | `is_published`、`free_qty`、`minimum_quantity`、`store_by`、`suggest_accessory_products` / `suggest_alternative_products` / `suggest_optional_products`、`fixed_pricelist_rule_ids` |
+
+`is_storable` **确实搬了**：19.0 在 `addons/stock/models/product.py` 里对 `product.template` 声明，20.0 落在核心 `addons/product/models/product_template.py:127`。字段名没变，所以没有迁移动作，但「不装 `stock` 也能看到 `is_storable`」是 20.0 的新事实。
+
+`res.partner.company_type` **在 20.0 删除**（`res_partner.py` 里 11 处用法 → 0 处），由布尔 `is_company` 承担；同批 `company_registry` → `additional_identifiers`（Json，按本地化方案分键）。
+
+### 9.7 制造：`mrp.production.show_produce_all` 删除 — CONFIRMED
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| 字段 | `show_produce_all = fields.Boolean(compute='_compute_show_produce', help='Technical field to check if produce all button can be shown')`（`addons/mrp/models/mrp_production.py:291`） | **不存在**（全树 0 次） |
+| "全部生产"按钮的可见性 | 由该技术字段统一控制 | 改为视图里**逐按钮**写 `invisible`（`addons/mrp/views/mrp_production_views.xml:277-284` 四个 `button_mark_done` 变体） |
+
+用量对比：`show_produce_all` 19.0 **135** 次 → 20.0 **0** 次。继承 `mrp.production` 表单并
+`xpath` 到"Produce"按钮的模块，必须改判据（`state` + 数量），不要再去读这个字段。
+
+---
+
+## 第 10 章 · 会计、支付与银行
+
+### 10.1 `account.group` 删除 → `account.account` 自层级 — CONFIRMED
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| 模型 `account.group` | 存在 | **不存在** |
+| 科目分组 | `account.account.group_id` → `account.group`（19.0 `account_account.py:113`） | `account.account.parent_id` → `account.account`（`account_account.py:133`）+ 计算 `parent_ids` (m2m, `:142`) |
+
+`parent_ids` 由 `parent_path` 反推（`:406-408`）：
+
+```python
+account.parent_ids = self.browse(int(pid) for pid in account.parent_path.split('/') if pid)
+```
+
+`code` / `name` 的计算都 `depends=['code','parent_ids']` / `['name','parent_ids']`（`:52`、`:60`）——即"科目编码随父级级联"的逻辑从 `account.group` 搬到了科目自身。
+
+迁移动作：
+
+- `account.group` 的 CSV/XML 数据 → `account.account` 记录 + `parent_id`。codemod `19.3-00-account-groups` 会做这件事。
+- `account.group` 上的 `foldable` XML 布尔归一 → codemod `19.3-00-account-report-foldable`。
+- 任何 `env['account.group']` → `env['account.account']`；`group_id` → `parent_id`。
+
+### 10.2 `account.move.checked` → `review_state` — CONFIRMED（语义反转）
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| 字段 | `checked = fields.Boolean(...)`（`account_move.py:317`），`_compute_checked`（`:2432`） | **删除** |
+| 替代 | — | `review_state = fields.Selection(...)`（`account_move.py:320`），取值含 `todo` / `anomaly` / … |
+| 索引 | — | `_checked_idx = models.Index("(journal_id) WHERE (review_state IN ('todo','anomaly'))")`（`:823`） |
+| 权限 | — | `_get_review_state_access_groups()` / `_check_review_state_access()`（`:3896/:3902`） |
+
+**不是布尔改名**：`checked=False` 在 20.0 对应 `review_state` 的多个取值（`todo`/`anomaly`/…），反向也不唯一。任何 `if move.checked:` / `move.checked = True` 都必须按业务重写，不能机械替换。
+
+### 10.3 `account.move` 的 JSON 化 — CONFIRMED（类型变更，静默）
+
+| 字段 | 19.0 | 20.0 |
+|---|---|---|
+| `tax_totals` | Binary | **Json** |
+| `needed_terms` | Binary | **Json** |
+| `payment_term_details` | Binary | **Json** |
+| `invoice_payments_widget` | Binary | **Json** |
+| `invoice_outstanding_credits_debits_widget` | Binary | **Json** |
+
+含义：19.0 里这些字段存的是 base64 编码的 JSON 字符串，读出来要 `json.loads(base64.b64decode(...))`；20.0 直接是 dict/list。**读侧不报错但拿到的是 str 而非 dict**，`widget['content']` 会 `TypeError` 或静默取空。写侧 `json.dumps` 后赋给 Json 字段会双重编码。
+
+### 10.4 `payment.provider` 保留，`state` 删除 — CONFIRMED（纠正旧结论）
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| 模型 `payment.provider` | 存在 | **仍然存在**（`addons/payment/models/payment_provider.py:20`） |
+| `state` (Selection: `disabled`/`test`/`enabled`) | 存在（`payment_provider.py:41`） | **删除** |
+| — | — | `is_live` (Boolean)、`is_published` (Boolean)（`:41-56`） |
+| `_order` | `module_state, state desc, sequence, name` | `module_state desc, is_published desc, sequence, name` |
+
+所以正确说法是"**一个三值状态拆成两个布尔**"，不是"模型移除"，也不是"字段改名"：
+
+| 19.0 `state` | 20.0 |
+|---|---|
+| `disabled` | `active=False` |
+| `test` | `active=True, is_live=False` |
+| `enabled` | `active=True, is_live=True`（+ `is_published` 控制网站可见） |
+
+`is_published` 的语义来自 19.0 的 `_onchange_state_switch_is_published`（`self.is_published = self.state == 'enabled'`）。
+
+
+---
+
+## 第 11 章 · 人力（本节是 19→20 的第二大断裂区）
+
+### 11.1 `hr.leave.type` 删除 → `hr.work.entry.type` — CONFIRMED（旧结论写反了）
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| `hr.leave.type` | 存在（`addons/hr_holidays/models/hr_leave_type.py:34`） | **不存在**；`hr_leave_type.py` 从 `hr_holidays/models/` 删除 |
+| `hr.work.entry.type` | 存在（`addons/hr_work_entry/models/hr_work_entry_type.py`） | **存在且成为唯一"时间类型"**（`_description = 'Time Type'`） |
+| `hr_holidays/models/hr_work_entry_type.py` | 无 | **新增**（请假侧对 `hr.work.entry.type` 的扩展） |
+
+**`hr.work.entry.type` 就是改名目标**（旧文本"S 不是改名目标"是错的）。字段用量计数可以直接定案（口径：`addons/hr_holidays/*` + `addons/hr/*`）：
+
+```
+holiday_status_id      723 (19.0) →     0 (20.0)
+leave_type_id            2 (19.0) →     0 (20.0)
+work_entry_type_id       0 (19.0) →  1368 (20.0)
+```
+
+`hr.leave` 的字段级对应：
+
+| 19.0 | 20.0 |
+|---|---|
+| `holiday_status_id` (m2o `hr.leave.type`) | **`work_entry_type_id`** (m2o `hr.work.entry.type`) |
+| `holiday_status_requires_allocation` | **`work_entry_type_requires_allocation`** |
+| `leave_type_request_unit` | **`work_entry_type_request_unit`** |
+| `leave_type_support_document` | **`work_entry_type_support_document`** |
+| `leave_type_increases_duration` | **`work_entry_type_increases_duration`** |
+| `request_unit_half` / `request_unit_hours` (Boolean 对) | **`request_duration`** (Selection) + `request_date_hour_from` / `_to` (Datetime) |
+| `employee_overtime` / `overtime_deductible` | **删除**（加班规则模型整组删除） |
+| — | `count_as` (Selection: `working_time` / `absence`)、`time_rule_id`、`allowed_work_entry_type_ids`、`is_time_rule_trimmed` |
+
+同一个 `count_as` 也替换了 `resource.calendar.leaves.time_type`（§6.3）。
+
+### 11.2 `hr.work.entry` 删除 → `hr.time.rule` — CONFIRMED（架构级）
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| `hr.work.entry` 模型 | 存在（`addons/hr_work_entry/models/hr_work_entry.py`） | **不存在**；该文件删除 |
+| — | — | `hr.time.rule`（`addons/hr_work_entry/models/hr_time_rule.py`）+ `hr.time.rule.source.mixin` |
+| 产出方式 | 物化每条工作区间记录 | **按规则在内存中切分区间**（`_Iv` NamedTuple + `resolve_intervals_by_sequence`） |
+| `hr_holidays` | — | 新增 `hr_time_rule.py`、`hr_time_rule_allocation_log.py` |
+
+20.0 `hr_time_rule.py` 的区间管道（`:20-30`）用 `_Iv(start, end, wet, source, rule, acc, pp)` 表示一段区间，`resolve_intervals_by_sequence` 按 `sequence` 在重叠区间里裁决归属。这意味着：
+
+- **定制 `hr.work.entry` 的写入逻辑（很多考勤/薪酬插件都做）在 20.0 无处可挂**，必须改写为 `hr.time.rule` 的规则声明或覆写区间解析。
+- `hr.work.entry` 的报表/导出（EE 的 `hr.work.entry.export.mixin`、`hr.work.entry.report` 都在 20.0 EE 删除）→ 由 `hr.export.work.entries` 取代（CE 20.0 新模型）。
+
+### 11.3 加班规则模型整组删除 — CONFIRMED
+
+19.0 → 20.0 删除：`hr.attendance.overtime.line`、`hr.attendance.overtime.rule`、`hr.attendance.overtime.ruleset`（CE）以及 EE 的 `hr.attendance.overtime.*` 同族。替代走 `hr.time.rule` 的 `pp`（premium pay）累加器。
+
+### 11.4 其他 HR 模型增删 — CONFIRMED
+
+| 19.0 | 20.0 |
+|---|---|
+| `hr.version.wizard` | 删除 |
+| `hr.contract.type` | 删除 |
+| `hr.departure.wizard` | → `hr.employee.departure`（+ `load.public.holiday.wizard`） |
+| `hr.employee.certification.report` | 删除 |
+| `hr.expense.post.wizard` | 删除 |
+| `hr_holidays_homeworking` / `hr_homeworking` / `hr_homeworking_calendar` / `hr_hourly_cost` / `hr_org_chart` | 模块删除（`hr_address_extended` 新增） |
+| — | `hr.employee.type`、`hr.job.tag`、`hr.leave.employee.report`、`hr.export.work.entries` |
+
+---
+
+## 第 12 章 · 销售、网站与业务杂项
+
+### 12.1 站点销售插件合并 — CONFIRMED
+
+| 19.0 模块 | 20.0 |
+|---|---|
+| `website_sale_wishlist` | 并入 **`website_sale`** |
+| `website_sale_comparison` | 并入 **`website_sale`** |
+| `website_sale_stock_wishlist` / `website_sale_comparison_wishlist` / `website_sale_collect_wishlist` | 删除 |
+| `website_sale_autocomplete` | 删除（→ `website_address_autocomplete`） |
+
+XML-id 与新模板（`[verify]` 具体名称按 20.0 `website_sale` 树核）：`website_sale.product_wishlist`、`website_sale.product_compare`、`website_sale.model_product_wishlist`；加购按钮从 `a[@id='add_to_cart']` 变 `button[@name='add_to_cart']`。
+
+### 12.2 模块级增删（CE）— CONFIRMED
+
+| 删除（节选重要项） | 新增（节选重要项） |
+|---|---|
+| `base_iban`、`base_vat`（并入 `base`，见下） | `base_report_wkhtmltox`、`base_report_paper_muncher` |
+| `hr_work_entry_holidays`、`hr_homeworking*`、`hr_org_chart`、`hr_hourly_cost` | `hr_address_extended`、`hr_calendar_google` |
+| `l10n_latam_base`（模型 `l10n_latam.identification.type` 删除） | `l10n_eu_account_vies`、`l10n_pk_edi`、`l10n_ph_invoice` |
+| `l10n_dk_nemhandel*`、`l10n_dk_oioubl`、`l10n_tr_nilvera*`（CE 侧） | `l10n_tr_nilvera*`（迁到 EE）、`l10n_gr_edi_delivery_note` |
+| `stock_picking_batch`（并入 `stock`）、`delivery_stock_picking_batch` | `pos_stock`、`printer`、`mrp_delivery`、`purchase_alternative*` |
+| `purchase_requisition_sale` | `crm_sale_project`、`sale_project_margin`、`website_sale_project` |
+| `iot_base`、`iot_box_image` | `iot_webserial` |
+| `account_peppol_advanced_fields`、`account_peppol_response` | `account_payment_custom`、`mail_tracking*`、`portal_discuss`、`populate` |
+| `test_*` 十余个（`test_orm`、`test_convert`、`test_converter`、`test_access_rights`、`test_inherits`、`test_read_group`、`test_rpc`、`test_search_panel`、`test_translation_import`、`test_action_bindings`、`test_auth_custom`、`test_mimetypes`、`test_testing_utilities`） | `test_base`、`test_l10n`、`test_populate`、`test_tests`、`test_translation`、`test_translation_mode`、`test_utm`、`test_web` |
+
+> **`base_iban` / `base_vat` 的处置**：两个模块在 20.0 CE 消失，功能并入 `base`。插件 `depends: ['base_vat']` 在 20.0 装不上——删掉即可（校验已内置）。`[verify]` 具体合并位置本次未逐行核。
+
+### 12.3 `sale.order` — CONFIRMED（小改）
+
+`SALE_ORDER_STATE` 两版都是 `draft/sent/sale/cancel`（19.0 `sale_order.py:27-31`）。20.0 新增：
+
+- `locked = fields.Boolean(...)`（`sale_order.py:98`）——"锁定"从状态变成布尔标记。
+- `state` 上加 `group_expand=True`（`:93`）。
+
+任何按 `state == 'done'` 写的代码在 19.0 就已经不成立，改成 `locked` 才是 20.0 的正确迁移。
+
+### 12.4 `utm.source.mixin` 删除 — CONFIRMED
+
+19.0 有 `utm.source.mixin`、`utm.test.source.mixin`、`utm.test.source.mixin.other`；20.0 三个都无。`utm.mixin` 仍在。改用 `utm.mixin` 的 `source_id`。
+
+---
+
+# 第三部分 · EE 应用（Enterprise modules）
+
+> **本部分收录**：只在企业版仓库中发布的模块族。CE 侧不受影响；EE 在**同名 CE 模型**上加字段这类改动，所有权仍按定义处算（记在第二部分），第三部分只留跨区指针。
+---
+
+## 第 13 章 · Enterprise（EE）
+
+> 全部标 `[EE-verify]` 的条目已对照 EE 20.0 树做过模型集与 manifest 核对；字段级细节仍需按项目复核。
+
+### 13.1 FSM 整族迁移：`industry_fsm*` → `planning_field_service*` — CONFIRMED
+
+这是 EE 侧最大的一次产品线迁移。
+
+| | 19.0 | 20.0 |
+|---|---|---|
+| 应用模块 | `industry_fsm`（name="Field Service"，`summary="Schedule and track onsite operations, time and material"`） | `planning_field_service`（name="Field Service"，`summary="Plan intervention in planning"`） |
+| `depends` | `['project_enterprise', 'timesheet_grid', 'base_geolocalize']` | **`['planning', 'web_map', 'base_geolocalize', 'portal_rating']`** |
+| 承载模型 | `project.task`（FSM 是对 project 的扩展） | **`planning.slot`**（FSM 变成 planning 的应用） |
+| 伴生模块 | `industry_fsm_sale` / `_sale_report` / `_report` / `_stock` / `_sms` / `_repair` / `_subscription`、`helpdesk_fsm*`、`documents_fsm`、`l10n_din5008_industry_fsm` | `planning_field_service_sale*` / `_stock` / `_sms` / `_worksheet` / `_repair`、`helpdesk_planning_field_service*`、`l10n_din5008_planning_field_service` |
+| 跟踪模型 | `fsm.stock.tracking` / `fsm.stock.tracking.line` | **`field.service.stock.tracking`** / `field.service.stock.tracking.line` |
+| 报表 | `report.industry_fsm.worksheet_custom`、`report.project.task.user.fsm`、`worksheet.template.load.wizard` | 删除 |
+
+**结论**：不是"`industry_fsm` 并入 `project`"，而是"**Field Service 从 Project 应用迁到 Planning 应用**"。任何基于 `project.task` 写死的 FSM 定制，在 20.0 要重做到 `planning.slot` 上。
+
+### 13.2 AI 家族重组 — CONFIRMED（模块级）
+
+| 19.0 | 20.0 |
+|---|---|
+| `ai_app` | 删除 |
+| — | 新增约 40 个：`ai_agentic`、`ai_agentic_documents`、`ai_agentic_knowledge`、`ai_mcp`、`ai_product`、`ai_sale`、`ai_stock`、`ai_project`、`ai_purchase`、`ai_documents_fleet`、`ai_hr_recruitment_integration_website_livechat`、`ai_marketing_automation*`、`ai_website_*`、`ai_calendar`、`ai_cloud_storage`、`ai_esg`、`ai_helpdesk`、`ai_timesheet_grid`、`ai_html_builder`、`ai_social`、`ai_mass_mailing` |
+| `esg_csrd` / `esg_csrd_ai` / `esg_csrd_hr` / `esg_csrd_hr_fleet` / `esg_project` | **并入 `ai_esg`** |
+
+模型级：新增 `ai.session`、`ai.session.event`、`ai.skill`、`ai.tool`、`ai.mcp.request.dispatcher`、`ai.embedding.mixin`、`ai.web.page`、`ai.website.service`、`ai.automation.trigger`、`ai.preview.card.mixin`、`ai.add.knowledge.articles`、`ai.attachment.vacuum`、`ai.web.scraper.batch`；`ai.topic` 删除。
+
+### 13.3 固定资产 — CONFIRMED
+
+| 19.0 | 20.0 |
+|---|---|
+| `account.asset`（`state='model'` 复用同一模型表达"模型"） | **`account.depreciation.model`**（独立模型）+ `account.asset.variant` + `depreciation.ledger.wizard` + `certificate.wizard` |
+
+### 13.4 薪酬 — CONFIRMED
+
+| 19.0 | 20.0 |
+|---|---|
+| `hr.payslip.input.type` | **删除**，并入 `hr.salary.rule` |
+| `hr.payroll.dashboard.warning`、`hr.payroll.index`、`hr.payroll.note`、`hr.payroll.edit.payslip.*` | 删除 |
+| `l10n_be_hr_payroll_{acerta,dimona,partena,prisma,sd_worx,ucm}`（6 个导出模块 + 6 个员工模型） | 删除 |
+| `l10n_fr_hr_payroll` / `_account`、`l10n_us_hr_payroll_adp`、`l10n_hk_hr_payroll_empf`、`l10n_it_hr_payroll_sd_worx` | 删除 |
+| — | `l10n_{iq,kw,om,ph}_hr_payroll` + `_account`、`l10n_sa_hr_payroll_attendance`、`l10n_sa_hr_payroll_gosi`、`l10n_hk_autopay` / `l10n_hk_payment_autopay` |
+
+`hr.payslip.input` 改挂 `salary_rule_id`；`code` / `name` / `input_suffix` / `user_instructions` 转 related。**`input_usage_payslip` 是 `hr.salary.rule` 上既有布尔，不是替代模型**（旧文本这条纠正是对的，保留）。
+
+### 13.5 其他 EE 模块级 — CONFIRMED
+
+| 19.0 | 20.0 |
+|---|---|
+| `pos_blackbox_be`（+ 7 个伴生） | 删除 |
+| `pos_iot_ingenico`、`pos_restaurant_urban_piper`、`pos_urban_piper_*`（3 个） | 删除；新增 `pos_self_order_urban_piper` |
+| `mrp_workorder_iot`、`mrp_workorder_expiry`、`quality_mrp_workorder_iot` | 删除；新增 `mrp_iot`、`quality_control_iot_webserial`、`obox*` 家族（7 个） |
+| `voip_onsip`、`whatsapp_oauth` | 删除；新增 `voip_cloud_storage_google`、`voip_project`、`voip_sale`、`spreadsheet_dashboard_voip` |
+| `account_winbooks_import`、`documents_fsm` | 删除 |
+| `l10n_es_reports_2024` / `_2025`、`l10n_mx_reports_closing`、`l10n_mx_xml_polizas`、`l10n_nl_returns`、`l10n_se_returns`、`l10n_pk_reports`、`l10n_pl_reports_*`（3 个） | 删除 |
+| — | `account_reports_spreadsheet`、`spreadsheet_edition_account`、`account_direct_debit`、`account_loans_extract`、`data_merge_product`、`stock_pricer`、`timesheet_grid_calendar` |
+
+---
+
+# 跨区域 · 迁移作业
+
+> 清单不按区域拆：一次真实迁移必然同时穿过 Core、CE、EE 三段。读完三部分再来执行这一章。
+---
+
+## 第 14 章 · 迁移实战清单
+
+### 14.1 六步执行顺序
 
 1. **底座**：Python 3.12（≤3.14）、PostgreSQL 16、拉 20.0 源码与插件树，建干净分支。
 2. **扫描**：`python3 Odoo19to20Migration/scripts/scan_addon.py /path/to/addons`（exit 1 = 有发现）。先看 `depends` 类命中的**已删模块**，那是装不上的硬伤。
 3. **codemod 先跑**：`--dry-run` → 真跑 → `git diff` 逐文件 review。**重点看 `19.4-00-ir-access` 的输出**，并回读日志里所有 `WARNING` / `ERROR` 行。
 4. **人工映射**（scanner 标 `manual` 的项 + codemod 日志标 `WARNING`/`ERROR` 的项）：
    - 安全文件：残留自定义域、`active=False` 记录、跨模块 `modified_by`、代码里的 `env['ir.rule']`（§2）；
-   - HR：`hr.leave.type` → `hr.work.entry.type`、`hr.work.entry` → `hr.time.rule`（§7）；
-   - 库存：`stock.scrap` → `stock.move.is_scrap`、`product_uom` → `uom_id`、`uom.rounding`（§5）；
-   - 会计：`account.group` → `account.account.parent_id`、`checked` → `review_state`、`tax_totals` Json（§6）；
-   - 支付/银行：`payment.provider.state` → `is_live`/`is_published`、`res.partner.bank` 字段全改（§6）；
-   - 视图：`card` 视图 xml-id、图标全量替换（§9）；
+   - HR：`hr.leave.type` → `hr.work.entry.type`、`hr.work.entry` → `hr.time.rule`（§11）；
+   - 库存：`stock.scrap` → `stock.move.is_scrap`、`product_uom` → `uom_id`、`uom.rounding`（§9）；
+   - 会计：`account.group` → `account.account.parent_id`、`checked` → `review_state`、`tax_totals` Json（§10）；
+   - 支付/银行：`payment.provider.state` → `is_live`/`is_published`、`res.partner.bank` 字段全改（§10）；
+   - 视图：`card` 视图 xml-id、图标全量替换（§5）；
    - 残留旧 API：`pytz`、`check_access_rights`、`toggle_active`、`_table_query`、`name_get`、`_check_recursion`、`ormcache_context`、`odoo.tools.Query`、`odoo.api.deprecated`、`group_operator`（§1/§3）。
 5. **校验**：重扫期望 0；`odoo-bin -u <module> --test-tags /<module>`。修错顺序：
    `ImportError`（`odoo.osv`/`Query`/`ormcache_context`/`odoo.api.deprecated`）→ `KeyError`/`ValueError`（`ir.rule`、`hr.leave.type`、`stock.scrap`、`account.group`、`res.bank`）→ `ValidationError`（`ir.access` 域非存储字段、`Invalid domain`）→ 视图 RNG 校验 → 静默错（`read_group` 位置参数、`product_uom`、`rounding`、`tax_totals` Json）。
 6. **报告**：逐插件汇总 codemod 改动、人工编辑（附 references 锚点）、剩余 `[EE-verify]` 项、测试状态。
 
-### 13.6 静默失效清单（10 项，本次复盘新增/确认）
+### 14.2 静默失效清单（10 项，本次复盘新增/确认）
 
 这些**不会报错**，只会出错。上线前必须逐项人工验证：
 
@@ -1164,14 +1216,14 @@ def upgrade(file_manager):
 |---|---|---|---|
 | 1 | `read_group(domain, fields, groupby)` 旧三参调用 | 位置参数整体左移，分组字段/聚合字段互换，结果全错 | §3.1 |
 | 2 | `_sql_constraints` 仍在用 | 只 warning，**约束根本没建**，脏数据照写 | §3.7 |
-| 3 | `product_uom` → `uom_id` 未改 | `values.get('product_uom')` 得 `None`；数量换算错 | §5.4 |
-| 4 | `uom.rounding` 删除 | `AttributeError`；但 `getattr(uom,'rounding',0)` 之类写法静默变 0 → 全部取整失效 | §5.3 |
-| 5 | `account.move.tax_totals` 变 Json | 读侧拿到 str 而非 dict，`['content']` 取空 | §6.3 |
-| 6 | `checked` → `review_state` 机械替换 | 布尔与多值 Selection 不可互换，审阅队列永久空 | §6.2 |
+| 3 | `product_uom` → `uom_id` 未改 | `values.get('product_uom')` 得 `None`；数量换算错 | §9.4 |
+| 4 | `uom.rounding` 删除 | `AttributeError`；但 `getattr(uom,'rounding',0)` 之类写法静默变 0 → 全部取整失效 | §9.3 |
+| 5 | `account.move.tax_totals` 变 Json | 读侧拿到 str 而非 dict，`['content']` 取空 | §10.3 |
+| 6 | `checked` → `review_state` 机械替换 | 布尔与多值 Selection 不可互换，审阅队列永久空 | §10.2 |
 | 7 | `ir.access` 行 `group_id` 留空 | 空 = `restriction`（拒绝式），预期"全员可读"变成"全员不可读" | §2.3 |
-| 8 | `<t t-set>` 在 `t-call` 内未上提 | 被调模板读到 `undefined`，页面空白 | §9.1 |
+| 8 | `<t t-set>` 在 `t-call` 内未上提 | 被调模板读到 `undefined`，页面空白 | §5.1 |
 | 9 | `pytz.localize` → `zoneinfo` 只换 import | 时区偏移，时间差 1 小时 | §1.5 |
-| 10 | `res.partner.company_registry` → `additional_identifiers` 直接赋值 | Json 字段被存成字符串，按 scheme 读取永远为空 | §8.4 |
+| 10 | `res.partner.company_registry` → `additional_identifiers` 直接赋值 | Json 字段被存成字符串，按 scheme 读取永远为空 | §7.1 |
 
 ---
 
@@ -1226,22 +1278,26 @@ def upgrade(file_manager):
 | V8 | `account.payment.state` 取值 `in_process`/`paid` → `paid`/`reconciled` | 二手来源，未核 |
 | V9 | `crm.lead.currency_id` → `company_currency` | 二手来源，未核 |
 
-## 附录 C · 10 份参考表索引（`Odoo19to20Migration/references/`）
+## 附录 C · 11 份参考表索引（`Odoo19to20Migration/references/`）
 
-| 文件 | 覆盖内容 | 对应本书章节 |
-|---|---|---|
-| `runtime-and-orm.md` | Python/PG 底座、包结构、`odoo.tools`/`odoo.api` 导出面、`pytz`、缓存、`read_group` | §1、§3 |
-| `security-groups.md` | `ir.access` 模型、CSV 列结构、三条映射规则、域校验、`res.groups` | §2 |
-| `constraints-and-fields.md` | `_sql_constraints`/`models.Constraint`、字段参数、`precompute`、lint 禁用属性 | §3.4、§3.7 |
-| `inventory-uom.md` | `stock.scrap`、`stock.return.picking`、`uom.rounding`、`product_uom`、标签报表 | §5 |
-| `account-banking.md` | `account.group`、`checked`→`review_state`、JSON 字段、`payment.provider`、`res.partner.bank` | §6 |
-| `hr-and-payroll.md` | `hr.leave.type`→`hr.work.entry.type`、`hr.work.entry`→`hr.time.rule`、加班、薪酬 | §7、§11.4 |
-| `views-frontend.md` | Owl 3、`t-call`/`t-set`、`card` 视图类型、图标、xpath 总则 | §9 |
-| `http-auth-binary.md` | 路由类型、JSON-2/XML-RPC、`ir.attachment.datas`、`BinaryValue`、报表、stream | §10 |
-| `business-models.md` | CE/EE 模型与模块增删全量索引、症状→修复速查 | §5–§8、§11 |
-| `modules-mapping.md` | 模块级映射（CE 63 删 / 58 增，EE 91 删 / 166 增）、29 行症状索引 | §8.3、§11 |
-| `upgrade-code.md` | CLI 契约、19 个脚本清单、`19.4-00-ir-access` 内部机制、自写脚本 | §12 |
+按本书的三区域排列；`区域` 列与各文件头部的 `> Zone:` 声明一致。
+
+| 文件 | 区域 | 覆盖内容 | 对应本书章节 |
+|---|---|---|---|
+| `runtime-and-orm.md` | CORE | Python/PG 底座、包结构、`odoo.tools`/`odoo.api` 导出面、`pytz`、缓存、`read_group` | §1、§3 |
+| `security-groups.md` | CORE | `ir.access` 模型、CSV 列结构、三条映射规则、域校验、`res.groups` | §2 |
+| `constraints-and-fields.md` | CORE | `_sql_constraints`/`models.Constraint`、字段参数、`precompute`、lint 禁用属性 | §3.4、§3.7 |
+| `views-frontend.md` | CORE | Owl 3、`t-call`/`t-set`、`card` 视图类型、图标、xpath 总则 | §5 |
+| `http-auth-binary.md` | CORE | 路由类型、JSON-2/XML-RPC、`ir.attachment.datas`、`BinaryValue`、报表、stream | §6 |
+| `upgrade-code.md` | CORE | CLI 契约、19 个脚本清单、`19.4-00-ir-access` 内部机制、自写脚本 | §8 |
+| `inventory-uom.md` | CE | `stock.scrap`、`stock.return.picking`、`uom.rounding`、`product_uom`、标签报表 | §9 |
+| `account-banking.md` | CE | `account.group`、`checked`→`review_state`、JSON 字段、`payment.provider`（`res.bank` 两行属 Core，见 §7.2） | §10 |
+| `hr-and-payroll.md` | CE+EE | `hr.leave.type`→`hr.work.entry.type`、`hr.work.entry`→`hr.time.rule`、加班、薪酬 | §11、§13.4 |
+| `business-models.md` | CE+EE | CE/EE 模型与模块增删全量索引、症状→修复速查 | §9–§12、§13 |
+| `modules-mapping.md` | CE+EE | 模块级映射（CE 63 删 / 58 增，EE 91 删 / 166 增）、29 行症状索引 | §12.2、§13 |
 
 ---
+
+**本轮结构变更**：全书按三区域重排——第一部分 Core（第 1–8 章，含 `base`/`web`/`mail` 基础设施模块）、第二部分 CE（第 9–12 章）、第三部分 EE（第 13 章），迁移清单独立为跨区域第 14 章。`base`/`mail` 的两条（`res.partner` 字段、`res.bank`→`res.partner.bank`、`mail.thread.cc`）原挂在 CE 章节下，现归入 Core 第 7 章：它们改的是所有插件的公共底座，不是某个应用。
 
 **本卷与前几轮的差异（可对照 `work/19to20/VERIFY_TRACKER.md` D 表）**：推翻 11 条旧结论（`Owl 3` 版本归属 1 条、`read_group`/`_render_qweb_pdf`/`_read_group_stage_ids`/`_name_search` 版本归属 4 条、`payment.provider` 移除 1 条、`hr.work.entry.type` 非改名目标 1 条、`industry_fsm`→`project` 方向错 1 条、`sale.order.state='done'` 3 条合并为 1 条），新增 6 条旧文本完全没有的断裂（PG 16、`card` 视图类型、`uom.rounding`、`account.move` JSON 化、`hr.time.rule`、`odoo.api.deprecated`/`Self`），删除 1 条臆造内容（`20.0-00-search-date-filters` codemod）。
