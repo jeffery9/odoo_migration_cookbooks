@@ -17,7 +17,7 @@
 | **13.0 → 14.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_13_to_14.md`（单卷原创，12 章） | `Odoo13to14Migration/`（SKILL + 6 份参考表 + 扫描器） |
 | **14.0 → 15.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_14_to_15.md`（单卷原创，12 章 + 附录 A；三区域：Core 1–9 / CE 10 / EE 11 / 跨区 12） | `Odoo14to15Migration/`（SKILL + 6 份参考表（每份带 `> Zone:` 声明）+ 扫描器） |
 | **15.0 → 16.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_15_to_16.md`（单卷原创，13 章 + 3 附录；三区域：Core 1–6 / CE 7–11 / EE 12 / 跨区 13） | `Odoo15to16Migration/`（SKILL + 8 份参考表（每份带 `> Zone:` 声明）+ 扫描器） |
-| **16.0 → 17.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_16_to_17.md`（单卷原创，11 章 + 3 附录） | `Odoo16to17Migration/`（SKILL + 9 份参考表 + 扫描器） |
+| **16.0 → 17.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_16_to_17.md`（三区域：Core 1–4 / CE 5–8 / EE 9 / 跨区 10；第 0 章导言 + 附录 A/B/C） | `Odoo16to17Migration/`（SKILL + 9 份参考表（每份带 `> Zone:` 声明）+ 扫描器） |
 | **17.0 → 18.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_17_to_18.md`（单卷原创，12 章 + 3 附录；Core 1–6 / CE 7–10 / EE 11 / 跨区域 12） | `Odoo17to18Migration/`（SKILL + 9 份参考表 + 扫描器） |
 | **18.0 → 19.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_18_to_19.md`（单卷原创，14 章 + 3 附录；Core 1–7 / CE 8–12 / EE 13 / 跨区域 14） | `Odoo18to19Migration/`（SKILL + 10 份参考表 + 49 条规则扫描器） |
 | **19.0 → 20.0** | ✅ 已完成 | `Odoo_Migration_Cookbook_19_to_20.md`（单卷原创，14 章 + 3 附录，全量源码重写） + 早期第一卷/第二卷 PDF 留档 | `Odoo19to20Migration/`（SKILL + 11 份参考表 + 66 条规则扫描器） |
@@ -242,7 +242,7 @@ odoo_migration/
 | `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（`SKILL.md` 20.3.0 + `README.md` + **11 份参考表**（每份带 `> Zone:` 声明）+ 66 条代码规则 / 118 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_19_to_20.md`，**14 章 / 三区域 + 3 附录**） |
 | `Odoo18to19Migration/` | 18.0 → 19.0 | ✅ 已完成（`SKILL.md` 19.1.0 + `README.md` + **10 份参考表（每份带 `> Zone:` 声明）** + 49 条代码规则 / 39 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_18_to_19.md`） |
 | `Odoo17to18Migration/` | 17.0 → 18.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表（每份带 `> Zone:` 声明）、30 条规则的扫描器 + 17 条依赖规则；配套 `Odoo_Migration_Cookbook_17_to_18.md`） |
-| `Odoo16to17Migration/` | 16.0 → 17.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_16_to_17.md`） |
+| `Odoo16to17Migration/` | 16.0 → 17.0 | ✅ 已完成（含 README.md、SKILL.md、9 份参考表（每份带 `> Zone:` 声明）、定制扫描器；配套 `Odoo_Migration_Cookbook_16_to_17.md`，三区域 Core 1–4 / CE 5–8 / EE 9 / 跨区 10 + 附录 A/B/C） |
 | `Odoo15to16Migration/` | 15.0 → 16.0 | ✅ 已完成（含 README.md、SKILL.md、8 份参考表（每份带 `> Zone:` 声明）、定制扫描器；配套 `Odoo_Migration_Cookbook_15_to_16.md`，13 章 / 三区域 + 3 附录） |
 | `Odoo14to15Migration/` | 14.0 → 15.0 | ✅ 已完成（含 README.md、SKILL.md、6 份参考表（每份带 `> Zone:` 声明）、定制扫描器；配套 `Odoo_Migration_Cookbook_14_to_15.md`，12 章 / 三区域 + 附录 A） |
 | `Odoo13to14Migration/` | 13.0 → 14.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、6 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_13_to_14.md`） |

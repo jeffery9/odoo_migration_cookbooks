@@ -28,7 +28,7 @@
 | `Odoo19to20Migration/` | 已完成的 19→20 技能（SKILL 20.2.0 + 11 份 references + 66 条规则扫描器） |
 | `Odoo18to19Migration/` | 已完成的 18→19 技能 + 配套 `Odoo_Migration_Cookbook_18_to_19.md` |
 | `Odoo17to18Migration/` | 已完成的 17→18 技能 + 配套 `Odoo_Migration_Cookbook_17_to_18.md` |
-| `Odoo16to17Migration/` | 已完成的 16→17 技能 + 配套 `Odoo_Migration_Cookbook_16_to_17.md`（**17.0 无 upgrade_code codemod，纯手工**） |
+| `Odoo16to17Migration/` | 已完成的 16→17 技能 + 配套 `Odoo_Migration_Cookbook_16_to_17.md`（**17.0 无 upgrade_code codemod，纯手工**；9 份 references 均带 `> Zone:` 声明；烹饪书三区域 Core 1–4 / CE 5–8 / EE 9 / 跨区 10 + 附录 A/B/C） |
 | `Odoo15to16Migration/` | 已完成的 15→16 技能 + 配套 `Odoo_Migration_Cookbook_15_to_16.md`（**16.0 无 upgrade_code codemod；DB 重命名由 OpenUpgrade 处理，支付/优惠券/模型改名手工**；8 份 references 均带 `> Zone:` 声明） |
 | `Odoo14to15Migration/` | 已完成的 14→15 技能 + 配套 `Odoo_Migration_Cookbook_14_to_15.md`（**15.0 无 upgrade_code codemod；t-raw/ir.model*/Jinja/esm/资产/SavepointCase/Environment.manage/subtype 手工**；6 份 references 均带 `> Zone:` 声明） |
 | `Odoo13to14Migration/` | 已完成的 13→14 技能 + 配套 `Odoo_Migration_Cookbook_13_to_14.md`（**14.0 无 upgrade_code codemod；ir.actions*/attrs/_name_search/name_get/force_company/Char-size/selection_add/TransientModel 手工**） |
