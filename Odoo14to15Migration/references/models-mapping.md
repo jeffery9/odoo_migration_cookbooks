@@ -1,5 +1,7 @@
 # 14→15 字段 / 资产 / API 映射表（源码核对版）
 
+> Zone: CORE+CE
+
 > 来源：Odoo CE 14.0 / 15.0 源码树复核（`git show` + 模型集/字段级 diff）。
 > OCA《Migration to version 15.0》仅作线索——其「removed」措辞对 `t-raw`/`t-esc`/
 > `SavepointCase`/`Environment.manage()` 均不成立（实为 deprecated）。

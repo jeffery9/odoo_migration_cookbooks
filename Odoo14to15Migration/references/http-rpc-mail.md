@@ -1,5 +1,7 @@
 # 14→15 HTTP / RPC / 邮件 / 二进制映射表（源码核对版）
 
+> Zone: CORE
+
 > 来源：Odoo CE 14.0 / 15.0 源码树复核（`mail_render_mixin.py`、`mail_template.py`、`mail_thread.py`）。
 > 作用域：本版本对真正变化的邮件渲染，+ 其它「不变」的边界（避免误改）。
 

@@ -2,7 +2,7 @@
 
 > 本烹饪书是 **14→15** 迁移的事实基准（Fact Baseline）。配套技能见 `Odoo14to15Migration/`。
 > 它专为**自定义模块**（CE 与 EE）从 Odoo 14 升级到 15 编写，覆盖所有破坏性（breaking）变更，
-> 并明确**版本作用域**——只收 14→15 区间内真实发生的变更，更晚版本的改动一律排除（见第 1 章红线）。
+> 并明确**版本作用域**——只收 14→15 区间内真实发生的变更，更晚版本的改动一律排除（见第 0.2 节红线）。
 >
 > **可信度标记**：`CONFIRMED` = 已对**本地源码**逐条复核（Odoo CE 分支 `14.0` / `15.0`，
 > 需要判定首次出现版本时追到 11.0–17.0），手法为 `git show` + 模型集 diff + 字段级 diff；
@@ -11,28 +11,11 @@
 >
 > **本轮复核推翻了 5 条长期流传的说法**（`t-raw` 被移除、`SavepointCase` 被移除、
 > `Environment.manage()` 被移除、`ir.model*` 访问被移除、`subtype`→`subtype_xmlid` 属本对），
-> 逐条对照见 **9.3 反例表**。凡与社区文章冲突处，以本文件为准。
+> 逐条对照见 **12.2 反例表**。凡与社区文章冲突处，以本文件为准。
 
 ---
 
-## 目录
-
-1. 导言与版本作用域
-2. 头号断裂：QWeb `t-raw` → `t-out`（语义有陷阱）
-3. `ir.model.data` 查询方法私有化
-4. 邮件模板：Jinja 语法 → QWeb（正文）+ inline_template（subject 等）
-5. 前端 / 资产：ES 模块 `.esm.js`、资产声明进 `__manifest__.py`
-6. 测试：`SavepointCase` 与 `Environment.manage()`（弃用，非移除）
-7. 安全与 `res.groups`（14→15 不变）
-8. HTTP / 邮件 / 二进制（其它不变）
-9. 模块 / 模型 / 字段映射
-10. 测试与校验
-11. `upgrade_code` codemod（14→15 无）
-12. 迁移实战清单
-
----
-
-## 1. 导言与版本作用域
+## 第 0 章 · 导言与版本作用域
 
 Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 邮件模板 QWeb 化 + 会计支付方式行化**
 的版本。与 12→13（会计重写）、13→14（`ir.actions.*` 访问 / `attrs` 约束）、16→17（`attrs`/`states` 硬拒）、
@@ -47,9 +30,26 @@ Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 
 3. 会计支付方式从 m2m 改为「行」模型 `account.payment.method.line`，日记账上的两个字段整体改名。
 
 另有一条容易被忽略的横切变更：`note` / `narration` / `description` / `comment` 等字段由 `Text` 改为 `Html`，
-视图 widget 与「按纯文本处理」的代码都要复核（见 9.1.10）。
+视图 widget 与「按纯文本处理」的代码都要复核（见 8.5）。
 
-### 版本作用域红线（勿套用更晚版本的改动）
+### 0.1 三区域读法：Core / CE / EE
+
+| 区域 | 章节区间 | 章数 | 变更条目 | 先读理由 |
+|---|---|---|---|---|
+| 一 · Core（技术框架） | 1–9 | 9 | 19 | 装不上/跑不起来的问题先在这里（模板、数据 API、邮件、资产、测试、安全、HTTP） |
+| 二 · CE 应用 | 10–10 | 1 | 6 | 业务模型改名与移除（库存/会计/产品/HR/项目） |
+| 三 · EE 应用 | 11–11 | 1 | 1 | 本对无 EE 专属变更（占位确认） |
+
+判据（按顺序，命中即止）：
+
+1. **符号种类**——改的是包/导入/导出、运行环境下限、ORM·安全·视图·HTTP 引擎 API（方法、属性、装饰器、**字段参数**、视图类型、资产包）、`ir.*` 模型，还是 CLI/codemod？→ **Core**。
+2. **基础设施模块**——改动落在 **`base` / `web`（含 `web_*`）/ `mail`** 上？→ **Core**。
+3. **仓库**——否则它就是业务模型或模块。只有企业版仓库发布它？→ **EE**；否则 → **CE**。
+4. **兜底**——仍拿不准 → **CE**。Core 是**受控名单**，不是「低层/重要」的同义词。
+
+`变更条目` 的口径 = 该区域带编号的小节数（一小节一个主题）。`mail` 相关改动（`mail.template` 渲染引擎、`mail.moderation` 移除）与 `ir.*` 平台模型都属框架层，记在 Core；业务模型（stock/account/product/hr/project）的结构变化记在 CE。
+
+### 0.2 版本作用域红线（勿套用更晚版本的改动）
 
 | 更晚版本的改动 | 归属版本 | 在 14→15 中 |
 |---|---|---|
@@ -68,7 +68,7 @@ Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 
 
 > **Python 底座**：14.0 / 15.0 均要求 Python 3（15.0 支持 3.8–3.10；3.10 抬升严格化是 **16→17**）。
 
-### 配套技能参考表（skill references）
+### 0.3 配套技能参考表（skill references）
 
 本烹饪书的事实基准由 `Odoo14to15Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
 `references/views-qweb.md`（t-raw/t-esc→t-out 及转义陷阱、esm.js、资产 manifest）、
@@ -80,7 +80,13 @@ Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 
 
 ---
 
-## 2. 头号断裂：QWeb `t-raw` → `t-out`（语义有陷阱）  — CONFIRMED
+# 第一部分 · 内核与技术框架（Core）
+
+> **本部分收录**：14→15 的破坏性变更几乎都落在技术框架层——模板引擎（`t-raw`→`t-out`）、数据访问 API（`ir.model.data` 私有化）、邮件渲染（Jinja→QWeb）、前端资产（`.esm.js` 与 manifest `assets`）、测试语义、`res.groups` 安全、HTTP 引擎，以及框架级映射与横切变更（含 `mail` 基础设施、平台新模型、被移除模型、`Text`→`Html`）。装不上/跑不起来的问题先在这里。
+
+---
+
+## 第 1 章 · QWeb：`t-raw` → `t-out`（默认转义）
 
 15.0 起 `t-raw` 进入**弃用（deprecated）**状态，**不是移除**：仍能渲染，只是每次渲染写一条
 warning（`Found deprecated directive @t-raw=... Replace by @t-out`）。**注意：`t-raw` 至今从未被移除**——
@@ -88,7 +94,7 @@ warning（`Found deprecated directive @t-raw=... Replace by @t-out`）。**注�
 是以讹传讹（旧文件名消失 ≠ 指令消失）。所以 14→15 的处置目标是「清账」而非「救火」：
 趁弃用窗口改完，否则下一跳必崩。`t-esc` 在 15.0 同样被标记 deprecated。
 
-### 关键陷阱：`t-out` 默认是**转义**的
+### 1.1 关键陷阱：`t-out` 默认是**转义**的
 
 这是最容易踩错的一点。15.0 的 `t-out` 编译为 `escape(content)`，而 `markupsafe.escape`
 对 `Markup` 实例是幂等的、对普通字符串则转义。所以：
@@ -102,7 +108,7 @@ warning（`Found deprecated directive @t-raw=... Replace by @t-out`）。**注�
 补回来。照搬 `t-raw` → `t-out` 而不检查值的类型，会把「原本输出 HTML」静默变成「输出转义后的
 HTML 文本」——页面不报错，但格式全丢。
 
-### Before（14.0）
+### 1.2 Before（14.0）
 
 ```xml
 <div t-raw="0"/>                       <!-- 原样输出 -->
@@ -110,7 +116,7 @@ HTML 文本」——页面不报错，但格式全丢。
 <span t-raw="record.my_char"/>         <!-- 若值确实是 HTML 片段 -->
 ```
 
-### After（15.0）
+### 1.3 After（15.0）
 
 ```xml
 <div t-out="0"/>                        <!-- 模板内容本身已是 Markup，原样输出 -->
@@ -129,7 +135,7 @@ HTML 文本」——页面不报错，但格式全丢。
 
 ---
 
-## 3. `ir.model.data` 查询方法私有化  — CONFIRMED
+## 第 2 章 · `ir.model.data` 查询方法私有化
 
 先纠正一个流传很广的说法：**15.0 并没有「移除对 `ir.model*` 的直接访问」**。
 对照 14.0 / 15.0 的 `odoo/addons/base/models/ir_model.py`，访问控制、`_fields` 读取、
@@ -139,7 +145,7 @@ HTML 文本」——页面不报错，但格式全丢。
 真正的断裂发生在 **`ir.model.data` 的查询方法：一批公共方法被私有化或删除**，自定义模块里
 `env['ir.model.data'].get_object_reference(...)` 这类调用会直接 `AttributeError`。
 
-### 方法对照（源码实测）
+### 2.1 方法对照（源码实测）
 
 | 14.0 | 15.0 | 状态 |
 |---|---|---|
@@ -152,7 +158,7 @@ HTML 文本」——页面不报错，但格式全丢。
 | `get_object(module, xml_id)` | — | **移除** |
 | `check_object_reference(module, xml_id, ...)` | `check_object_reference(...)` | 保留（内部改用 `_xmlid_lookup`） |
 
-### 改法
+### 2.2 改法
 
 ```python
 # 14.0 —— 这些在 15.0 全部失效
@@ -178,11 +184,11 @@ model, res_id = self.env['ir.model.data']._xmlid_to_res_model_res_id('sale.my_re
   `get_object_reference`、`get_object\(`、`_get_id\(`）。
 
 > 与 **13→14 的 `ir.actions.*` 访问收紧**不是一回事：那是另一个对象、另一个版本对。
-> 本仓曾把「ir.model* 访问移除」写入本节，源码复核后已证伪并改写（见第 9.3 节反例表）。
+> 本仓曾把「ir.model* 访问移除」写入本节，源码复核后已证伪并改写（见第 12.2 节反例表）。
 
 ---
 
-## 4. 邮件模板：Jinja 语法 → QWeb（正文）+ inline_template（subject 等）  — CONFIRMED
+## 第 3 章 · 邮件模板：Jinja → QWeb + inline_template
 
 15.0 把 `mail.template` 的渲染从 **Jinja** 改为两种新语言：
 
@@ -190,7 +196,7 @@ model, res_id = self.env['ir.model.data']._xmlid_to_res_model_res_id('sale.my_re
 - **subject / email_from / email_to 等字段**：用 **inline_template**——类似 Jinja，但表达式包在
   `{{ }}` 中（而非旧的 `${ }`），且仅用于单行字段。
 
-### Before（14.0，Jinja）
+### 3.1 Before（14.0，Jinja）
 
 ```xml
 <record id="email_tpl" model="mail.template">
@@ -199,7 +205,7 @@ model, res_id = self.env['ir.model.data']._xmlid_to_res_model_res_id('sale.my_re
 </record>
 ```
 
-### After（15.0，QWeb + inline_template）
+### 3.2 After（15.0，QWeb + inline_template）
 
 ```xml
 <record id="email_tpl" model="mail.template">
@@ -228,7 +234,7 @@ model, res_id = self.env['ir.model.data']._xmlid_to_res_model_res_id('sale.my_re
   自定义代码里显式传 `engine='jinja'` 的地方必须改；`_render_template_jinja` /
   `_render_jinja_eval_context` 这两个方法在 15.0 已不存在（由 `_render_template` + inline_template 取代）。
 
-- `${ ... }` 旧语法不再解析 → 正文用 `t-out`（见第 2 章的转义陷阱），单行字段用 `{{ }}`。
+- `${ ... }` 旧语法不再解析 → 正文用 `t-out`（见第 1 章的转义陷阱），单行字段用 `{{ }}`。
 - 15.0 提供 `convert_inline_template_to_qweb()`（`odoo.tools.rendering_tools`），
   用于把旧 Jinja 内联模板批量转成 QWeb 写法，迁移存量模板时可用。
 - 源码依据：odoo/odoo#77074。
@@ -236,9 +242,9 @@ model, res_id = self.env['ir.model.data']._xmlid_to_res_model_res_id('sale.my_re
 
 ---
 
-## 5. 前端 / 资产：ES 模块 `.esm.js`、资产声明进 `__manifest__.py`  — CONFIRMED
+## 第 4 章 · 前端 / 资产：`.esm.js` 与 manifest `assets`
 
-### 5.1 ES 模块需改名 `.esm.js`
+### 4.1 ES 模块需改名 `.esm.js`
 
 以 `/** @odoo-module **/` 开头的 JS 文件（ES module）必须改名，使文件名以 **`.esm.js`** 结尾
 （同时更新资产引用），以便 ESLint 兼容。
@@ -249,7 +255,7 @@ static/src/js/foo.js      ->  static/src/js/foo.esm.js
 
 - 扫描 id：`odoo-module-esm`（正则 `@odoo-module` 在 `.js` 文件，且文件名非 `.esm.js`）。
 
-### 5.2 资产声明移入 manifest（`qweb` 键静默失效）
+### 4.2 资产声明移入 manifest（`qweb` 键静默失效）
 
 15.0 起 JS / SCSS / QWeb 模板的声明统一进 `__manifest__.py` 的 **`assets`** 键，XML `<template>`
 里的 `<link>`/`<script>` 资产节点与 manifest 的 `qweb` 键一并作废。官方模块的迁移幅度可以直接量化：
@@ -274,7 +280,7 @@ static/src/js/foo.js      ->  static/src/js/foo.esm.js
 - **最危险的一点：`qweb` 键不报错，只是被静默忽略**。15.0 里 `l10n_ae_pos` 仍写着
   `'qweb': [...]`（官方遗漏，至今没报错），但那些模板并不会因此加载。所以「模块能装、界面缺块」
   这种症状，第一嫌疑就是资产没声明到 `assets` 里——必须用扫描器查，不能靠启动报错发现。
-- 15.0 新增 `ir.asset` 模型承接这些声明（见第 9.1 节），自定义 `assets_*.xml` 可改为 `ir.asset` 记录。
+- 15.0 新增 `ir.asset` 模型承接这些声明（见第 8.3 节），自定义 `assets_*.xml` 可改为 `ir.asset` 记录。
 - 旧写法 `<template id="assets_backend" inherit_id="web.assets_backend">` 在 15.0 不再生效
   （`web.assets_backend` 已不是可继承的 QWeb 视图），必须整体改写成 manifest `assets`。
 - 扫描 id：`qweb-key`（正则 `'qweb'` 在 `__manifest__.py`）、`xml-asset-tag`（XML 里 `<script src=...>`
@@ -282,13 +288,13 @@ static/src/js/foo.js      ->  static/src/js/foo.esm.js
 
 ---
 
-## 6. 测试：`SavepointCase` 与 `Environment.manage()`（弃用，非移除）  — CONFIRMED
+## 第 5 章 · 测试：`SavepointCase` 与 `Environment.manage()`
 
 这两条常被写成「15.0 移除」，实际都是**保留但弃用**（15.0 源码仍在，抛 `DeprecationWarning`）。
 区别在于：`SavepointCase` 的**语义在 15.0 变了**，所以即便名字还能用，行为也已经不同——
 这是本条比「改名」更值得注意的地方。
 
-### 6.1 `SavepointCase`：别名被合并，事务语义随之改变
+### 5.1 `SavepointCase`：别名被合并，事务语义随之改变
 
 ```python
 # 14.0
@@ -317,7 +323,7 @@ class MyTest(TransactionCase): ...
 - 扫描 id：`savepoint-case`（正则 `SavepointCase`）。
 - **处置建议**：一次性替换到位，不要依赖弃用别名——它的行为已经变了，等于「名字没报错但测试语义悄悄换了」。
 
-### 6.2 `Environment.manage()`：变成 no-op
+### 5.2 `Environment.manage()`：变成 no-op
 
 ```python
 # 14.0
@@ -341,17 +347,19 @@ env = Environment(...)
 
 ---
 
-## 7. 安全与 `res.groups`（14→15 不变）  — CONFIRMED
+## 第 6 章 · 安全与 `res.groups`（14→15 不变）
+
+### 6.1 安全与 res.groups（14→15 不变）
 
 - `ir.model.access.csv`、`ir.rule`、`res.groups` 的写法在 14→15 **不变**。
-- 注意：**`ir.model.data` 的查询方法在 15.0 私有化**（见第 3 章），但这不影响 `ir.model.access` 的正常写法。
+- 注意：**`ir.model.data` 的查询方法在 15.0 私有化**（见第 2 章），但这不影响 `ir.model.access` 的正常写法。
 - 安全文件（CSV/XML）**无需改动**。
 
 > **红线**：勿套用 18→19 的 `res.groups` privilege 模型或 19→20 的 `ir.access.csv` 改动——远晚于 15.0。
 
 ---
 
-## 8. HTTP / 邮件 / 二进制（其它不变）  — CONFIRMED
+## 第 7 章 · HTTP / 邮件 / 二进制（其它不变）
 
 - `http.route`、`request.env`、`http.Controller` 在 14/15 一致；`type='json'` 仍是 `json`
   （重命名为 `jsonrpc` 是 **18.1**）。
@@ -360,7 +368,7 @@ env = Environment(...)
 - `get_resource_path` 在 14/15 仍使用（`file_path` 是 **16→17** 改名）。
 - `Binary` 字段默认存储行为 14/15 一致（默认存 `ir.attachment` 自 **13.0** 起）。
 
-### 8.1 `subtype` → `subtype_xmlid`：**不属本版本对**（属 13→14）
+### 7.1 `subtype` → `subtype_xmlid`：**不属本版本对**（属 13→14）
 
 这条长期被社区资料归入 14→15，源码复核后证伪。`mail_thread.message_post` 的参数演变：
 
@@ -378,9 +386,9 @@ env = Environment(...)
 
 ---
 
-## 9. 模块 / 模型 / 字段映射
+## 第 8 章 · 框架级映射与横切变更
 
-### 9.0 框架级映射
+### 8.1 框架级映射
 
 | 14.0 | 15.0 | 类别 | 可信度 |
 |---|---|---|---|
@@ -400,13 +408,75 @@ env = Environment(...)
 `name_get` 移除（17→18）、`track_visibility`→`tracking`（12→13）、
 `subtype`→`subtype_xmlid`（**13→14**）；`t-raw` 从未移除（15.0 起弃用，19.0 仍在）。
 
-### 9.1 核心领域模型变更（本版本对必查）— CONFIRMED
-
-14→15 共有 **17 条**核心模型变更（14 条移除/新增/结构性调整 + 3 条专章叙述），均由 14.0 / 15.0
 源码模型集 diff（CE 全库：移除 21 个模型、新增 111 个）与字段级 diff 核实，与
 `Core_Models_Changelog.md` 同源。它们不属于「框架改名」，最容易被框架清单漏掉。
 
-#### 9.1.1 库存：盘点换代（头号断裂）
+### 8.2 邮件与协作：审核模型移除、表情回应
+
+| 方向 | 内容 |
+|---|---|
+| 移除 | `mail.moderation` 模型；`mail.message` 的 `moderation_status`/`moderator_id`/`need_moderation` 一并移除 |
+| 移除 | `mail.message.channel_ids`（m2m）、`no_auto_thread` |
+| 新增 | `mail.message.reaction_ids`（表情回应）、`author_guest_id`（配 `mail.guest` 访客） |
+| 新增 | `mail.group` 族、`mail.composer.mixin`、`mailing.contact.to.list` |
+
+**迁移动作**：任何读 `moderation_status` 的代码删除；论坛/群组自建审核逻辑改挂标准流程；
+自定义邮件编写模板可继承 `mail.composer.mixin`。
+
+### 8.3 平台侧新模型（可替代自建）
+
+| 新模型 | 用途 |
+|---|---|
+| `ir.asset` | 资产 bundle 记录化，与 manifest `assets` 键配套；自定义 `assets_*.xml` 可改记录 |
+| `res.users.settings` / `.volumes` | 用户偏好独立模型，替代在 `res.users` 上堆字段 |
+| `crm.team.member` | 销售团队成员独立模型（`crm_team_member_ids` o2m）；`member_ids` m2m **仍保留** |
+| `avatar.mixin`、`website.searchable.mixin`、`res.partner.iap` | 通用 mixin / 集成辅助 |
+
+### 8.4 移除的模型（会直接 `KeyError`）
+
+`phone.validation.mixin`、`project.task.create.sale.order`、`calendar.contacts`、
+`closing.balance.confirm.wizard`、`export.computed.binary`、`lunch.product.report`、
+`website.mass_mailing.popup`、`mail.moderation`。
+
+- **`phone.validation.mixin` 最需要注意**：它是很多自定义伙伴/员工模块的继承基类。
+  15.0 改调 `phone_validation` 的工具函数（`phone_validation.phone_format`、
+  `phone_validation.tools.phone_parse`），不再有 mixin 可继承。
+- `calendar.contacts` 移除后，联系人日历改由 `res.partner` 侧能力承载。
+
+### 8.5 文本字段 `Text` → `Html`（横切）
+
+以下字段在 15.0 从 `Text` 改为 `Html`：`account.move.narration`、`sale.order.note`、
+`product.template.description`、`res.partner.comment`、`stock.picking.note`。
+
+**影响**：视图 widget 从 textarea 变为 HTML 编辑器；代码里假设纯文本的地方（`strip_tags`、
+按 `\n` 切行、往 QWeb 里塞未转义值）要复核——尤其在配合第 1 章的 `t-out` 转义规则时。
+
+---
+
+## 第 9 章 · `upgrade_code` codemod（14→15 无）
+
+### 9.1 本对无 upgrade_code codemod（确认项）
+
+`odoo-bin upgrade_code` 的 codemod 引擎**从 18.0 才存在**（17.0 及更早均无 `odoo/upgrade_code/` 模块）。
+因此 **14→15 零 codemod**，全部为手工改动 + 数据库级 `migrations/15.0/` 脚本（由 OpenUpgrade 处理）。
+
+> ⚠️ **勿让用户跑 `upgrade_code --from 14.0`**——15.0 安装中该命令不存在，会报命令未找到。
+
+---
+
+---
+
+# 第二部分 · CE 应用（社区版业务模型）
+
+> **本部分收录**：14→15 在 CE 业务模型上的真实改名、移除与结构变化——库存盘点、会计支付方式与税额、产品、HR、项目。模型结构变化归此区；字段参数与模型改名按四步判据命中即归属这里。
+
+---
+
+## 第 10 章 · 核心领域模型变更（CE 业务）
+
+14→15 共有 **17 条**核心模型变更（14 条移除/新增/结构性调整 + 3 条专章叙述），均由 14.0 / 15.0 源码模型集 diff（CE 全库：移除 21 个模型、新增 111 个）与字段级 diff 核实，与 `Core_Models_Changelog.md` 同源。它们不属于「框架改名」，最容易被框架清单漏掉；本章按业务领域逐条列出。
+
+### 10.1 库存：盘点换代（头号断裂）
 
 `stock.inventory` 与 `stock.inventory.line` 在 15.0 **整体移除**。盘点不再是一张独立单据，
 改为在 `stock.quant` 上直接录入盘点数量，并新增 `stock.inventory.adjustment.name` 给这批调整命名。
@@ -441,7 +511,7 @@ env = Environment(...)
 `stock.package.type`（包装类型）、`stock.replenishment.info`（补货信息：在途/待补）、
 `stock.add.to.wave`（波次）、`stock.request.count`（盘点请求）。
 
-#### 9.1.2 会计：支付方式行化（会计头号断裂）
+### 10.2 会计：支付方式行化（会计头号断裂）
 
 15.0 把日记账上的支付方式从 m2m 改成「行」——新模型 `account.payment.method.line`，每行可单独
 指定科目与序号。
@@ -459,7 +529,7 @@ env = Environment(...)
 服务器动作改为 `*_payment_method_line_ids`；自定义支付方式若依赖「日记账级共用科目」，
 现在可以（也应该）改为按行配 `payment_account_id`。
 
-#### 9.1.3 会计：税额汇总与税基字段
+### 10.3 会计：税额汇总与税基字段
 
 | 14.0 | 15.0 | 影响 |
 |---|---|---|
@@ -470,7 +540,7 @@ env = Environment(...)
 | `account.move.tax_cash_basis_move_id` | `tax_cash_basis_origin_move_id` | 现金基础税额的溯源字段改名 |
 | — | `account.move.line.group_tax_id`、`tax_tag_invert` 新增 | 税额分组与标签反向 |
 
-#### 9.1.4 产品：类型细分与模板价格
+### 10.4 产品：类型细分与模板价格
 
 | 14.0 | 15.0 | 说明 |
 |---|---|---|
@@ -481,7 +551,7 @@ env = Environment(...)
 > `detailed_type` 是**新增**不是改名——`type` 在 15.0 仍是主字段。若目标版本 ≥18.0，
 > 直接写 `is_storable`，省一次返工（`detailed_type` 在 18.0 被移除）。
 
-#### 9.1.5 HR：多人休假、加班抵扣与合同结构
+### 10.5 HR：多人休假、加班抵扣与合同结构
 
 `hr.leave` 在 15.0 从「一人一单」变成可覆盖多员工，并接入加班抵扣：
 
@@ -498,7 +568,7 @@ env = Environment(...)
 > 自定义休假审批若写死 `holiday_status_id` 的单员工逻辑，要复核 `employee_ids` 的多员工分支；
 > 自建「离职原因」「工作地点」下拉可改为标准模型。
 
-#### 9.1.6 项目：里程碑与项目更新
+### 10.6 项目：里程碑与项目更新
 
 `project.milestone`、`project.update` 在 15.0 新增。项目域从「只有任务」扩展到
 「任务 + 里程碑 + 状态汇报」。同期新增 `project.collaborator`（协作人）、`project.project.stage`、
@@ -506,47 +576,35 @@ env = Environment(...)
 
 **迁移动作**：自建里程碑表可迁到 `project.milestone`；周期性周报可改用 `project.update`。
 
-#### 9.1.7 邮件与协作：审核模型移除、表情回应
+---
 
-| 方向 | 内容 |
-|---|---|
-| 移除 | `mail.moderation` 模型；`mail.message` 的 `moderation_status`/`moderator_id`/`need_moderation` 一并移除 |
-| 移除 | `mail.message.channel_ids`（m2m）、`no_auto_thread` |
-| 新增 | `mail.message.reaction_ids`（表情回应）、`author_guest_id`（配 `mail.guest` 访客） |
-| 新增 | `mail.group` 族、`mail.composer.mixin`、`mailing.contact.to.list` |
+---
 
-**迁移动作**：任何读 `moderation_status` 的代码删除；论坛/群组自建审核逻辑改挂标准流程；
-自定义邮件编写模板可继承 `mail.composer.mixin`。
+# 第三部分 · EE 应用（企业版）
 
-#### 9.1.8 平台侧新模型（可替代自建）
+> **本部分收录**：14→15 没有企业版（EE）专属的破坏性变更；所有框架与业务模型变更均先在 CE 树发生，EE 模块继承或仅做增量。占位确认见本章。
 
-| 新模型 | 用途 |
-|---|---|
-| `ir.asset` | 资产 bundle 记录化，与 manifest `assets` 键配套；自定义 `assets_*.xml` 可改记录 |
-| `res.users.settings` / `.volumes` | 用户偏好独立模型，替代在 `res.users` 上堆字段 |
-| `crm.team.member` | 销售团队成员独立模型（`crm_team_member_ids` o2m）；`member_ids` m2m **仍保留** |
-| `avatar.mixin`、`website.searchable.mixin`、`res.partner.iap` | 通用 mixin / 集成辅助 |
+---
 
-#### 9.1.9 移除的模型（会直接 `KeyError`）
+## 第 11 章 · EE 专属变更（本对为空）
 
-`phone.validation.mixin`、`project.task.create.sale.order`、`calendar.contacts`、
-`closing.balance.confirm.wizard`、`export.computed.binary`、`lunch.product.report`、
-`website.mass_mailing.popup`、`mail.moderation`。
+### 11.1 本对无 EE 专属破坏性变更（占位确认）
 
-- **`phone.validation.mixin` 最需要注意**：它是很多自定义伙伴/员工模块的继承基类。
-  15.0 改调 `phone_validation` 的工具函数（`phone_validation.phone_format`、
-  `phone_validation.tools.phone_parse`），不再有 mixin 可继承。
-- `calendar.contacts` 移除后，联系人日历改由 `res.partner` 侧能力承载。
+14→15 不存在 EE 专属破坏性变更。所有框架与业务模型变更均先在 CE 树发生，EE 模块继承或仅做增量，无需单独处理。若自定义模块依赖 EE 专属模块（如 `account_*` 企业版报表、Studio、`documents`、`industry_fsm` 等），请对照其 15.0 manifest 与官方/OpenUpgrade 迁移脚本，本书不覆盖其增量。
 
-#### 9.1.10 文本字段 `Text` → `Html`（横切）
+---
 
-以下字段在 15.0 从 `Text` 改为 `Html`：`account.move.narration`、`sale.order.note`、
-`product.template.description`、`res.partner.comment`、`stock.picking.note`。
+---
 
-**影响**：视图 widget 从 textarea 变为 HTML 编辑器；代码里假设纯文本的地方（`strip_tags`、
-按 `\n` 切行、往 QWeb 里塞未转义值）要复核——尤其在配合第 2 章的 `t-out` 转义规则时。
+# 跨区域 · 迁移实战
 
-### 9.2 本章与其他文档的关系
+> **本部分收录**：跨区域的实战清单、被源码证伪的流传说法、文档关系索引。一条变更只在它所属区域写一次正文，这里的指针指向前文。
+
+---
+
+## 第 12 章 · 迁移实战清单与反例索引
+
+### 12.1 本章与其他文档的关系
 
 | 需求 | 去处 |
 |---|---|
@@ -556,7 +614,7 @@ env = Environment(...)
 
 ---
 
-### 9.3 反例表：被源码证伪的说法
+### 12.2 反例表：被源码证伪的说法
 
 | 流传说法 | 源码事实 |
 |---|---|
@@ -570,37 +628,13 @@ env = Environment(...)
 | 邮件模板 XML 正文写 `type="qweb"` | 15.0 全库 XML 中 `type="qweb"` 零出现，写了会报错；引擎由字段参数 `render_engine='qweb'` 声明 |
 | manifest `qweb` 键在 15.0 会报错 | 不报错，**静默忽略**（官方 `l10n_ae_pos` 至今仍留着该键） |
 
----
-
-## 10. 测试与校验
-
-- 测试基类：`TransactionCase` 在 14/15 均可用；`SavepointCase` 在 15.0 是**弃用别名且语义已变**
-  （14.0 继承 `SingleTransactionCase`，15.0 继承 `TransactionCase`）。
-- `Environment.manage()`：15.0 为 no-op + 弃用警告，删掉即可。
-- 校验：`odoo-bin -u <module> --test-tags /<module>`，**必须开 `--dev=all` 才能看到弃用警告**
-  （重点：`t-raw`、`t-esc`、`SavepointCase`、`Environment.manage`）。
-- 前端：`t-raw` 在 15.0 只 warning、**不会在加载时报错**，清理是否彻底只能靠扫描器复查；
-  资产是否生效也没有报错可依（`qweb` 键静默失效），需在浏览器里确认 bundle 里出现了目标文件。
-
-
----
-
-## 11. `upgrade_code` codemod（14→15 无）  — CONFIRMED
-
-`odoo-bin upgrade_code` 的 codemod 引擎**从 18.0 才存在**（17.0 及更早均无 `odoo/upgrade_code/` 模块）。
-因此 **14→15 零 codemod**，全部为手工改动 + 数据库级 `migrations/15.0/` 脚本（由 OpenUpgrade 处理）。
-
-> ⚠️ **勿让用户跑 `upgrade_code --from 14.0`**——15.0 安装中该命令不存在，会报命令未找到。
-
----
-
-## 12. 迁移实战清单
+### 12.3 迁移实战清单
 
 1. **扫描**：`scan_addon.py` 找出 `t-raw`/`t-esc`、`xmlid_lookup`/`get_object_reference`/`_get_id`、
    `engine='jinja'`、`${ }`、`@odoo-module` 的 `.js`、`SavepointCase`、`Environment.manage`、
    manifest `qweb` 键、`inbound/outbound_payment_method_ids`、`amount_by_group`、`tax_exigible`、
    `stock.inventory`、`phone.validation.mixin`。
-2. **QWeb**：`t-raw`/`t-esc` → `t-out`，按第 2 章判断值类型——**只有 `Markup` 值才不转义**。
+2. **QWeb**：`t-raw`/`t-esc` → `t-out`，按第 1 章判断值类型——**只有 `Markup` 值才不转义**。
 3. **ir.model.data**：`_get_id`/`get_object_reference`/`xmlid_to_*` → `env.ref()` 或
    `_xmlid_to_res_id`（注意 `_get_id` 本身已被移除，别照抄旧教程）。
 4. **邮件模板**：`${ }` → `{{ }}`；正文引擎由字段参数 `render_engine='qweb'` 声明，XML 用
@@ -617,10 +651,9 @@ env = Environment(...)
 11. **校验**：`-u` + 测试 + `--dev=all` 看弃用警告；资产加载要人工确认（`qweb` 键静默失效）。
 12. **出报告**：列出每处改动与人工确认项（t-raw 清理数、资产 bundle 生效情况、盘点历史归档）。
 
-
 ---
 
-## 附录 A：研究来源与溯源
+## 附录 A · 研究来源与溯源
 
 **事实基准**：Odoo CE 源码树 `14.0` / `15.0`（判定「首次出现版本」时追到 11.0–17.0）。
 核对手法：
@@ -640,7 +673,7 @@ env = Environment(...)
   资料误传，源码比对后确认为 **13→14**。
 - PR 引用（#69120 / #77074 / #62031 / 01875541b1a8）保留作为**查证入口**，但结论一律以本地源码为准：
   其中「#69120 = ir.model* 访问移除」在本轮复核中未能从源码得到支持，已改写为
-  `ir.model.data` 方法私有化（见第 3 章）。
+  `ir.model.data` 方法私有化（见第 2 章）。
 
-**结论对照**：被推翻的说法见 **9.3 反例表**；跨版本模型索引见 `Core_Models_Changelog.md`
-（14→15 共 17 条，与本文件第 9 章逐条对应）。
+**结论对照**：被推翻的说法见 **12.2 反例表**；跨版本模型索引见 `Core_Models_Changelog.md`
+（14→15 共 17 条，与本文件第 10 章逐条对应）。
