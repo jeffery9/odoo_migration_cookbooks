@@ -2,6 +2,7 @@
 
 > **适用范围**：Odoo **18.0 → 19.0** 自定义插件（CE 与 EE）升级。
 > **体例说明**：本卷为原创，无外部 PDF 底本。全部结论回到本地 **CE / EE 的 18.0 与 19.0 分支**逐条取证（行号在正文与附录 A 里），不采信社区文章作为结论依据——社区说法只作为「待验证线索」出现在附录 B。
+> **编排**：全书按 **Core / CE / EE 三区域**排列（核心判据见 §0.3），一条变更只写一次，跨区只留指针。
 > **可信度标记**：`CONFIRMED` = 已在本机源码定位到具体行；`[verify]` = 有线索但未定位到判定行；`[EE-verify]` = Enterprise 专属、须对照 EE 19.0 树复核。
 
 ---
@@ -23,9 +24,29 @@
 
 18→19 delta：CE 模型 −207/+239、CE 模块 −51/+61、EE 模型 −79/+254、EE 模块 −63/+167、去重模型 −272/+476。
 
-**先看这条警告再读表格**：CE 侧「移除 207 个模型」里有 **200 多个是 `test_new_api.*`**——19.0 把测试模块 `test_new_api` 改名为 `test_orm`，模型随之改名。**这类改名不是断裂**。同理，`sale.order.template` 出现在 EE 移除名单里，只是因为 EE 侧不再重声明它（CE 侧仍在）。判断断裂一律回到 §0.6 与正文的逐条源码取证，不要拿模型集 diff 当清单。
+**先看这条警告再读表格**：CE 侧「移除 207 个模型」里有 **200 多个是 `test_new_api.*`**——19.0 把测试模块 `test_new_api` 改名为 `test_orm`，模型随之改名。**这类改名不是断裂**。同理，`sale.order.template` 出现在 EE 移除名单里，只是因为 EE 侧不再重声明它（CE 侧仍在）。判断断裂一律回到 §0.7 与正文的逐条源码取证，不要拿模型集 diff 当清单。
 
-### 0.3 十二条反例（看着像 18→19，但不是）
+### 0.3 三区域读法：Core / CE / EE
+
+全书按**改动归属**分三个区域，一条变更**只出现一次**，记在它所属的区域里：
+
+| 区域 | 章节区间 | 章数 | 变更条目 | 先读理由 |
+|---|---|---|---|---|
+| 一 · Core（技术框架） | 1–7 | 7 | 28 | 装不上、跑不起来、写不出代码的问题先在这里（含 `base`/`web`/`mail`） |
+| 二 · CE 应用 | 8–12 | 5 | 19 | 业务模型改名、合并与字段语义变化 |
+| 三 · EE 应用 | 13–13 | 1 | 4 | 只在企业版发布的模块族 |
+
+判据（按顺序，命中即止）：
+
+1. **符号种类**——改的是包/导入/导出、运行环境下限、ORM·安全·视图·HTTP 引擎 API（方法、属性、装饰器、**字段参数**、视图类型、资产包）、`ir.*` 模型，还是 CLI/codemod？→ **Core**。
+2. **基础设施模块**——改动落在 **`base` / `web`（含 `web_*`）/ `mail`** 上？→ **Core**。这三个是所有插件的公共底座（`res.partner`、`mail.thread`），住在 addons 目录里，但**不是应用**。
+3. **仓库**——否则它就是业务模型或模块。19.0 里只有企业版仓库发布它？→ **EE**；否则 → **CE**。
+4. **搬迁**——归属在 18.0→19.0 之间换过仓库或模块的，按**目标版本**归属记，并标 `[zone-moved]`。
+5. **兜底**——仍拿不准 → **CE**。Core 是**受控名单**，不是「低层/重要」的同义词。
+
+`变更条目` 的口径 = 该区域带编号的小节数（一小节一个主题）。跨区域的影响不重复正文，只用指针：`res.partner` 的字段变更记在 Core（§7.1），人力/销售侧的自定义视图若 xpath 到旧字段，第二部分只给一行「跨区影响」。
+
+### 0.4 十二条反例（看着像 18→19，但不是）
 
 这十二条在本仓库旧版、或社区文章里被写成了 18→19 变更，源码核实**不成立**：
 
@@ -42,24 +63,26 @@
 11. **`group_operator` → `aggregator`**：17.2 的事，18.0 已按 `aggregator` 走。
 12. **`mail.thread.cc` 移除、`res.partner.company_type` 移除**：两者在 19.0 都还在（`addons/mail/models/mail_thread_cc.py`、`odoo/addons/base/models/res_partner.py`），20.0 才没有。**属于 19→20**。
 
-### 0.4 推荐工作流
+### 0.5 推荐工作流
 
 1. **扫描**（triage）→ 2. **跑 codemod**（`upgrade_code --from 18.0`，从 19.0 安装运行）→ 3. **应用人工映射** → 4. **写 `migrations/19.0/` 数据迁移**（估值、权限组必做）→ 5. **校验**（重扫 0、`-u` + 测试、清 `DeprecationWarning`）→ 6. **出报告**。
 
-### 0.5 爆炸半径排序
+### 0.6 爆炸半径排序
 
-1. **`stock.valuation.layer` 消失**，估值字段全部上移到 `stock.move`（含 `value`/`remaining_value`/`standard_price`…）。
-2. **`_sql_constraints` 静默失效**：19.0 只发一条 warning 就**不建约束**，库表上什么都没有，直到脏数据出现。
-3. **`res.groups` privilege 重构**：`category_id` 没了、`users`→`user_ids`、`res.users.groups_id`→`group_ids`。
-4. **`uom` 重写**：`uom.category` 模型消失、`factor` 字段**同名但语义反转**。
-5. **`web_editor` 模块消失**，`depends: ['web_editor']` 直接装不上。
-6. **`procurement.group` 及其 `group_id` 链**（`stock.move` / `stock.picking` / `sale.order`）。
-7. **`hr.contract` → `hr.version`**，连带 6 个 CE 模块与 9 个 EE 模块消失。
-8. **`membership` 整个应用移除**（含 `website_membership`）。
-9. **`sale.order.option` / `sale.order.cancel` 移除**（报价可选行、取消向导）。
-10. **框架内部导入与旧属性**：`odoo/models.py` 变包、`_cr`/`_uid`/`_context` 移除、`@api.returns` 移除。
+排序只看后果，不看区域——一次真迁移里，这十件事是交替撞上来的。每条末尾标出它属于哪个区域、哪一章，方便直接跳到对应部分。
 
-### 0.6 明确不属于 18→19 的项
+1. **`stock.valuation.layer` 消失**，估值字段全部上移到 `stock.move`（含 `value`/`remaining_value`/`standard_price`…）。（**CE** · §9）
+2. **`_sql_constraints` 静默失效**：19.0 只发一条 warning 就**不建约束**，库表上什么都没有，直到脏数据出现。（**CORE** · §2）
+3. **`res.groups` privilege 重构**：`category_id` 没了、`users`→`user_ids`、`res.users.groups_id`→`group_ids`。（**CORE** · §4）
+4. **`uom` 重写**：`uom.category` 模型消失、`factor` 字段**同名但语义反转**。（**CE** · §8）
+5. **`web_editor` 模块消失**，`depends: ['web_editor']` 直接装不上。（**CORE** · §5）
+6. **`procurement.group` 及其 `group_id` 链**（`stock.move` / `stock.picking` / `sale.order`）。（**CE** · §9）
+7. **`hr.contract` → `hr.version`**，连带 6 个 CE 模块与 9 个 EE 模块消失。（**CE** · §11）
+8. **`membership` 整个应用移除**（含 `website_membership`）。（**CE** · §12）
+9. **`sale.order.option` / `sale.order.cancel` 移除**（报价可选行、取消向导）。（**CE** · §12）
+10. **框架内部导入与旧属性**：`odoo/models.py` 变包、`_cr`/`_uid`/`_context` 移除、`@api.returns` 移除。（**CORE** · §1、§3）
+
+### 0.7 明确不属于 18→19 的项
 
 | 变更 | 真实归属 | 依据 |
 |---|---|---|
@@ -74,6 +97,12 @@
 | `group_operator` → `aggregator` | **17.2** | 18.0 已按 `aggregator` 走 |
 | `Domain` API | **19.0（本步）**，不是 18.1 | 18.0 无 `Domain` 类 |
 | `products.Constraint` 之外的 `crossovered.budget` 类 EE 重写 | **17→18** | 属上一对版本 |
+
+---
+
+# 第一部分 · 内核与技术框架（Core）
+
+> **本部分收录**：`odoo/` 内核与框架级 API，以及 **`base`/`web`/`mail` 三个基础设施模块**——运行时与包结构、ORM/安全/视图/HTTP 引擎、框架数据模型。一句话判据：**改了它，任何插件都可能写不出能跑的代码**。分区判据见 §0.3。
 
 ---
 
@@ -315,9 +344,116 @@ self.env.cr.execute(...)
 
 ---
 
-## 第 5 章 · 单位与产品
+## 第 5 章 · 视图与前端
 
-### 5.1 `uom` 被重写成层级模型 — CONFIRMED（高杀伤）
+> 本章收**视图与前端引擎**的变更。`kanban-box` 的兼容分支移除（§5.4）原写在销售章下，但它改的是视图解析器、与销售业务无关，按判据第 1 条归 Core。
+
+### 5.1 Owl 在 18→19 没有变化 — 红线
+
+```bash
+# 两版同一份字节
+git show 18.0:addons/web/static/lib/owl/owl.js | shasum -a 256
+git show 19.0:addons/web/static/lib/owl/owl.js | shasum -a 256
+```
+
+两者 sha256 都是 `284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e`。20.0 的文件头从 UMD 变成 `"use strict"; var owl = (() => {`，那才是 Owl 3。
+
+**所以：不要为 18→19 重写 JS 组件。** 旧版本卷把「Owl 2→3」写成「18→19 最高工作量区」，是错的；照它排期会白干一遍，还会在 20.0 再干一遍。
+
+### 5.2 `web_editor` 消失，拆成 `html_editor` / `html_builder` — CONFIRMED
+
+| 版本 | `html_editor` | `web_editor` | `html_builder` |
+|---|---|---|---|
+| 18.0 | 有 | **有** | 无 |
+| 19.0 | 有 | **无** | **新增** |
+
+`'depends': ['web_editor']` 在 19.0 直接装不上（模块不存在）。重指向：
+
+- 富文本 / 编辑器内核 → `html_editor`（18.0 已有，19.0 保留）。
+- 网站构建器 / 片段 → `html_builder`（19.0 新模块）。
+
+### 5.3 动作 `target='inline'` 移除 — CONFIRMED
+
+18.0 `odoo/addons/base/models/ir_actions.py` 里有 1 处 `'inline'`；19.0 为 0。`ir.actions.act_window.target` 只接受 `current` / `new` / `fullscreen` / `main`。扫 XML 与 py 里的 `target='inline'`，改到合法值。
+
+### 5.4 `kanban-box` 兼容分支移除 — CONFIRMED
+
+18.0 `addons/web/static/src/views/kanban/kanban_arch_parser.js:25` 有 `LEGACY_KANBAN_BOX_ATTRIBUTE = "kanban-box"`，`:153` 打 `console.warn("'kanban-box' is deprecated, define a 'card' template instead")`。19.0 同文件只剩 `:8 KANBAN_CARD_ATTRIBUTE = "card"`——**兼容分支没了**。
+
+自定义看板卡片必须改成 `t-name="card"`；`t-name="kanban-box"` 在 19.0 不再是「告警但能跑」。
+
+### 5.5 `t-esc` 不是本步的事
+
+19.0 `ir_qweb.py:2491-2492` 仍在打「Found deprecated directive @t-esc … Replace by @t-out」。它自 15.0 起就是弃用状态，两版行为一致。顺手清可以，但**别把它记成 18→19 的断裂**。
+
+---
+
+## 第 6 章 · HTTP、认证与二进制
+
+### 6.1 `type='json'` → `type='jsonrpc'` — CONFIRMED（弃用别名）
+
+19.0 `odoo/http.py:815` 有这句：
+
+```
+"Since 19.0, @route(type='json') is a deprecated alias to @route(type='jsonrpc')"
+```
+
+18.0 的 `http.py` 没有这条路径。所以：**19.0 起 `type='json'` 会告警**，线协议不变，JS 侧不用改。
+
+```python
+# 19
+@app.route('/my/endpoint', type='jsonrpc', auth='user')
+def my_endpoint(self): ...
+```
+
+codemod `18.1-02-route-jsonrpc` 会自动改。
+
+### 6.2 `authenticate` 从 classmethod 变成实例方法 — CONFIRMED
+
+| 版本 | 位置 | 签名 |
+|---|---|---|
+| 18.0 | `odoo/addons/base/models/res_users.py:951` | `def authenticate(cls, db, credential, user_agent_env)` |
+| 19.0 | `:784` | `def authenticate(self, credential, user_agent_env)` |
+
+`db` 参数没了——调用方从「传 `request.session.db`」变成「在当前 env 上调用」。自定义登录控制器要同步改。
+
+### 6.3 外部 RPC 弃用（非断裂）
+
+自 19.0 起 XML-RPC / JSON-RPC 端点被标记弃用，但**仍可用**。真正的移除在 20.0 之后。18→19 只是「知道有这么回事」，不要动集成代码。
+
+### 6.4 二进制 / 报表 / 时间
+
+`fields.Binary`、Excel/PDF 渲染、`zoneinfo` 用法在 18→19 无破坏性变化。若报表模板依赖 `web_editor` 的编辑器，见 §5.2。
+
+---
+
+## 第 7 章 · 框架数据模型：`base` 与 `mail`
+
+> 本章两条都落在 **`base` / `mail`** 上。它们住在 addons 目录里，却是**基础设施模块**：每个业务模型都继承 `res.partner` 与 `mail.thread`，改这里的字段等于改所有插件的底座，所以按 §0.3 的判据第 2 条归 **Core**，不归 CE。这两条原先分别写在「人力资源」与「销售、会员与邮件」章下——按定义处归属，它们属于框架。
+
+### 7.1 `res.partner` 侧字段 — CONFIRMED
+
+移除：`mobile`（用 `phone`）、`shortcut`、`title`（`res.partner.title` 模型一并移除）。新增：`main_user_id`、`type_address_label`、`company_registry_placeholder`、`application_statistics`。
+
+同时移除的还有继承字段：`picking_warn`（`18.0 addons/stock/models/res_partner.py:20`）、`sale_line_warn`（`18.0 addons/sale/models/product_template.py:23`）。
+
+### 7.2 `mail.resend.*` / `sms.resend.*` 移除 — CONFIRMED
+
+`mail.resend.message`、`mail.resend.partner`、`sms.resend`、`sms.resend.recipient` 在 19.0 全部不存在。原来「重发失败通知」的入口改由 `mail.notification` / `sms.sms` 侧的重试方法承担（`[verify]`：具体入口需按你们的重发流程在 19.0 里再定位一次）。
+
+---
+
+---
+
+# 第二部分 · CE 应用（Community addons）
+
+> **本部分收录**：社区版**业务插件**的模型、字段与工作流断裂，按依赖顺序排列（`uom`/`product` → 库存与估值 → 会计 → 人力 → 销售会员）。框架级 API 与 `base`/`web`/`mail` 不在此列，见第一部分。
+
+---
+
+## 第 8 章 · 单位与产品
+
+### 8.1 `uom` 被重写成层级模型 — CONFIRMED（高杀伤）
 
 18.0 `uom/models/uom_uom.py` 里有两个模型：`uom.category:12` 与 `uom.uom:45`，`uom.uom` 靠 category 分组：`category_id:51`、`factor:54`、`factor_inv:57`、`uom_type:66`（`bigger`/`reference`/`smaller`）、`ratio:71`。
 
@@ -348,24 +484,24 @@ parent_path = fields.Char(index=True)
 
 `factor` 这条最阴：字段还在、类型还是 Float、代码不报错，但**取值含义变了**。任何 `qty * uom.factor` 的换算逻辑都必须重读。
 
-### 5.2 `product.packaging` 移除 — CONFIRMED
+### 8.2 `product.packaging` 移除 — CONFIRMED
 
 18.0 有 `product.packaging`（POS 侧 `point_of_sale/models/product.py` 声明），19.0 全树 0 处。连带：
 
 - `product.template.packaging_ids` 移除（18.0 有，19.0 无）。
-- `stock.move.product_packaging_id` / `product_packaging_qty` / `product_packaging_quantity` 移除，改由 `packaging_uom_id` / `packaging_uom_qty` 承担（见 §6.6）。
+- `stock.move.product_packaging_id` / `product_packaging_qty` / `product_packaging_quantity` 移除，改由 `packaging_uom_id` / `packaging_uom_qty` 承担（见 §9.6）。
 
-### 5.3 `product.template` 字段变化 — CONFIRMED
+### 8.3 `product.template` 字段变化 — CONFIRMED
 
 | 18.0 | 19.0 | 说明 |
 |---|---|---|
 | `uom_po_id` | **移除** | 采购单位并入 `uom_ids` |
 | `uom_category_id` | **移除** | category 没了 |
-| `packaging_ids` | **移除** | 见 §5.2 |
+| `packaging_ids` | **移除** | 见 §8.2 |
 | `pricelist_item_count` | **移除** | 改名 `pricelist_rule_ids` |
 | — | `uom_ids`（新增） | 一个产品可挂多个单位 |
 
-### 5.4 迁移配方
+### 8.4 迁移配方
 
 1. 先把所有 `uom.category` 引用清掉（`env['uom.category']`、`category_id` domain、`product.template.uom_category_id`）。
 2. 换算统一走 19.0 提供的方法，不要自己乘 `factor`：
@@ -377,13 +513,13 @@ parent_path = fields.Char(index=True)
    19.0 `uom_uom.py:147` `_compute_quantity`、`:196` `_compute_price` 是唯一正确入口。
 
 3. 数据侧：`relative_uom_id` 必须按业务语义重建（一个产品族一条父链），`product.value`/`migrations/19.0/` 里补一条初始化脚本。
-4. 包装：把 `product.packaging` 记录迁到新的单位体系（`packaging_uom_id`），或干脆改用 `stock.package`（§6.4）。
+4. 包装：把 `product.packaging` 记录迁到新的单位体系（`packaging_uom_id`），或干脆改用 `stock.package`（§9.4）。
 
 ---
 
-## 第 6 章 · 库存与成本估值（头号硬断裂）
+## 第 9 章 · 库存与成本估值（头号硬断裂）
 
-### 6.1 `stock.valuation.layer` 消失 — CONFIRMED
+### 9.1 `stock.valuation.layer` 消失 — CONFIRMED
 
 18.0 的估值是「一张单据表」：`addons/stock_account/models/stock_valuation_layer.py:16` `_name = 'stock.valuation.layer'`。19.0 **整个文件不存在**，`stock_account/models/` 里换成 `product_value.py`。
 
@@ -405,14 +541,14 @@ parent_path = fields.Char(index=True)
 
 **这意味着**：所有按 `stock.valuation.layer` 聚合的成本报表、`_create_valuation_layer` 的覆写、`stock_valuation_layer_ids` 的读取全部失效。这是 18→19 最贵的一条改造。
 
-### 6.2 `product.value` 新增 — CONFIRMED
+### 9.2 `product.value` 新增 — CONFIRMED
 
 `19.0 addons/stock_account/models/product_value.py:17` `_name = 'product.value'`，`_description = 'Product Value'`。它是**手工调值的历史表**（标准价调整、批次价调整、移动价调整），不是估值单据的替代品：
 
 - `product_id:19`、`lot_id:20`、`move_id:21`、`value:21`、`company_id:23-26`、`date:29`、`user_id:30`、`description:32`。
 - 取值展示用 `current_value`（related 到 `move_id.value`）、`current_value_details`、`computed_value_description`。
 
-### 6.3 `procurement.group` 与整条 `group_id` 链 — CONFIRMED
+### 9.3 `procurement.group` 与整条 `group_id` 链 — CONFIRMED
 
 18.0 有 `procurement.group`（把同一销售单的移动聚成一个 picking）。19.0 移除，且带走三处外键：
 
@@ -432,7 +568,7 @@ parent_path = fields.Char(index=True)
 2. 代码：删掉所有 `group_id` 引用；需要「同源单据」时用 `reference_ids`。
 3. 数据：升级前导出 `procurement_group` 与 `stock_move.group_id` 映射，否则历史统计口径永久丢失。
 
-### 6.4 包装：`stock.package` 上位，`package_level` 出局 — CONFIRMED
+### 9.4 包装：`stock.package` 上位，`package_level` 出局 — CONFIRMED
 
 | 18.0 | 19.0 |
 |---|---|
@@ -442,7 +578,7 @@ parent_path = fields.Char(index=True)
 | `stock.move.picking_type_entire_packs` | 移除 |
 | — | `stock.move.package_ids`（新增） |
 
-### 6.5 `stock.picking` 字段 — CONFIRMED
+### 9.5 `stock.picking` 字段 — CONFIRMED
 
 移除：`date`、`group_id`、`has_packages`、`package_level_ids`、`package_level_ids_details`、`move_ids_without_package`、`move_line_ids_without_package`、`move_line_exist`。
 
@@ -450,7 +586,7 @@ parent_path = fields.Char(index=True)
 
 `date`（18.0 `stock_picking.py:599` 的旧「计划日期」）在 19.0 没有同名后继；`scheduled_date:595` 与 `date_deadline:599` 仍在。**筛「今天该发的单」用 `scheduled_date`，别再写 `date`。**
 
-### 6.6 `stock.move` 字段 — CONFIRMED
+### 9.6 `stock.move` 字段 — CONFIRMED
 
 移除：`name`、`group_id`、`package_level_id`、`picking_type_entire_packs`、`product_packaging_id`、`product_packaging_qty`、`product_packaging_quantity`、`product_uom_category_id`、`scrapped`。
 
@@ -460,9 +596,9 @@ parent_path = fields.Char(index=True)
 
 ---
 
-## 第 7 章 · 会计
+## 第 10 章 · 会计
 
-### 7.1 `account.fiscal.position.tax` 移除 — CONFIRMED
+### 10.1 `account.fiscal.position.tax` 移除 — CONFIRMED
 
 18.0 有该模型（税位→税的多对多映射表），19.0 全树 0 处。税位改为直接挂税标签 / 替代税：
 
@@ -470,7 +606,7 @@ parent_path = fields.Char(index=True)
 - `account.tax.fiscal_position_ids` 新增。
 - 任何 `env['account.fiscal.position.tax']`、`fiscal_position.tax_ids` 的读写都要重写。
 
-### 7.2 `account.journal` 字段 — CONFIRMED
+### 10.2 `account.journal` 字段 — CONFIRMED
 
 移除：`account_control_ids`、`alias_id`、`autocheck_on_post`。
 
@@ -478,11 +614,11 @@ parent_path = fields.Char(index=True)
 
 `alias_id` → `alias_name` 是**降维**：原来是有 `mail.alias` 记录可配的，现在只是名字。定制过「日记账专用收件地址」的模块要重做。
 
-### 7.3 `account.tax` 字段 — CONFIRMED
+### 10.3 `account.tax` 字段 — CONFIRMED
 
 移除：`name_searchable`。新增：`tax_label`、`is_domestic`、`company_country_code`、`original_tax_ids`、`replacing_tax_ids`、`fiscal_position_ids`、`display_alternative_taxes_field`。
 
-### 7.4 `account.move` 字段 — CONFIRMED
+### 10.4 `account.move` 字段 — CONFIRMED
 
 移除：`partner_credit`。新增（节选）：`taxable_supply_date`（+ `show_taxable_supply_date`、`taxable_supply_date_placeholder`）、`adjusting_entries_move_ids`（+ 计数/来源字段）、`journal_line_ids`、`alerts`、`exchange_diff_partial_ids`、`sanitize_payment_reference`、`is_exact_move_duplicate`、`no_followup`、`show_journal`、`display_send_button`、`highlight_send_button`。
 
@@ -490,9 +626,11 @@ parent_path = fields.Char(index=True)
 
 ---
 
-## 第 8 章 · 人力资源
+## 第 11 章 · 人力资源
 
-### 8.1 `hr.contract` → `hr.version` — CONFIRMED（连带模块大户）
+> 本章只剩业务侧（`hr.*`）。原章末的 `res.partner` 字段变更属 `base`，已移到 §7.1。
+
+### 11.1 `hr.contract` → `hr.version` — CONFIRMED（连带模块大户）
 
 | 18.0 | 19.0 |
 |---|---|
@@ -504,27 +642,23 @@ parent_path = fields.Char(index=True)
 
 合同数据变成「员工版本」：薪酬、工时、排班都挂在 `hr.version` 上。所有 `_inherit = 'hr.contract'` 的定制要迁到 `hr.version`，`contract_ids` 类反向字段改成版本链。
 
-### 8.2 `hr.candidate` → `hr.applicant` — CONFIRMED
+### 11.2 `hr.candidate` → `hr.applicant` — CONFIRMED
 
 18.0 有 `hr.candidate`、`hr.candidate.skill`；19.0 两者都没有，`hr.applicant` 在 18.0/19.0 都存在。也就是**求职者模型回到 `hr.applicant`**（`hr_candidate` 那一轮的生命周期结束了）。
 
 仓库旧版把这一条标成「作用域风险，疑非 18→19」——**现在可以确定它是 18→19**：18.0 有候选模型、19.0 没有。
 
-### 8.3 `hr.expense.sheet` → `hr.expense` — CONFIRMED
+### 11.3 `hr.expense.sheet` → `hr.expense` — CONFIRMED
 
 18.0 有 `hr.expense.sheet`（报销单头），19.0 没有；`hr.expense` 两版都在。费用单不再有「单据头」这一层，审批状态直接落在一行费用上。
 
-### 8.4 `res.partner` 侧字段 — CONFIRMED
-
-移除：`mobile`（用 `phone`）、`shortcut`、`title`（`res.partner.title` 模型一并移除）。新增：`main_user_id`、`type_address_label`、`company_registry_placeholder`、`application_statistics`。
-
-同时移除的还有继承字段：`picking_warn`（`18.0 addons/stock/models/res_partner.py:20`）、`sale_line_warn`（`18.0 addons/sale/models/product_template.py:23`）。
-
 ---
 
-## 第 9 章 · 销售、会员与邮件
+## 第 12 章 · 销售与会员
 
-### 9.1 两个销售向导/模型移除 — CONFIRMED
+> 原「销售、会员与邮件」章里的 `mail.resend.*` / `sms.resend.*`（§7.2）与 `kanban-box`（§5.4）不属应用层，已移到第一部分。
+
+### 12.1 两个销售向导/模型移除 — CONFIRMED
 
 | 18.0 | 19.0 | 影响 |
 |---|---|---|
@@ -533,102 +667,25 @@ parent_path = fields.Char(index=True)
 
 `sale.order.template` / `sale.order.template.option` 在 CE 19.0 仍存在（`sale.order.template.option` 只在 EE 移除名单里出现，是重声明差异，不是断裂）。
 
-### 9.2 `membership` 整个应用移除 — CONFIRMED
+### 12.2 `membership` 整个应用移除 — CONFIRMED
 
 CE 模块移除名单里同时出现 `membership` 与 `website_membership`，模型侧 `membership.invoice`、`membership.membership_line`、`report.membership` 全部消失。**这是本步唯一被整个砍掉的业务应用**；仓库旧版只字未提。
 
 依赖它的模块必须先决定：迁到 `sale` 的订阅/会员方案，还是自己重建。
 
-### 9.3 `mail.resend.*` / `sms.resend.*` 移除 — CONFIRMED
-
-`mail.resend.message`、`mail.resend.partner`、`sms.resend`、`sms.resend.recipient` 在 19.0 全部不存在。原来「重发失败通知」的入口改由 `mail.notification` / `sms.sms` 侧的重试方法承担（`[verify]`：具体入口需按你们的重发流程在 19.0 里再定位一次）。
-
-### 9.4 `kanban-box` 兼容分支移除 — CONFIRMED
-
-18.0 `addons/web/static/src/views/kanban/kanban_arch_parser.js:25` 有 `LEGACY_KANBAN_BOX_ATTRIBUTE = "kanban-box"`，`:153` 打 `console.warn("'kanban-box' is deprecated, define a 'card' template instead")`。19.0 同文件只剩 `:8 KANBAN_CARD_ATTRIBUTE = "card"`——**兼容分支没了**。
-
-自定义看板卡片必须改成 `t-name="card"`；`t-name="kanban-box"` 在 19.0 不再是「告警但能跑」。
+---
 
 ---
 
-## 第 10 章 · 视图与前端
+# 第三部分 · EE 应用（Enterprise modules）
 
-### 10.1 Owl 在 18→19 没有变化 — 红线
-
-```bash
-# 两版同一份字节
-git show 18.0:addons/web/static/lib/owl/owl.js | shasum -a 256
-git show 19.0:addons/web/static/lib/owl/owl.js | shasum -a 256
-```
-
-两者 sha256 都是 `284adc93a9d044e338897b73e1e57250829f1dce4fb97842bb59b28b5c4d4b4e`。20.0 的文件头从 UMD 变成 `"use strict"; var owl = (() => {`，那才是 Owl 3。
-
-**所以：不要为 18→19 重写 JS 组件。** 旧版本卷把「Owl 2→3」写成「18→19 最高工作量区」，是错的；照它排期会白干一遍，还会在 20.0 再干一遍。
-
-### 10.2 `web_editor` 消失，拆成 `html_editor` / `html_builder` — CONFIRMED
-
-| 版本 | `html_editor` | `web_editor` | `html_builder` |
-|---|---|---|---|
-| 18.0 | 有 | **有** | 无 |
-| 19.0 | 有 | **无** | **新增** |
-
-`'depends': ['web_editor']` 在 19.0 直接装不上（模块不存在）。重指向：
-
-- 富文本 / 编辑器内核 → `html_editor`（18.0 已有，19.0 保留）。
-- 网站构建器 / 片段 → `html_builder`（19.0 新模块）。
-
-### 10.3 动作 `target='inline'` 移除 — CONFIRMED
-
-18.0 `odoo/addons/base/models/ir_actions.py` 里有 1 处 `'inline'`；19.0 为 0。`ir.actions.act_window.target` 只接受 `current` / `new` / `fullscreen` / `main`。扫 XML 与 py 里的 `target='inline'`，改到合法值。
-
-### 10.4 `t-esc` 不是本步的事
-
-19.0 `ir_qweb.py:2491-2492` 仍在打「Found deprecated directive @t-esc … Replace by @t-out」。它自 15.0 起就是弃用状态，两版行为一致。顺手清可以，但**别把它记成 18→19 的断裂**。
+> **本部分收录**：只在企业版仓库中发布的模块族。CE 侧不受影响；EE 在**同名 CE 模型**上加字段这类改动，所有权仍按定义处算（记在第二部分），第三部分只留跨区指针。
 
 ---
 
-## 第 11 章 · HTTP、认证与二进制
+## 第 13 章 · EE 专属
 
-### 11.1 `type='json'` → `type='jsonrpc'` — CONFIRMED（弃用别名）
-
-19.0 `odoo/http.py:815` 有这句：
-
-```
-"Since 19.0, @route(type='json') is a deprecated alias to @route(type='jsonrpc')"
-```
-
-18.0 的 `http.py` 没有这条路径。所以：**19.0 起 `type='json'` 会告警**，线协议不变，JS 侧不用改。
-
-```python
-# 19
-@app.route('/my/endpoint', type='jsonrpc', auth='user')
-def my_endpoint(self): ...
-```
-
-codemod `18.1-02-route-jsonrpc` 会自动改。
-
-### 11.2 `authenticate` 从 classmethod 变成实例方法 — CONFIRMED
-
-| 版本 | 位置 | 签名 |
-|---|---|---|
-| 18.0 | `odoo/addons/base/models/res_users.py:951` | `def authenticate(cls, db, credential, user_agent_env)` |
-| 19.0 | `:784` | `def authenticate(self, credential, user_agent_env)` |
-
-`db` 参数没了——调用方从「传 `request.session.db`」变成「在当前 env 上调用」。自定义登录控制器要同步改。
-
-### 11.3 外部 RPC 弃用（非断裂）
-
-自 19.0 起 XML-RPC / JSON-RPC 端点被标记弃用，但**仍可用**。真正的移除在 20.0 之后。18→19 只是「知道有这么回事」，不要动集成代码。
-
-### 11.4 二进制 / 报表 / 时间
-
-`fields.Binary`、Excel/PDF 渲染、`zoneinfo` 用法在 18→19 无破坏性变化。若报表模板依赖 `web_editor` 的编辑器，见 §10.2。
-
----
-
-## 第 12 章 · EE 专属
-
-### 12.1 `account_disallowed_expenses` → `account_fiscal_categories` — CONFIRMED
+### 13.1 `account_disallowed_expenses` → `account_fiscal_categories` — CONFIRMED
 
 EE 模块移除名单：`account_disallowed_expenses`、`account_disallowed_expenses_fleet`、`l10n_be_account_disallowed_expenses_fleet`、`l10n_be_disallowed_expenses`。
 
@@ -636,11 +693,11 @@ EE 新增：`account_fiscal_categories`、`account_fiscal_categories_fleet`、`l
 
 模型侧：`account.disallowed.expenses.category`、`.rate`、`.report.handler`、`.fleet.report.handler` 全部移除。**这是 EE 会计侧的头号改名**，配套的税率/科目映射数据要重灌。
 
-### 12.2 `account_auto_transfer` → `account_transfer` — CONFIRMED
+### 13.2 `account_auto_transfer` → `account_transfer` — CONFIRMED
 
-18.0 有 `account_auto_transfer`，19.0 无；19.0 新增 `account_transfer`。`account.journal.autocheck_on_post` 字段同时移除（见 §7.2）。
+18.0 有 `account_auto_transfer`，19.0 无；19.0 新增 `account_transfer`。`account.journal.autocheck_on_post` 字段同时移除（见 §10.2）。
 
-### 12.3 `*_contract` 模块族塌缩 — CONFIRMED
+### 13.3 `*_contract` 模块族塌缩 — CONFIRMED
 
 移除（EE）：`hr_contract_reports`、`hr_contract_sign`、`hr_appraisal_contract`、`hr_holidays_contract_gantt`、`hr_work_entry_contract_attendance`、`hr_work_entry_contract_enterprise`、`hr_work_entry_contract_planning`、`hr_work_entry_contract_planning_attendance`、`documents_hr_contract`、`documents_hr_recruitment`、`planning_contract`、`project_enterprise_hr_contract`、`base_automation_hr_contract`、`l10n_be_hr_contract_salary_mobility_budget`。
 
@@ -648,7 +705,7 @@ EE 新增：`account_fiscal_categories`、`account_fiscal_categories_fleet`、`l
 
 规律：**模块名里的 `contract` 中缀被去掉**，因为 `hr.contract` 不再是模型名的锚点。
 
-### 12.4 其它 EE 移除
+### 13.4 其它 EE 移除
 
 `pos_preparation_display`（含 `pos_hr_preparation_display`）、`account_intrastat_services`、`l10n_nl_reports_sbr*`（5 个）、`l10n_in_reports_gstr*`（4 个）、`l10n_it_xml_export`、`l10n_dk_rsu`、`l10n_cz_reports_2025`、`website_sale_shiprocket` 等。
 
@@ -656,9 +713,17 @@ EE 新增：`account_fiscal_categories`、`account_fiscal_categories_fleet`、`l
 
 ---
 
-## 第 13 章 · codemod 与迁移实战清单
+---
 
-### 13.1 运行
+# 跨区域 · 迁移作业
+
+> 清单不按区域拆：一次真实迁移必然同时穿过 Core、CE、EE 三段。读完三部分再来执行这一章。
+
+---
+
+## 第 14 章 · codemod 与迁移实战清单
+
+### 14.1 运行
 
 ```bash
 # dry-run，干净 git 分支上
@@ -675,7 +740,7 @@ CLI 只有这几个参数（`odoo/cli/upgrade_code.py:183-215`）：`--script`�
 
 脚本选择逻辑在 `:132-136`：`from_version <= parse_version(script_name.split('-')[0]) <= to_version`。退出码是 `sys.exit(int(is_dirty))`——**只要有文件被改写就返回 1**，别把它当失败。
 
-### 13.2 19.0 树里真实存在的脚本（全部 9 个）
+### 14.2 19.0 树里真实存在的脚本（全部 9 个）
 
 `odoo/upgrade_code/` 在 19.0 只有这些文件：
 
@@ -698,17 +763,17 @@ CLI 只有这几个参数（`odoo/cli/upgrade_code.py:183-215`）：`--script`�
 
 **19.0 树里没有任何 `19.x-*` 脚本**。社区文章提到的 `19.1-00-t-call`、`19.3-00-account-groups`、`19.4-00-ir-access` 等，在这个分支上并不存在——它们属于发布后再滚动发布的 Online 分支，`--from 18.0` 的纯 CE 升级碰不到。
 
-### 13.3 Codemod 修不了的
+### 14.3 Codemod 修不了的
 
-- `stock.valuation.layer` → `stock.move.value` 的全部代码改造（§6.1）。
+- `stock.valuation.layer` → `stock.move.value` 的全部代码改造（§9.1）。
 - `_sql_constraints` 的**数据侧**（约束要不要重建、旧脏数据要不要先清）。
 - `res.groups` 的 XML 重写（privilege 记录要人写）。
 - `uom` 的换算逻辑重写与数据重建。
 - `web_editor` → `html_editor`/`html_builder` 的 depends 重指向。
 - `kanban-box` → `card`、`target='inline'`、`move.name` → `description_picking`。
-- `hr.contract` → `hr.version` 的继承改写（§8.1）。
+- `hr.contract` → `hr.version` 的继承改写（§11.1）。
 
-### 13.4 Grep 速查
+### 14.4 Grep 速查
 
 ```
 _sql_constraints               → models.Constraint（第 2 章）
@@ -721,23 +786,23 @@ read_group(                    → _read_group / formatted_read_group（第 3.2�
 check_field_access_rights(     → _check_field_access（第 3.3）
 _apply_ir_rules(               → 移除（第 3.4）
 res.groups 的 category_id/users → privilege_id/user_ids（第 4 章）
-uom.category / uom_type / factor_inv → relative_uom_id / relative_factor（第 5.1）
-stock.valuation.layer          → stock.move.value（第 6.1）
-procurement.group / group_id   → origin / sale_id（第 6.3）
-package_level / has_packages   → stock.package（第 6.4）
-move.name                      → move.description_picking（第 6.6）
-account.fiscal.position.tax    → 税标签 / 替代税（第 7.1）
-hr.contract / hr.candidate     → hr.version / hr.applicant（第 8 章）
-sale.order.option / .cancel    → 移除（第 9.1）
-membership                     → 整模块移除（第 9.2）
-kanban-box                     → card（第 9.4）
-depends: web_editor            → html_editor / html_builder（第 10.2）
-target='inline'                → current/new/fullscreen/main（第 10.3）
-type='json' 路由               → jsonrpc（第 11.1）
-authenticate(db, ...)          → authenticate(credential, ...)（第 11.2）
+uom.category / uom_type / factor_inv → relative_uom_id / relative_factor（第 8.1）
+stock.valuation.layer          → stock.move.value（第 9.1）
+procurement.group / group_id   → origin / sale_id（第 9.3）
+package_level / has_packages   → stock.package（第 9.4）
+move.name                      → move.description_picking（第 9.6）
+account.fiscal.position.tax    → 税标签 / 替代税（第 10.1）
+hr.contract / hr.candidate     → hr.version / hr.applicant（第 11 章）
+sale.order.option / .cancel    → 移除（第 12.1）
+membership                     → 整模块移除（第 12.2）
+kanban-box                     → card（第 5.4）
+depends: web_editor            → html_editor / html_builder（第 5.2）
+target='inline'                → current/new/fullscreen/main（第 5.3）
+type='json' 路由               → jsonrpc（第 6.1）
+authenticate(db, ...)          → authenticate(credential, ...)（第 6.2）
 ```
 
-### 13.5 端到端
+### 14.5 端到端
 
 1. **Triage**：`python3 Odoo18to19Migration/scripts/scan_addon.py /path/to/addons`。
 2. **Codemod**：干净分支 + dry-run + 逐文件 `git diff` 审查 + 提交。
@@ -746,18 +811,18 @@ authenticate(db, ...)          → authenticate(credential, ...)（第 11.2）
 5. **校验**：重扫期望 0；`odoo-bin -u <module> --test-tags /<module>`；`--dev=all` 清掉每个 `DeprecationWarning`；最后修 domain `TypeError` 与视图校验错误（最吵）。
 6. **报告**：逐模块汇总 codemod 改动 / 人工编辑（附章节锚点）/ 剩余 `[verify]` / 测试状态。
 
-### 13.6 静默失效清单（最值得警惕的十项）
+### 14.6 静默失效清单（最值得警惕的十项）
 
 1. `_sql_constraints`：只 warning，**不建约束**（第 2 章）。
-2. `uom.uom.factor`：同名，语义从「分类内比值」变成「递归绝对量」（§5.1）。
-3. `stock.move.name`：字段消失，读它不会在加载期报错，只在运行到那行时 `AttributeError`（§6.6）。
-4. `kanban-box`：18.0 告警但能渲染，19.0 兼容分支消失（§9.4）。
-5. `type='json'`：仍工作，只多一条弃用日志——容易在日志噪音里被忽略（§11.1）。
+2. `uom.uom.factor`：同名，语义从「分类内比值」变成「递归绝对量」（§8.1）。
+3. `stock.move.name`：字段消失，读它不会在加载期报错，只在运行到那行时 `AttributeError`（§9.6）。
+4. `kanban-box`：18.0 告警但能渲染，19.0 兼容分支消失（§5.4）。
+5. `type='json'`：仍工作，只多一条弃用日志——容易在日志噪音里被忽略（§6.1）。
 6. `check_field_access_rights` / `toggle_active`：仍可用，弃用警告不阻断（§3.3、§3.4）。
 7. `res.groups.trans_implied_ids` → `all_implied_ids`：读旧名会 `AttributeError`，但只在你真跑那段代码时（§4.1）。
-8. `account.journal.alias_id` → `alias_name`：降维后原「别名可配」的定制逻辑静默退化成固定字符串（§7.2）。
-9. `stock.picking.date`：定时/看板筛选写 `date` 的，19.0 直接 `Invalid field`，但如果只是排序用的 `_order` 字符串则静默退化（§6.5）。
-10. `web_editor`：装不上是硬错误，但若你的模块只是 `assets` 里引了它而没写 depends，表现是**前端资源 404 后界面空白**（§10.2）。
+8. `account.journal.alias_id` → `alias_name`：降维后原「别名可配」的定制逻辑静默退化成固定字符串（§10.2）。
+9. `stock.picking.date`：定时/看板筛选写 `date` 的，19.0 直接 `Invalid field`，但如果只是排序用的 `_order` 字符串则静默退化（§9.5）。
+10. `web_editor`：装不上是硬错误，但若你的模块只是 `assets` 里引了它而没写 depends，表现是**前端资源 404 后界面空白**（§5.2）。
 
 ---
 
@@ -816,18 +881,18 @@ authenticate(db, ...)          → authenticate(credential, ...)（第 11.2）
 
 ## 附录 C · 配套参考表索引
 
-| 参考表 | 覆盖内容 | 对应章节 |
-|---|---|---|
-| `references/runtime-and-orm.md` | 包结构、内部导入、`@api.returns`、`Domain`、`_cr` 族、`read_group`、权限方法、`_read_group` 钩子签名 | 第 1、3 章 |
-| `references/constraints-and-fields.md` | `_sql_constraints` → 表对象、字段属性、`precompute`/`compute_sudo` 实况 | 第 2 章 |
-| `references/security-groups.md` | privilege 模型、字段对照、XML 配方、ACL 红线 | 第 4 章 |
-| `references/uom-and-product.md` | uom 层级化、换算入口、包装与产品字段 | 第 5 章 |
-| `references/inventory-valuation.md` | 估值上移、`product.value`、`procurement.group`、包装与 picking/move 字段 | 第 6 章 |
-| `references/business-models.md` | 会计、人力、销售、会员、邮件、`res.partner` | 第 7、8、9 章 |
-| `references/views-frontend.md` | Owl 红线、`web_editor` 拆分、`kanban-box`、`target='inline'`、`t-esc` 实况 | 第 9.4、10 章 |
-| `references/http-auth-binary.md` | 路由 `jsonrpc`、`authenticate`、外部 RPC、二进制/报表 | 第 11 章 |
-| `references/modules-mapping.md` | CE 51 个移除模块 + EE 63 个移除模块、改名对照、症状索引 | 第 12 章、全篇 |
-| `references/upgrade-code.md` | codemod 用法、19.0 真实脚本清单、必写数据迁移 | 第 13 章 |
+| 参考表 | 覆盖内容 | 对应章节 | 区 |
+|---|---|---|---|
+| `references/runtime-and-orm.md` | 包结构、内部导入、`@api.returns`、`Domain`、`_cr` 族、`read_group`、权限方法、`_read_group` 钩子签名 | 第 1、3 章 | CORE |
+| `references/constraints-and-fields.md` | `_sql_constraints` → 表对象、字段属性、`precompute`/`compute_sudo` 实况 | 第 2 章 | CORE |
+| `references/security-groups.md` | privilege 模型、字段对照、XML 配方、ACL 红线 | 第 4 章 | CORE |
+| `references/uom-and-product.md` | uom 层级化、换算入口、包装与产品字段 | 第 8 章 | CE |
+| `references/inventory-valuation.md` | 估值上移、`product.value`、`procurement.group`、包装与 picking/move 字段 | 第 9 章 | CE |
+| `references/business-models.md` | 会计、人力、销售、会员、邮件、`res.partner` | 第 7、10–12 章 | CE（含 CORE：`res.partner`、`mail.resend`、`sms.resend`） |
+| `references/views-frontend.md` | Owl 红线、`web_editor` 拆分、`kanban-box`、`target='inline'`、`t-esc` 实况 | 第 5 章 | CORE |
+| `references/http-auth-binary.md` | 路由 `jsonrpc`、`authenticate`、外部 RPC、二进制/报表 | 第 6 章 | CORE |
+| `references/modules-mapping.md` | CE 51 个移除模块 + EE 63 个移除模块、改名对照、症状索引 | 第 8–13 章、全篇 | CE+EE |
+| `references/upgrade-code.md` | codemod 用法、19.0 真实脚本清单、必写数据迁移 | 第 14 章（跨区域） | CORE |
 
 ---
 

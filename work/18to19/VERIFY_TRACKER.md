@@ -125,3 +125,36 @@
 | `_check_field_access` 在 19.0 不存在 | 存在于 `orm/models.py:3390`；`_has_field_access` 在 `:3375`，两者并存 |
 
 > 关闭一项请在状态列标 ✅ 并写明取证行号，便于追溯。
+
+---
+
+## E. 三区域重排（本轮结构变更）
+
+本卷由「按主题排序」改成 **Core / CE / EE 三段编排**（规则见
+`MigrationKnowledgeForge/references/cookbook-zoning.md`），机械重编号由
+`MigrationKnowledgeForge/scripts/retrofit_zones.py` 完成，配置在 `work/18to19/zone-layout.json`。
+事实未变，只动顺序、编号与指针。
+
+| 区域 | 章 | 来源（旧章） |
+|---|---|---|
+| Core | 1 框架与运行时 / 2 约束 / 3 ORM / 4 安全 / 5 视图与前端 / 6 HTTP / 7 框架数据模型 | 1 / 2 / 3 / 4 / 10 / 11 / 8.4+9.3 |
+| CE | 8 单位与产品 / 9 库存与估值 / 10 会计 / 11 人力资源 / 12 销售与会员 | 5 / 6 / 7 / 8.1–8.3 / 9.1–9.2 |
+| EE | 13 EE 专属 | 12 |
+| 跨区域 | 14 codemod 与迁移实战清单 | 13 |
+
+三条变更因归属 `base`/`mail` 或视图引擎，从 CE 章节迁入 Core：
+
+| 条目 | 原位置 | 新位置 | 归属依据 |
+|---|---|---|---|
+| `res.partner` 侧字段（`mobile`/`shortcut`/`title` 移除，`main_user_id` 等新增） | 旧 §8.4 | §7.1 | 定义在 `odoo/addons/base/models/res_partner.py` |
+| `mail.resend.*` / `sms.resend.*` 移除 | 旧 §9.3 | §7.2 | `mail` 为基础设施模块 |
+| `kanban-box` 兼容分支移除 | 旧 §9.4 | §5.4 | 改的是视图解析器（`kanban_arch_parser.js`），不是销售业务 |
+
+门禁：
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 三区域结构 | `check_zones.py Odoo_Migration_Cookbook_18_to_19.md` | 0 违例 |
+| 区域对齐 | `work/18to19/check_cookbook_consistency.py` | 63 token 一致；10 份参考表；CE×3 / CE+EE×1 / CORE×6 |
+| Markdown | `check_markdown.py <cookbook>` | 0 issue |
+| 正文零丢失 | 旧/新正文行多重集比对 | 35 处"消失"全部是含引用的行（重映射所致），无内容丢失 |
