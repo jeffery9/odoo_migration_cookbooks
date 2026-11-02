@@ -1,5 +1,7 @@
 # 16→17: no codemod, and where the manual work goes
 
+> Zone: CORE
+
 ## 1. Reality: 16.0 and 17.0 have no `upgrade_code`
 
 ```bash

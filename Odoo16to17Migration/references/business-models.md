@@ -1,5 +1,7 @@
 # Business models that were rewritten or removed (16.0 → 17.0)
 
+> Zone: CE
+
 All rows verified with a CE model-set diff (`16.0` vs `17.0`) plus field-level reads.
 
 ## 1. Products: `product.document` — CONFIRMED

@@ -1,0 +1,46 @@
+{
+  "parts": [
+    {
+      "head": "# 第一部分 · 内核与技术框架（Core）",
+      "lead": "> **本部分收录**：运行环境下限（Python 3.10+）、视图声明语法革命（`attrs`/`states` 硬拒）、ORM 与 Python API（钩子 `(cr, registry)` → `env`、`get_resource_path` → `file_path`、`name_get` 弃用、Python 字段 `states` 失效）、邮件底座（`mail.channel` → `discuss.channel`、`message_post` 语义、`mail.alias.domain`）。这些是**任何 16→17 模块都会命中**的框架级断裂，先于业务域处理。",
+      "chapters": [
+        {"num": 1, "title": "框架与运行时", "src": [[1, [1, 2, 3, 4, 5]]]},
+        {"num": 2, "title": "`attrs`/`states` 硬拒（头号断裂）", "src": [[2, [1, 2, 3, 4, 5, 6, 7]]]},
+        {"num": 3, "title": "ORM 与 Python API", "src": [[3, [1, 2, 3, 4, 5, 6]]]},
+        {"num": 4, "title": "讨论与邮件：`mail.channel` → `discuss.channel`", "src": [[6, [1, 2, 3, 4, 5, 6]]]}
+      ]
+    },
+    {
+      "head": "# 第二部分 · CE 应用（Community 业务域）",
+      "lead": "> **本部分收录**：会计（科目表模板族整体移除）、支付（`payment.icon` → `payment.method`）、业务模型整族重写（`product.document`/`sale.order.discount`/`stock`/`mrp`/`repair`/`hr`/`note`/`sms`/POS）、以及 CE 模块与模型映射总表。这些是**业务定制必看**的 CE 仓库变更。",
+      "chapters": [
+        {"num": 5, "title": "会计：科目表模板族整体移除", "src": [[4, [1, 2, 3, 4, 5]]]},
+        {"num": 6, "title": "支付：`payment.icon` → `payment.method`", "src": [[5, [1, 2, 3, 4]]]},
+        {"num": 7, "title": "业务模型：应用消失与整族重写", "src": [[7, [1, 2, 3, 4, 5, 6, 7, 8, 9]]]},
+        {"num": 8, "title": "模块与模型映射总表（CE）", "src": [[8, [1, 2, 3]]]}
+      ]
+    },
+    {
+      "head": "# 第三部分 · EE 应用（Enterprise 专属）",
+      "lead": "> **本部分收录**：仅 Enterprise 仓库存在的 16→17 破坏性变更（EE 模型移除、财务报表 `*.report.handler` 化）。CE 用户可跳过；EE 定制者必看。",
+      "chapters": [
+        {"num": 9, "title": "EE 模型变更（16→17）", "src": [[8, [4]]]}
+      ]
+    }
+  ],
+  "cross": {
+    "head": "# 跨区域 · 迁移作业",
+    "lead": "> **本部分收录**：跨三区域的迁移作业——零 `upgrade_code` codemod 的现实与 `migrations/17.0/` 数据迁移、端到端实战清单、全局症状→修复索引。",
+    "chapter": {
+      "num": 10,
+      "title": "迁移作业：手动迁移、扫描清单与症状索引",
+      "src": [[9, [1, 2, 3, 4]], [10, [1, 2, 3]], [8, [5]]]
+    }
+  },
+  "zero_insert": {
+    "before": 1,
+    "title": "三区域账本（Zone ledger）",
+    "text": "| 区域 | 章节区间 | 章数 | 变更条目 | 先读理由 |\n|---|---|---|---|---|\n| 一 · Core（技术框架） | 1–4 | 4 | 24 | 运行时/视图/ORM/邮件底座，任何模块必命中 |\n| 二 · CE 应用（Community 业务域） | 5–8 | 4 | 21 | 会计/支付/业务模型/模块映射，业务定制必看 |\n| 三 · EE 应用（Enterprise 专属） | 9–9 | 1 | 12 | EE 报表 handler 化等专属断裂 |\n\n> 判据（四步，命中即止）：① 符号种类——包/导入/导出、运行环境下限、ORM·安全·视图·HTTP 引擎 API、字段参数、视图类型、`ir.*` 模型、CLI/codemod → Core；② 基础设施模块 `base`/`web*`/`mail` → Core（虽在 addons 目录）；③ 仓库——目标树 EE-only → EE，否则 CE；④ 兜底 CE。跨区章节收尾三区域都要用到的作业与索引。"
+  },
+  "zero_shift": {"1": 2, "2": 3, "3": 4, "4": 5, "5": 6}
+}

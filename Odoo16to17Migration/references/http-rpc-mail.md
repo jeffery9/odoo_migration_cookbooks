@@ -1,5 +1,7 @@
 # HTTP / RPC, mail and discuss (16.0 → 17.0)
 
+> Zone: CORE
+
 ## 1. `mail.channel` → `discuss.channel` — the biggest missed break
 
 ```python

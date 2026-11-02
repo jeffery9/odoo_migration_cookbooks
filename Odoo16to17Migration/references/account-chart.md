@@ -1,5 +1,7 @@
 # Accounting: chart templates and invoice sending (16.0 → 17.0)
 
+> Zone: CE
+
 ## 1. The `*.template` model family is gone — CONFIRMED
 
 Model-set diff (CE, 16.0 vs 17.0) — these 16.0 models have no 17.0 counterpart:

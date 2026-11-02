@@ -1,5 +1,7 @@
 # ORM and Python API (16.0 → 17.0)
 
+> Zone: CORE
+
 Source-verified against the `16.0` / `17.0` branches.
 
 ## 1. Module hooks: `(cr, registry)` → `env`

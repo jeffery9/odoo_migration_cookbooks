@@ -45,6 +45,20 @@ TOKENS = [
     "bootstrap", "jquery", "werkzeug",
 ]
 
+# Zone-alignment contract: every reference file must declare a `> Zone:` header
+# (within its first 6 lines) using only the valid tokens below (combinable with +).
+VALID_ZONE_TOKENS = {"CORE", "CE", "EE"}
+ZONE_HEADER_RE = None  # lazy import re inside helper to keep stdlib-only clarity
+
+
+def parse_zone(line: str):
+    """Return the set of zone tokens declared on a '> Zone: ...' line, or empty set."""
+    import re
+    m = re.match(r">\s*Zone:\s*(.+)", line.strip())
+    if not m:
+        return set()
+    return {t.strip().upper() for t in m.group(1).split("+") if t.strip()}
+
 
 def main():
     if not COOKBOOK.exists():
@@ -85,6 +99,28 @@ def main():
         print(f"\n[FAIL] reference files NOT cited in cookbook ({len(orphan)}):")
         for s in orphan:
             print(f"   - references/{s}.md")
+
+    # Zone-header alignment: every reference must declare a valid > Zone: header
+    # within its first 6 lines, and the cookbook must itself carry the §0.1 ledger.
+    for f in ref_files:
+        text = f.read_text(encoding="utf-8")
+        head = text.splitlines()[:6]
+        zone_line = next((ln for ln in head if ln.strip().startswith("> Zone:")), None)
+        if zone_line is None:
+            ok = False
+            print(f"\n[FAIL-zone] reference '{f.name}' has no '> Zone:' header")
+            continue
+        tokens = parse_zone(zone_line)
+        if not tokens:
+            ok = False
+            print(f"\n[FAIL-zone] reference '{f.name}' has empty Zone")
+        for tok in tokens:
+            if tok not in VALID_ZONE_TOKENS:
+                ok = False
+                print(f"\n[FAIL-zone] reference '{f.name}' invalid Zone token '{tok}'")
+    if "### 0.1" not in cookbook and "0.1 三区域" not in cookbook and "三区域账本" not in cookbook:
+        ok = False
+        print("\n[FAIL-zone] cookbook missing §0.1 three-zone ledger")
 
     if ok:
         print(f"\nPASS: all {len(TOKENS)} tokens present in BOTH cookbook and "

@@ -58,6 +58,24 @@ Odoo16to17Migration/
     └── normalize_markdown.py
 ```
 
+## Zones (Core / CE / EE)
+
+The cookbook `Odoo_Migration_Cookbook_16_to_17.md` is partitioned into three zones
+(see its §0.1 ledger). Every `references/*.md` carries a `> Zone:` header declaring
+which zone(s) it supports:
+
+| Zone | Cookbook chapters | Tagged references |
+|---|---|---|
+| **Core**（技术框架） | 第 1–4 章（框架/视图QWeb/`attrs`·`states`/ORM/讨论与邮件） | `views-qweb.md` · `orm-api.md` · `http-rpc-mail.md` · `security.md` · `upgrade-code.md` |
+| **CE**（Community 业务域） | 第 5–8 章（会计/支付/业务模型/模块映射） | `account-chart.md` · `payment-methods.md` · `business-models.md` · `modules-mapping.md` |
+| **EE**（Enterprise 专属） | 第 9 章（EE 模型变更） | `modules-mapping.md` §5（Enterprise-side removals） |
+| **跨区**（Cross-zone） | 第 10 章（迁移作业/扫描清单/症状索引） | `upgrade-code.md` · `modules-mapping.md` §6 |
+
+> `modules-mapping.md` spans CE + EE (its `> Zone: CE+EE` header reflects that it covers
+> both Community module removals and Enterprise-only model removals). `upgrade-code.md`
+> is framework tooling (`> Zone: CORE`) even though the cookbook cites it from the
+> cross-zone 第 10 章.
+
 ## Quick start
 
 ```bash

@@ -1,5 +1,7 @@
 # Modules and models: what moved, merged or vanished (16.0 → 17.0)
 
+> Zone: CE+EE
+
 All tables come from a module-directory diff and a model-set diff between the `16.0` and
 `17.0` branches (CE unless stated). The "framework only" reading of the OCA guide is
 **wrong for 16→17**: 33 CE modules disappear and 55 CE models have no counterpart.
