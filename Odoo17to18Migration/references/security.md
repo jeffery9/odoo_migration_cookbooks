@@ -1,5 +1,7 @@
 # Security & `res.groups` (17 → 18)
 
+> Zone: CORE (EE rows: documents.access)
+
 > 17→18 does **not** change the security file format or the `res.groups` data
 > model. The `privilege_id` refactor and `ir.access.csv` conversion belong to
 > 19.0 / 20.0 — do not apply them here.

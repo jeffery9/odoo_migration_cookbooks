@@ -1,5 +1,7 @@
 # 18→19 安全：`res.groups` privilege 重构
 
+> Zone: CORE
+
 覆盖：`res.groups` / `res.users` 组字段改名、新模型 `res.groups.privilege`、XML 写法、ACL 文件红线。
 
 ## 1. 文件结构变化

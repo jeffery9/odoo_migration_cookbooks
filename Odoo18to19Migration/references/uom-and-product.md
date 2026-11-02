@@ -1,5 +1,7 @@
 # 18→19 单位与产品
 
+> Zone: CE
+
 覆盖：`uom` 层级化重写、`uom.category` 移除、`factor` 语义变化、`product.packaging` 移除、`product.template` 字段。
 
 ## 1. 模型存废

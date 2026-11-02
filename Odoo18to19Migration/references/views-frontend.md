@@ -1,5 +1,7 @@
 # 18→19 视图与前端
 
+> Zone: CORE
+
 覆盖：Owl（**本步未变**）、`web_editor` 拆分、`kanban-box` 兼容分支移除、`target='inline'` 移除、`t-esc` 实况。
 
 ## 1. Owl：18.0 与 19.0 是同一份字节（红线）

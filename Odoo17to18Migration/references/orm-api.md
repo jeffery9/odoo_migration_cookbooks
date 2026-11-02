@@ -1,5 +1,7 @@
 # ORM & model API (17 → 18)
 
+> Zone: CORE
+
 ## 1. `name_get()` removed — CONFIRMED
 
 ```

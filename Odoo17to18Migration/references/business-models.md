@@ -1,5 +1,7 @@
 # Business models: product, stock, mrp, cron, accounting, EE (17 → 18)
 
+> Zone: CE+EE (CORE rows: ir.cron)
+
 All entries verified against `17.0` vs `18.0` sources. Field lists were extracted
 per file and then cross-checked at model level (file splits produce false
 "removals").

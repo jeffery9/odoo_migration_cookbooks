@@ -1,5 +1,7 @@
 # HTTP, RPC, mail, devices (17 → 18)
 
+> Zone: CORE
+
 ## 1. Routes: `type='json'` is still the value in 18.0 — NOT a 17→18 change
 
 ```

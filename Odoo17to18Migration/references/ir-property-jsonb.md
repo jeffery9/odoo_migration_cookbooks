@@ -1,5 +1,7 @@
 # `ir.property` removed → company-dependent fields become jsonb (17 → 18)
 
+> Zone: CORE
+
 ## 1. The model is gone — CONFIRMED
 
 ```

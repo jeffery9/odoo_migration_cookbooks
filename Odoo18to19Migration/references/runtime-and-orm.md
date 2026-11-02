@@ -1,5 +1,7 @@
 # 18→19 运行时与 ORM 迁移表
 
+> Zone: CORE
+
 覆盖：`odoo` 包结构、框架内部导入、`@api.returns`、`Domain`、记录级旧属性、`read_group` 家族、字段权限、`toggle_active` / `_apply_ir_rules`、`_read_group_*` 钩子签名。
 
 所有行号来自本地分支：CE 18.0 / 19.0。取证方式见 `work/18to19/RESEARCH_SOURCES.md`。

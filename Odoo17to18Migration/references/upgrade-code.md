@@ -1,5 +1,7 @@
 # upgrade_code codemods and data migrations (17 → 18)
 
+> Zone: CORE
+
 ## 1. Running the codemod
 
 `odoo-bin upgrade_code` is Odoo's bundled source-rewrite tool. For 17→18 it is run

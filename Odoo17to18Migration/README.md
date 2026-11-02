@@ -21,21 +21,41 @@ root `../README.md`). The 18→19 member lives in `../Odoo18to19Migration/`.
 | 4 | EE budget family rewritten (`crossovered.budget` → `budget.analytic`) | whole-family rewrite | EE users, budget report customisations |
 | 5 | product type refactor (`detailed_type` gone, `is_storable`, `type='combo'`) | field semantics | product / stock / sales / e-commerce |
 
+## Zones (Core / CE / EE)
+
+The companion cookbook is split into three parts, and these tables mirror them so a
+question can be routed without opening all nine files. See
+`MigrationKnowledgeForge/references/cookbook-zoning.md` for the classification rules
+(`base`, `web` and `mail` are **Core** even though they live in an addons directory,
+which is why `ir.cron` and the `mail.*` rows sit in Core, not in the manufacturing or
+business chapter).
+
+| Zone | Cookbook part | Chapters | Reference files |
+|---|---|---|---|
+| CORE | 第一部分 · 内核与技术框架 | 1–6 | `ir-property-jsonb`, `orm-api`, `views-list`, `http-rpc-mail`, `upgrade-code`, `security` |
+| CE | 第二部分 · CE 应用 | 7–10 | `payment-modules`, `business-models` (CE rows), `modules-mapping` |
+| EE | 第三部分 · EE 应用 | 11 | `business-models` (EE rows), `modules-mapping`, `security` (`documents.access`) |
+| cross-zone | 跨区域 · 迁移作业 | 12 | — (the playbook only) |
+
+Rule of thumb: a scanner hit on a framework API sends you to a CORE file; a hit on a
+model or field defined in a business module sends you to a CE file; EE-only modules go
+to the EE rows of `business-models` / `modules-mapping`.
+
 ## Contents
 
 ```
 Odoo17to18Migration/
 ├── SKILL.md                      # frontmatter + blast-radius ranking + workflow + hard rules
 ├── references/                   # progressive-disclosure tables (source-verified)
-│   ├── views-list.md             # tree→list: 5 places, codemod gaps, DB rows, kanban-box, frontend
-│   ├── orm-api.md                # name_get + deprecation test, _search_display_name, access APIs, _has_cycle, aggregator, inselect
-│   ├── ir-property-jsonb.md      # ir.property removal, jsonb storage, field constraints, data-migration recipe
-│   ├── business-models.md        # product/combo, mrp.document, stock.move, ir.cron, account.move, EE budget + documents
-│   ├── payment-modules.md        # 5 provider modules removed, provider/tx field drops, 3 module merges
-│   ├── http-rpc-mail.md          # route type unchanged in 18.0, res.device, mail.push, mail.shortcode
-│   ├── modules-mapping.md        # rename table + depends removals + 26-row symptom index
-│   ├── security.md               # ACL file/groups unchanged; ACL rows for renamed models
-│   └── upgrade-code.md           # codemod usage, the 5 data migrations, migration skeleton
+│   ├── views-list.md             # CORE  tree→list: 5 places, codemod gaps, DB rows, kanban-box, frontend
+│   ├── orm-api.md                # CORE  name_get + deprecation test, _search_display_name, access APIs, _has_cycle, aggregator, inselect
+│   ├── ir-property-jsonb.md      # CORE  ir.property removal, jsonb storage, field constraints, data-migration recipe
+│   ├── business-models.md        # CE+EE product/combo, mrp.document, stock.move, account.move, EE budget + documents (ir.cron row is CORE)
+│   ├── payment-modules.md        # CE    5 provider modules removed, provider/tx field drops, 3 module merges
+│   ├── http-rpc-mail.md          # CORE  route type unchanged in 18.0, res.device, mail.push, mail.shortcode
+│   ├── modules-mapping.md        # CE+EE rename table + depends removals + 26-row symptom index
+│   ├── security.md               # CORE  ACL file/groups unchanged; ACL rows for renamed models
+│   └── upgrade-code.md           # CORE  codemod usage, the 5 data migrations, migration skeleton
 └── scripts/
     ├── scan_addon.py             # stdlib scanner, 30 rules, CI-friendly exit code
     ├── check_markdown.py         # markdown compatibility linter for these docs
