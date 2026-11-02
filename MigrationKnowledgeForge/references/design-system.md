@@ -32,5 +32,23 @@ Cover: full-panel dark gradient (`#0e1720 → #253443`), gold rule, 27pt cream
 title lines, italic gold subtitle, mono letterspaced edition line, bottom block
 (authors/notes) pinned by fixed margin. TOC: gold number column 55pt + ruled entries.
 
+## Zone part dividers (three parts: Core / CE / EE)
+
+The three-zone structure (`cookbook-zoning.md`) gets one visual treatment, used
+identically three times — never a new colour per zone, or the book starts looking
+like three books:
+
+| Element | Spec |
+|---|---|
+| Part page | full-page dark panel (same gradient as the cover), `PART I / II / III` in mono 9.8pt letterspaced gold above the title |
+| Part title | 20pt cream, one line per language line; zone word (`Core` / `CE` / `EE`) in italic gold on the second line |
+| Part scope note | 10.5pt `#d8cfc0`, max three lines, never a table |
+| In-flow part marker (TOC + running head) | `PART I · CORE` in mono smallcaps gold, 0.7pt `#d8cfc0` rule beneath |
+| Cross-zone part | same panel, `PART IV` replaced by `CROSS-ZONE` — it is not a fourth zone |
+
+Zone ledger table (`第 0 章`) uses the standard table style; the `区域` column may
+carry a 2pt gold left border per row, and nothing else changes.
+
+
 Fonts must be installed for WeasyPrint (fontconfig): Libre Baskerville (variable
 ttf) + IBM Plex Mono; register via `/usr/local/share/fonts` + `fc-cache`.

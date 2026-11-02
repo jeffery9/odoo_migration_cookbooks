@@ -28,6 +28,12 @@ point into `references/`, never duplicate them.
 
 - One topic per file; tables carry a **provenance column** (`src` cites the tree
   file, `doc`, `rec`, `EE`).
+- Each file declares its cookbook zone on line 2 — `> Zone: CORE`, `> Zone: CE`,
+  `> Zone: EE`, `> Zone: CE+EE`, or `> Zone: CE (CORE rows: …)` when a few rows belong
+  to another zone (see `cookbook-zoning.md` §8). New files use `core-*.md` / `ce-*.md` /
+  `ee-*.md`; legacy names may stay when renaming would break inbound links.
+- The Skill `README.md` ships a `reference → zone → cookbook chapter` table, so an agent
+  routes a question to the right file without opening all of them.
 - Cross-link rows to sibling skills/volumes instead of copying them.
 - Markdown strictness: after editing, run
   `python3 scripts/normalize_markdown.py references/*.md SKILL.md README.md`
@@ -47,7 +53,9 @@ point into `references/`, never duplicate them.
 
 1. `check_markdown.py` → 0. 2. scanner on a deliberately-broken demo addon → all
    seeded patterns hit. 3. scanner on a clean addon → exit 0. 4. SKILL.md
-   frontmatter parses as YAML.
+   frontmatter parses as YAML. 5. the pair's cookbook passes `check_zones.py` → 0
+   violations (three parts, ledger, contiguous sections) before the Skill is forged —
+   a Skill compressed from an unzoned book inherits the wrong structure.
 
 ## Version-specific notes & big jumps
 
