@@ -170,6 +170,9 @@ Mechanical rules (enforced by `scripts/check_zones.py`, §8):
    numbered chapter (the migration playbook — it spans all three zones by nature).
 6. Appendices come after every chapter, in `A, B, C` order.
 7. No duplicated chapter titles.
+8. A part divider's lead-in blockquote must be followed by a **blank line** before the
+   `---` that closes the part header — `text` immediately followed by `---` is a setext
+   heading in CommonMark, which silently turns the intro paragraph into an `h2`.
 
 Sections may **not** sit directly under a part divider: every piece of content
 belongs to a numbered chapter, so cross-references stay stable (`§8.3`).
