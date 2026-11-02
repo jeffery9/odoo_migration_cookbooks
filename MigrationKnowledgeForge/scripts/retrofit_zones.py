@@ -189,7 +189,7 @@ def main():
     zi = layout.get('zero_insert') or {}
 
     pieces = [remap(preamble), '']
-    zblk = chapters[0]
+    zblk = blocks[0]  # first chapter block is the intro (becomes 第 0 章)
     zbody = split_sections(zblk[3])
     pieces.append(f'## 第 0 章 · {zblk[2]}')
     pieces.append('')
