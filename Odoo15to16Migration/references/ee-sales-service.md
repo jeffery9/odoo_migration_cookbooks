@@ -1,5 +1,7 @@
 # Reference: EE subscription, appointment & rental pricing (15 → 16)
 
+> Zone: EE
+
 Scope: **15.0 → 16.0, Enterprise only.** CE users can skip this file. These are the
 EE-side rewrites where a prefix swap is not enough — the model is gone and a different
 model takes over its job.

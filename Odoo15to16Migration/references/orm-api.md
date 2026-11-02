@@ -1,5 +1,7 @@
 # Reference: ORM & Python API (15 → 16)
 
+> Zone: CORE
+
 Scope: **15.0 → 16.0 only.** Everything here was verified by diffing `15.0` against
 `16.0` in the local CE repo; line numbers are the evidence.
 

@@ -1,5 +1,7 @@
 # Reference: Payment restructure & coupon→loyalty (15 → 16)
 
+> Zone: CE
+
 Scope: **15.0 → 16.0 only.** Do NOT flag 16→17 concerns here (attrs/states, tree→list,
 name_get, get_resource_path) — those belong to the 16→17 skill.
 

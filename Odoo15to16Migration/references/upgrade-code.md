@@ -1,5 +1,7 @@
 # Reference: upgrade_code codemods (15 → 16)
 
+> Zone: CORE
+
 ## Reality: 16.0 has ZERO codemods — CONFIRMED (source)
 
 `odoo/upgrade_code/` does not exist in the 16.0 branch. Directory probe across refs:

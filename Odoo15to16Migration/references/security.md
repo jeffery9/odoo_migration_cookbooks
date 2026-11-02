@@ -1,5 +1,7 @@
 # Reference: Security & res.groups (15 → 16)
 
+> Zone: CORE
+
 Scope: **15.0 → 16.0 only.**
 
 ## Conclusion: security model is UNCHANGED in 15→16
