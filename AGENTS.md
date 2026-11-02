@@ -58,7 +58,9 @@
    `MigrationKnowledgeForge/references/pair-instantiation.md`。
 2. `python3 MigrationKnowledgeForge/scripts/branch_diff.py --repo odoo/odoo --a 17.0 --b 18.0 --pairs "…" --kind defs|exports|classes|grep`
 3. 用 `references/source-diff-mining.md` 的 **S1–S6 信源优先级**确认每条候选变更。
-4. **先写 Cookbook**（pipeline C，单卷）。
+4. **先写 Cookbook**（pipeline C，单卷）。写作前先把变更分成**三个区域**：
+   **Core（技术框架，含 `base`/`web`/`mail`）→ CE 应用 → EE 应用**，判据与标题契约见
+   `MigrationKnowledgeForge/references/cookbook-zoning.md`；一条变更只写一次，其他区域只留指针。
 5. **再写 Skill**（pipeline D，`MigrationKnowledgeForge/scripts/skill_scaffold.py`）。
 6. 把研究来源 / 待核实追踪 / 一致性脚本归档到 `work/<version>/`。
 7. 在根 `README.md` 的版本矩阵登记状态。
@@ -75,6 +77,9 @@
   `references/` 目录加载，不硬编码文件名。
 - **溯源锚点必带**：每一行变更都引用 PR# / Changelog / codemod 脚本名 / 文件路径。
 - **Cookbook 与 Skill 不得漂移**：修订后跑 `work/<version>/` 的一致性脚本（双向覆盖校验）。
+- **三区域结构**：Cookbook 的变更章节必须落在 Core / CE / EE 三个部分之一，`第 0 章` 有区域账本，
+  章号连续、小节号 `### C.n` 与所属章一致且不留空洞；`base`/`web`/`mail` 一律归 Core
+  （它们住在 addons 目录里，但每个业务模型都继承它们的模型）。
 
 ---
 
@@ -86,13 +91,15 @@
 | `skill_scaffold.py` | 生成新技能骨架（含 QA 脚本） |
 | `pdf_extract.py` / `booklib.py` / `verify_pdf.py` | 裁切 PDF 修复 → 重排 → 溢出校验（0 越界 span） |
 | `check_markdown.py` / `normalize_markdown.py` | Markdown 严格渲染兼容性 lint（须 0 issue） |
+| `check_zones.py` | Cookbook 三区域结构门禁：三个部分、区域账本、章号/小节号连续性（`--self-test` 自检） |
 
 ---
 
 ## 6. 质量门禁（交付前必须全绿）
 
-- **Cookbook**：单卷；覆盖 X→Y 破坏面；版本作用域已核对；`[verify]`/`[EE-verify]` 已标；
-  附溯源附录；渲染后 `verify_pdf.py` ⇒ 0 溢出 span。
+- **Cookbook**：单卷；覆盖 X→Y 破坏面；**三区域（Core/CE/EE）+ 区域账本 + 单一跨区域章**；
+  版本作用域已核对；`[verify]`/`[EE-verify]` 已标；附溯源附录；`check_zones.py` ⇒ 0 违例；
+  渲染后 `verify_pdf.py` ⇒ 0 溢出 span。
 - **Skill**：`references/` 与 Cookbook 同源；每行带溯源锚点；`upgrade_code` 清单真实生效；
   `check_markdown.py` ⇒ 0；扫描器 clean-addon ⇒ exit 0；一致性脚本 ⇒ 无漂移。
 

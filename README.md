@@ -239,7 +239,7 @@ odoo_migration/
 
 | 技能目录 | 覆盖 | 状态 |
 |---|---|---|
-| `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（`SKILL.md` 20.2.0 + `README.md` + **11 份参考表** + 66 条代码规则 / 118 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_19_to_20.md`，14 章 + 3 附录） |
+| `Odoo19to20Migration/` | 19.0 → 20.0 | ✅ 已完成（`SKILL.md` 20.3.0 + `README.md` + **11 份参考表**（每份带 `> Zone:` 声明）+ 66 条代码规则 / 118 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_19_to_20.md`，**14 章 / 三区域 + 3 附录**） |
 | `Odoo18to19Migration/` | 18.0 → 19.0 | ✅ 已完成（`SKILL.md` 19.1.0 + `README.md` + **10 份参考表** + 49 条代码规则 / 39 条 depends 规则扫描器；配套 `Odoo_Migration_Cookbook_18_to_19.md`） |
 | `Odoo17to18Migration/` | 17.0 → 18.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、30 条规则的扫描器 + 17 条依赖规则；配套 `Odoo_Migration_Cookbook_17_to_18.md`） |
 | `Odoo16to17Migration/` | 16.0 → 17.0 | ✅ 已完成（含 `README.md`、`SKILL.md`、9 份参考表、定制扫描器；配套 `Odoo_Migration_Cookbook_16_to_17.md`） |
@@ -257,7 +257,7 @@ odoo_migration/
 
 > 首个落地实现是 `Odoo19to20Migration/`，其结构作为后续版本的参考范式。各技能共用同一套版本无关扫描器（`scripts/scan_addon.py` 等），各自维护独立的 `references/` 映射表。
 
-> **构建方法论（元技能）**见 [`MigrationKnowledgeForge/`](./MigrationKnowledgeForge/SKILL.md)：从 19→20 实践提炼、并融合各版本对经验的"如何造版本迁移产物"可复用 meta-skill。核心契约：**每个版本对产出两份产物（先 Cookbook 后 Skill）**；内含来源优先级 S1–S6、`work/<version>/` 中间产物归档、`branch_diff.py` 源码挖差、`skill_scaffold.py` 技能骨架等流水线。**该技能只放方法论，不放任何 Odoo 版本事实**——分支结构、变更归属、反例一律在 [`Odoo_Version_Knowledge.md`](./Odoo_Version_Knowledge.md)，元技能只引用。新增任一版本对（如 18→19 / 17→18 / … / 5→6）时按此执行即可。
+> **构建方法论（元技能）**见 [`MigrationKnowledgeForge/`](./MigrationKnowledgeForge/SKILL.md)：从 19→20 实践提炼、并融合各版本对经验的"如何造版本迁移产物"可复用 meta-skill。核心契约：**每个版本对产出两份产物（先 Cookbook 后 Skill）**，且 Cookbook 的变更章节必须落在 **三个区域**——Core（技术框架，含 `base`/`web`/`mail`）/ CE 应用 / EE 应用，由 `MigrationKnowledgeForge/scripts/check_zones.py` 机械校验（三部分、区域账本、章号与小节号连续性）；内含来源优先级 S1–S6、`work/<version>/` 中间产物归档、`branch_diff.py` 源码挖差、`skill_scaffold.py` 技能骨架等流水线。**该技能只放方法论，不放任何 Odoo 版本事实**——分支结构、变更归属、反例一律在 [`Odoo_Version_Knowledge.md`](./Odoo_Version_Knowledge.md)，元技能只引用。新增任一版本对（如 18→19 / 17→18 / … / 5→6）时按此执行即可。
 
 **18→19 工作流**：扫描（triage）→ 跑 codemod（`upgrade_code --from 18.0`，从 19.0 安装运行；无 `-m`，用 `--glob`；退出码 1 表示有文件被改写）→ 应用 `Odoo18to19Migration/references/` 人工映射 → **写 `migrations/19.0/` 数据迁移**（估值、权限组、单位三条必做，无厂商脚本）→ 校验（重扫 0 + `-u` + 测试 + 清 DeprecationWarning）→ 出报告。
 
