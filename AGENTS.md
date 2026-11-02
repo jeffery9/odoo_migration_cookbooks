@@ -61,6 +61,8 @@
 4. **先写 Cookbook**（pipeline C，单卷）。写作前先把变更分成**三个区域**：
    **Core（技术框架，含 `base`/`web`/`mail`）→ CE 应用 → EE 应用**，判据与标题契约见
    `MigrationKnowledgeForge/references/cookbook-zoning.md`；一条变更只写一次，其他区域只留指针。
+   改造既有旧卷用 `scripts/retrofit_zones.py --layout work/<ver>/zone-layout.json --book … --dry-run`，
+   脚本只动顺序/编号/指针，事实仍需人工复核。
 5. **再写 Skill**（pipeline D，`MigrationKnowledgeForge/scripts/skill_scaffold.py`）。
 6. 把研究来源 / 待核实追踪 / 一致性脚本归档到 `work/<version>/`。
 7. 在根 `README.md` 的版本矩阵登记状态。
@@ -92,6 +94,7 @@
 | `pdf_extract.py` / `booklib.py` / `verify_pdf.py` | 裁切 PDF 修复 → 重排 → 溢出校验（0 越界 span） |
 | `check_markdown.py` / `normalize_markdown.py` | Markdown 严格渲染兼容性 lint（须 0 issue） |
 | `check_zones.py` | Cookbook 三区域结构门禁：三个部分、区域账本、章号/小节号连续性（`--self-test` 自检） |
+| `retrofit_zones.py` | 把按主题排序的旧卷改造成三区域：按 layout 重编号、重映射 `§N.M`/`第 N 章`、插入分隔符（先 `--dry-run`） |
 
 ---
 
@@ -101,7 +104,8 @@
   版本作用域已核对；`[verify]`/`[EE-verify]` 已标；附溯源附录；`check_zones.py` ⇒ 0 违例；
   渲染后 `verify_pdf.py` ⇒ 0 溢出 span。
 - **Skill**：`references/` 与 Cookbook 同源；每行带溯源锚点；`upgrade_code` 清单真实生效；
-  `check_markdown.py` ⇒ 0；扫描器 clean-addon ⇒ exit 0；一致性脚本 ⇒ 无漂移。
+  `check_markdown.py` ⇒ 0；扫描器 clean-addon ⇒ exit 0；一致性脚本 ⇒ 无漂移，且
+  **区域对齐**（附录 C 的「区」列 = 各文件头的 `> Zone:`）。
 
 ---
 

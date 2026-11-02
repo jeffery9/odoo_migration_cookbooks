@@ -135,8 +135,7 @@ later one, so readers must meet it first.
 security engine → view/frontend engine → HTTP/binary/report engine →
 `base`/`web`/`mail` data models → tooling.
 
-**CE** — product/uom → stock/mrp → purchase/sale → account/payment/bank → hr →
-website/marketing → remaining module churn.
+**CE** — `uom`/`product` → stock/mrp → account/payment/bank → hr → sale/website/marketing → remaining module churn.
 
 **EE** — by module family, families that rename wholesale first (FSM/planning, AI,
 payroll, EE accounting), then the residual module list.
@@ -198,11 +197,12 @@ cross-zone chapter or the appendices.
 The Skill is the cookbook's compression, so the zone split must survive the
 compression:
 
-- Each `references/*.md` declares its zone on line 2: `> Zone: CORE`, `> Zone: CE`,
-  `> Zone: EE`, or `> Zone: CE+EE` when one file covers both application layers.
-  A file that carries a handful of rows from another zone declares it inline
-  (`> Zone: CE (CORE rows: res.bank, res.partner.bank)`); when the cross-zone share
-  is large enough that a reader would open the file for the wrong reason, split it.
+- Each `references/*.md` declares its zone in a blockquote right under the title:
+  `> Zone: CORE`, `> Zone: CE`, `> Zone: EE`, or `> Zone: CE+EE` when one file covers
+  both application layers. A file that carries a handful of rows from another zone
+  declares it inline (`> Zone: CE (CORE rows: res.bank, res.partner.bank)`); when the
+  cross-zone share is large enough that a reader would open the file for the wrong
+  reason, split it.
 - New files use `core-*.md` / `ce-*.md` / `ee-*.md`. Legacy filenames may stay when
   renaming would break inbound links; the header declaration then carries the zone.
 - Each Skill `README.md` ships a `reference → zone → cookbook chapter` table so an
@@ -214,7 +214,9 @@ compression:
 ## 9. QA gate — `scripts/check_zones.py`
 
 ```bash
-python3 scripts/check_zones.py Odoo_Migration_Cookbook_19_to_20.md   # exit 1 on violations
+# the three zoned volumes; exit 1 on any violation
+python3 scripts/check_zones.py Odoo_Migration_Cookbook_17_to_18.md \
+    Odoo_Migration_Cookbook_18_to_19.md Odoo_Migration_Cookbook_19_to_20.md
 python3 scripts/check_zones.py --self-test                           # gate the gate
 ```
 
@@ -224,8 +226,33 @@ that violates its own structure contract is not shippable, however good the fact
 
 ## 10. Retrofitting old pairs
 
-Zoning is mandatory for pairs authored from now on. Earlier pairs stay
-topic-ordered unless someone is already editing them; retrofitting is a mechanical
-renumber (map chapters, remap every `§N.M` reference, insert three part dividers,
-add the ledger) and must be done in one commit so no intermediate state ships a
-half-renumbered book.
+Zoning is mandatory for every pair in this workspace; the 19→20, 18→19 and 17→18 books are
+all zoned. Retrofitting is a mechanical renumber, and `scripts/retrofit_zones.py` does the
+whole of it:
+
+```bash
+python3 scripts/retrofit_zones.py --layout work/18to19/zone-layout.json \
+    --book Odoo_Migration_Cookbook_18_to_19.md --dry-run   # inspect first
+python3 scripts/retrofit_zones.py --layout work/18to19/zone-layout.json \
+    --book Odoo_Migration_Cookbook_18_to_19.md
+```
+
+The layout file names, for every new chapter, which old chapter/sections feed it
+(`"src": [[8, [4]], [9, [3]]]` lifts §8.4 and §9.3 out of two business chapters into one
+new Core chapter). The script then:
+
+1. derives `(old chapter, old section) → (new chapter, new section)` from the layout, so
+   nothing is renumbered by hand;
+2. remaps **every** cross-reference on the *old* text — `§N.M`, `§N`, `第 N.M 节`,
+   `第 N.M`, `第 N 章` — before any new text exists, which is what stops a reference into
+   the new `§7.2` from being remapped a second time;
+3. inserts the part dividers, the `第 0 章` ledger and any chapter intros;
+4. leaves facts untouched: only order, numbering and pointers move.
+
+Two things it cannot do, both of which need a human pass afterwards: enumerated
+references (`第 7、8、9 章`, `第 4–9 章`) and prose that names a chapter's former scope.
+Diff the old and new body lines as a set — every line that "disappears" must be one that
+carried a reference. Then run `check_zones.py`, `check_markdown.py` and the pair's
+`check_cookbook_consistency.py` (which now also cross-checks the zone columns).
+
+Do the retrofit in **one commit** so no intermediate state ships a half-renumbered book.
