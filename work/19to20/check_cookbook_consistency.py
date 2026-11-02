@@ -6,12 +6,15 @@
 
 与 18to19 版本的区别：TOKENS 按"断裂类型"分组，而不是按章节顺序罗列——19->20
 的头号断裂是安全模型重写，其次是人力与视图层，分组能让漂移一眼定位到责任章节。
+本轮新增第 4 项：**区域一致性**——Cookbook 附录 C 的 `区域` 列必须与各参考表头部的
+`> Zone:` 声明逐份对齐（三区域结构见 MigrationKnowledgeForge/references/cookbook-zoning.md）。
 
 用法：
     python3 work/19to20/check_cookbook_consistency.py
 退出码：0 = 一致；1 = 存在漂移（详见输出）。
 """
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -182,6 +185,21 @@ def main():
                 issues.append(f"[scope-red-line] references:{lineno} 把 {needle!r} "
                               f"当作 19->20 陈述（{why}）")
 
+    # 4) 区域一致性：附录 C 的 区域 列 vs 各参考表头部的 "> Zone:"
+    ZONE_ROW = re.compile(r'^\|\s*`([a-z0-9-]+\.md)`\s*\|\s*([A-Z+]{2,5})\b', re.M)
+    declared = {m.group(1): m.group(2) for m in ZONE_ROW.finditer(cookbook)}
+    for fn in ref_names:
+        body = read(os.path.join(REF_DIR, fn))
+        m = re.search(r'^> Zone:\s*([A-Z+]{2,5})', body, re.M)
+        if not m:
+            issues.append(f"[zone-missing]  {fn} 缺少 \"> Zone:\" 声明")
+            continue
+        header = m.group(1)
+        if fn not in declared:
+            issues.append(f"[zone-uncited]  {fn} 未出现在附录 C 的区域表")
+        elif declared[fn] != header:
+            issues.append(f"[zone-drift]    {fn}: 附录 C 标 {declared[fn]}，文件头写 {header}")
+
     if issues:
         print("一致性漂移:")
         for it in issues:
@@ -189,7 +207,12 @@ def main():
         print(f"\n共 {len(issues)} 处漂移；请同步 Cookbook 与 references 后重跑。")
         return 1
 
-    print(f"OK: {len(TOKENS)} 个 token 双向一致；{len(ref_names)} 份参考表全部被 Cookbook 引用。")
+    zones = {}
+    for z in declared.values():
+        zones[z] = zones.get(z, 0) + 1
+    zsum = "、".join(f"{k}×{v}" for k, v in sorted(zones.items()))
+    print(f"OK: {len(TOKENS)} 个 token 双向一致；{len(ref_names)} 份参考表全部被 Cookbook 引用；"
+          f"区域对齐（{zsum}）。")
     return 0
 
 

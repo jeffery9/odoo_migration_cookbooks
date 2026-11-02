@@ -93,5 +93,28 @@
 | 扫描器自检 | `python3 Odoo19to20Migration/scripts/scan_addon.py --self-test` | `SELF-TEST OK`（66/66 规则触发，正向样本 0 误报） |
 | 文档一致性 | `python3 work/19to20/check_cookbook_consistency.py` | 78 token 双向一致；11 份参考表无孤儿 |
 | Markdown lint | `python3 Odoo19to20Migration/scripts/check_markdown.py <cookbook> <SKILL> references/*.md` | 全部 0 issue |
+| 三区域结构 | `python3 MigrationKnowledgeForge/scripts/check_zones.py Odoo_Migration_Cookbook_19_to_20.md` | 0 违例（3 部分 / 区域账本 / 章 0–14 连续 / 小节无空洞） |
+| 区域门禁自检 | `python3 MigrationKnowledgeForge/scripts/check_zones.py --self-test` | `SELF-TEST OK`（正向样本 0 违例，6 类反例全部命中） |
+| 区域对齐 | `check_cookbook_consistency.py` 第 4 项 | 附录 C 的 `区域` 列 vs 11 份参考表 `> Zone:` 逐份一致 |
 | 误报冒烟（20.0 树） | `scan_addon.py /tmp/smoke20` | 3 findings（全为真实遗留，见 R10） |
 | 召回冒烟（19.0 树） | `scan_addon.py /tmp/smoke19` | 3152 findings / 36 条规则命中 |
+
+## F. 三区域归属裁定（本轮结构变更）
+
+Cookbook 改为 **Core / CE / EE** 三段编排（规则见 `MigrationKnowledgeForge/references/cookbook-zoning.md`）。
+判据按顺序命中即止：**符号种类** → **基础设施模块（`base`/`web`/`mail` 属 Core）** → **仓库**（EE-only → EE，否则 CE）→ 兜底 CE。
+
+`base`/`web`/`mail` 归 Core 是本轮的明确裁定：它们住在 addons 目录里，却是所有业务模型的底座
+（`res.partner`、`res.bank`、`res.partner.bank`、`mail.thread`），改这里等于改全树的公共面。
+按此裁定，三条原本挂在 CE 章节下的变更被迁到 Core 第 7 章：
+
+| 条目 | 原位置 | 新位置 | 归属依据 |
+|---|---|---|---|
+| `res.partner` 字段（`company_registry`→`additional_identifiers`、`company_type` 删除、`is_vat`→`has_vat`、`peppol_*`） | 旧 §8.4 | §7.1 | 定义在 `odoo/addons/base/models/res_partner.py` |
+| `res.bank` 删除 + `res.partner.bank` 扁平化 | 旧 §6.5 | §7.2 | 定义在 `odoo/addons/base/models/res_bank.py`（19.0）/ `res_partner_bank.py`（20.0） |
+| `mail.thread.cc` 删除 | 旧 §8.2 | §7.3 | `mail` 为基础设施模块 |
+
+核实：19.0 的 `res.bank` 与 `res.partner.bank` **同处** `odoo/addons/base/models/res_bank.py`
+（`:17` `_name='res.bank'`、`:74` `_name='res.partner.bank'`），20.0 该文件改名为 `res_partner_bank.py`
+且 `res.bank` 消失——所以"从 CE 搬进 base"的说法**不成立**，它一直在 base；`addons/account` 只是
+`_inherit` 扩展（`res_partner_bank.py:14` 19.0 / `:31-32` 20.0 加 tracking）。
