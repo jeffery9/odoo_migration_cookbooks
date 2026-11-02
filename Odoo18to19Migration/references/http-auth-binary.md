@@ -1,5 +1,7 @@
 # 18→19 HTTP、认证与二进制
 
+> Zone: CORE
+
 覆盖：`type='json'` → `jsonrpc`、`authenticate` 签名、外部 RPC 弃用、二进制/报表稳定性。
 
 ## 1. 路由：`type='json'` → `type='jsonrpc'`

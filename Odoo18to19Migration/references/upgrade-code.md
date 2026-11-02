@@ -1,5 +1,7 @@
 # upgrade_code Codemods (18.0 → 19.0)
 
+> Zone: CORE
+
 `odoo/cli/upgrade_code.py` 是 Odoo 自带的源码改写工具。18→19 必须**用 19.0 的安装**去跑，改的是你 18 的 addons 源码。
 
 ---

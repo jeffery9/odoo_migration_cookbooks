@@ -1,5 +1,7 @@
 # 18→19 约束与字段声明
 
+> Zone: CORE
+
 覆盖：`_sql_constraints` → 表对象、`models.Constraint` / `Index` / `UniqueIndex`、`_constraints`、字段属性实况（`precompute` / `compute_sudo` / `aggregator`）。
 
 ## 1. 机制对比

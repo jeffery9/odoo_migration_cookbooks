@@ -1,5 +1,7 @@
 # 18→19 业务模型：会计 / 人力 / 销售 / 会员 / 邮件
 
+> Zone: CE (CORE rows: res.partner, mail.resend, sms.resend)
+
 覆盖：`account.*`、`hr.*`、`sale.*`、`membership`、`mail.resend.*` / `sms.resend.*`、`res.partner` 侧字段。
 
 ## 1. 会计

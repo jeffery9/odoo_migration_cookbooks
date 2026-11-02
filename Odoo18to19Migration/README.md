@@ -14,23 +14,41 @@ This is the **18→19** member of the multi-version migration workspace (root [`
 | 4 | `uom` becomes a tree; `factor` keeps its name but changes meaning | numbers wrong, nothing raises |
 | 5 | `web_editor` module removed → `html_editor` / `html_builder` | install fails, or assets 404 into a blank UI |
 
+## Zones (Core / CE / EE)
+
+The companion cookbook is split into three parts, and these tables mirror them so a
+question can be routed without opening all ten files. See
+`MigrationKnowledgeForge/references/cookbook-zoning.md` for the classification rules
+(`base`, `web` and `mail` are **Core** even though they live in an addons directory).
+
+| Zone | Cookbook part | Chapters | Reference files |
+|---|---|---|---|
+| CORE | 第一部分 · 内核与技术框架 | 1–7 | `runtime-and-orm`, `constraints-and-fields`, `security-groups`, `views-frontend`, `http-auth-binary`, `upgrade-code` |
+| CE | 第二部分 · CE 应用 | 8–12 | `uom-and-product`, `inventory-valuation`, `business-models` (`res.partner` / `mail.resend` rows → Core) |
+| EE | 第三部分 · EE 应用 | 13 | `modules-mapping` (EE rows), `business-models` |
+| cross-zone | 跨区域 · 迁移作业 | 14 | — (the playbook only) |
+
+Rule of thumb: a scanner hit on a framework API sends you to a CORE file; a hit on a
+model or field defined in a business module sends you to a CE file; EE-only modules go
+to the EE rows of `modules-mapping` / `business-models`.
+
 ## Contents
 
 ```
 Odoo18to19Migration/
 ├── SKILL.md                          # frontmatter + blast-radius ranking + hard rules
 ├── references/                       # 10 progressive-disclosure tables, all source-verified
-│   ├── runtime-and-orm.md            #   package layout, internal imports, Domain, _cr family,
+│   ├── runtime-and-orm.md            # CORE  package layout, internal imports, Domain, _cr family,
 │   │                                 #   read_group, field-access, _read_group hooks
-│   ├── constraints-and-fields.md     #   _sql_constraints → models.Constraint, field attrs
-│   ├── security-groups.md            #   res.groups.privilege, field map, XML recipe, ACL red line
-│   ├── uom-and-product.md            #   uom tree, factor semantics, packaging, product fields
-│   ├── inventory-valuation.md        #   valuation move, product.value, procurement.group, picking/move
-│   ├── business-models.md            #   account, hr, sales, membership, mail, res.partner
-│   ├── views-frontend.md             #   Owl red line, web_editor split, kanban-box, target='inline'
-│   ├── http-auth-binary.md           #   route jsonrpc, authenticate signature, binary/report
-│   ├── modules-mapping.md            #   51 CE + 63 EE removed modules, renames, symptom index
-│   └── upgrade-code.md               #   CLI contract, 9 real scripts, migrations/19.0 skeleton
+│   ├── constraints-and-fields.md     # CORE  _sql_constraints → models.Constraint, field attrs
+│   ├── security-groups.md            # CORE  res.groups.privilege, field map, XML recipe, ACL red line
+│   ├── uom-and-product.md            # CE    uom tree, factor semantics, packaging, product fields
+│   ├── inventory-valuation.md        # CE    valuation move, product.value, procurement.group, picking/move
+│   ├── business-models.md            # CE    account, hr, sales, membership (mail/res.partner rows are CORE)
+│   ├── views-frontend.md             # CORE  Owl red line, web_editor split, kanban-box, target='inline'
+│   ├── http-auth-binary.md           # CORE  route jsonrpc, authenticate signature, binary/report
+│   ├── modules-mapping.md            # CE+EE 51 CE + 63 EE removed modules, renames, symptom index
+│   └── upgrade-code.md               # CORE  CLI contract, 9 real scripts, migrations/19.0 skeleton
 └── scripts/
     ├── scan_addon.py                 # 49 code rules + 39 manifest depends rules, stdlib only
     ├── check_markdown.py             # markdown compatibility linter for these docs

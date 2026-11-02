@@ -1,5 +1,7 @@
 # Module / model / field mapping (17 → 18)
 
+> Zone: CE+EE
+
 > Scope: **framework-level, cross-module** renames plus the module removals that
 > break `depends`. Per-module field deltas for business apps are summarised in
 > `business-models.md`; the full delta lives in OCA OpenUpgrade's

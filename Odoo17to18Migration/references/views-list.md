@@ -1,5 +1,7 @@
 # Views: `tree` → `list` (17 → 18)
 
+> Zone: CORE
+
 ## 1. The view type enum lost `tree` — CONFIRMED
 
 ```

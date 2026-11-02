@@ -1,5 +1,7 @@
 # 18→19 库存与成本估值（头号断裂）
 
+> Zone: CE
+
 覆盖：`stock.valuation.layer` 消失、估值字段上移 `stock.move`、`product.value`、`procurement.group` 链、包装模型、`stock.picking` / `stock.move` 字段。
 
 ## 1. 估值架构：从「单据表」到「移动上的字段」

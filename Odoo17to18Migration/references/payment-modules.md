@@ -1,5 +1,7 @@
 # Payments and module consolidation (17 → 18)
 
+> Zone: CE
+
 ## 1. Five payment provider modules removed — CONFIRMED
 
 Provider modules present per branch:
