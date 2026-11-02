@@ -1,5 +1,8 @@
 # Business model changes, CE + EE (19.0 → 20.0)
 
+> Zone: CE+EE
+
+
 Model-set diff computed with the strict regex (see cookbook §0.2). Raw counts:
 
 | | removed | added |

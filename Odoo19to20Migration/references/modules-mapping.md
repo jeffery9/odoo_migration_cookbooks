@@ -1,5 +1,8 @@
 # Module-level mapping, CE + EE (19.0 → 20.0)
 
+> Zone: CE+EE
+
+
 Computed from `__manifest__.py` presence per branch. `[EE-verify]` = Enterprise-only,
 confirm against the Enterprise 20.0 tree before relying on it.
 

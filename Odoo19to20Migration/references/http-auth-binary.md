@@ -1,5 +1,8 @@
 # HTTP, auth, binary, reports (19.0 → 20.0)
 
+> Zone: CORE
+
+
 ## 1. Routes: `type='json'` is still an alias in 20.0
 
 Both branches carry the same sentence:

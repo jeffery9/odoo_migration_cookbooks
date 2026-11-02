@@ -1,5 +1,8 @@
 # Views, frontend, icons, and Owl 3 (19.0 → 20.0)
 
+> Zone: CORE
+
+
 ## 1. Owl 2.8.4 → Owl 3.0.0 (this IS a 19→20 change)
 
 ```
