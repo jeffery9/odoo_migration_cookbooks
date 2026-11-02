@@ -102,3 +102,37 @@
 - 与 18→19 相比，17→18 的 `[verify]` 少得多：破坏面以"源码里查得到的删除/改名"为主，残余集中在基础设施层（PG 版本、POS 前端、迁移脚本细节）。
 - EE 侧的断裂已基本补齐（R35–R38），但 `hr_payroll` 与各国本地化的迁移脚本仍未逐一取证（V6/V7）。
 - 关闭的项请在状态列标 ✅ 并注明核实 commit / 来源，便于追溯。
+
+---
+
+## E. 三区域重排（本轮结构变更）
+
+本卷由「按主题排序」改成 **Core / CE / EE 三段编排**（规则见
+`MigrationKnowledgeForge/references/cookbook-zoning.md`），机械重编号由
+`MigrationKnowledgeForge/scripts/retrofit_zones.py` 完成，配置在 `work/17to18/zone-layout.json`。
+事实未变，只动顺序、编号与指针。
+
+| 区域 | 章 | 来源（旧章） |
+|---|---|---|
+| Core | 1 存储层 `ir.property` / 2 ORM / 3 视图 `tree`→`list` / 4 前端 / 5 调度 `ir.cron` / 6 框架数据模型 `mail`+`base` | 2 / 3 / 1 / 10 / 6.4 / 7 |
+| CE | 7 产品与组合 / 8 制造与库存 / 9 会计 / 10 支付与模块合并 | 4 / 6.1–6.3 / 5 / 8 |
+| EE | 11 EE 专属断裂 | 9 |
+| 跨区域 | 12 迁移实战清单 | 11 |
+
+一条变更因归属 `base` 从 CE 章节迁入 Core：
+
+| 条目 | 原位置 | 新位置 | 归属依据 |
+|---|---|---|---|
+| `ir.cron` 调度字段重排（`numbercall`/`doall` → `remaining`/`done`） | 旧 §6.4（「制造、库存与调度」） | §5.1 | `ir.cron` 定义在 `odoo/addons/base/models/ir_cron.py`，属 `ir.*` 框架模型 |
+
+`mail.partner.device` → `res.device` 虽标 `[zone-moved]`（`mail` → `base`），两端都是基础设施模块，
+因此不跨区，仍记在 Core §6.1。
+
+门禁：
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 三区域结构 | `check_zones.py Odoo_Migration_Cookbook_17_to_18.md` | 0 违例 |
+| 区域对齐 | `work/17to18/check_cookbook_consistency.py` | 49 token 一致；9 份参考表；CE×1 / CE+EE×2 / CORE×6 |
+| Markdown | `check_markdown.py <cookbook>` | 0 issue |
+| 正文零丢失 | 旧/新正文行多重集比对 | 4 处"消失"全部是含引用的行，无内容丢失 |
