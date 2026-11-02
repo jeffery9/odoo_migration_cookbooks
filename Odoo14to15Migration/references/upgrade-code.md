@@ -1,5 +1,7 @@
 # 14→15 `upgrade_code` codemod 清单（14→15 无 codemod）
 
+> Zone: CORE
+
 > 来源：odoo/odoo 仓库 `odoo/upgrade_code/` 目录核查 —— 该 codemod 引擎**仅在 18.0+ 存在**
 > （17.0 及更早均无此模块）。已对 15.0 分支核实：无 `upgrade_code`。
 > 作用域：明确"14→15 零 codemod"，所有修复均手工 + 数据库级 `migrations/15.0/`。

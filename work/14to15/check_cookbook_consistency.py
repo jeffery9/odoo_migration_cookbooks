@@ -38,6 +38,17 @@ EXPECTED_REFS = [
 
 REF_ANCHORS = [f"references/{r}" for r in EXPECTED_REFS]
 
+# Every reference must declare its zone(s) on a `> Zone:` header (the three-zone
+# contract shared with the cookbook §0.1). Accepted tokens: CORE / CE / EE, combined
+# with '+', optionally followed by a parenthetical like "(CORE rows: ...)".
+VALID_ZONE_TOKENS = {"CORE", "CE", "EE"}
+
+
+def parse_zone(line: str):
+    body = line.split(":", 1)[1]
+    head = body.split("(")[0].strip()
+    return [t for t in head.split("+") if t]
+
 
 def main():
     errors = []
@@ -51,6 +62,23 @@ def main():
     for r in EXPECTED_REFS:
         if r not in ref_texts:
             errors.append(f"missing reference file: {r}")
+
+    # Zone-header alignment: every reference must declare a valid > Zone: header
+    # within its first 6 lines, and the cookbook must itself carry the §0.1 ledger.
+    for name, text in ref_texts.items():
+        head = text.splitlines()[:6]
+        zone_line = next((ln for ln in head if ln.strip().startswith("> Zone:")), None)
+        if zone_line is None:
+            errors.append(f"reference '{name}' missing '> Zone:' header (first 6 lines)")
+            continue
+        tokens = parse_zone(zone_line)
+        if not tokens:
+            errors.append(f"reference '{name}' has empty Zone")
+        for tok in tokens:
+            if tok not in VALID_ZONE_TOKENS:
+                errors.append(f"reference '{name}' invalid Zone token '{tok}'")
+    if "### 0.1" not in cookbook_text and "0.1 三区域读法" not in cookbook_text:
+        errors.append("cookbook missing §0.1 three-zone ledger")
 
     for tok in TOKENS:
         in_cb = tok in cookbook_text

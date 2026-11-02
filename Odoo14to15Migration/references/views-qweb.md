@@ -1,5 +1,7 @@
 # 14→15 视图 / QWeb / 前端映射表（源码核对版）
 
+> Zone: CORE
+
 > 来源：Odoo CE 14.0 / 15.0 源码树复核（`odoo/addons/base/models/qweb.py`、`web` 模块资产机制）。
 > 作用域：仅 14→15。前端/模板是本版本对的头号断裂面。
 

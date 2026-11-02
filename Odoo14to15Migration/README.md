@@ -51,6 +51,24 @@ All fixes are manual + DB-level `migrations/15.0/` scripts (OpenUpgrade).
   - `upgrade-code.md` — codemod status (none) + migrations/15.0 workflow
 - `scripts/` — `scan_addon.py` (14→15 scanner), `check_markdown.py`, `normalize_markdown.py`
 
+## Zones (Core / CE / EE)
+
+Every breaking change is filed under **exactly one** zone (the four-step criterion is
+in cookbook §0.1). Each reference below carries a `> Zone:` header on its second line so
+an agent can load only the zone it needs:
+
+| Reference | Zone | Serves (cookbook §) |
+|---|---|---|
+| `views-qweb.md` | CORE | QWeb `t-raw`/`t-esc`→`t-out` escaping trap, `.esm.js`, manifest `assets` (§1, §4) |
+| `orm-api.md` | CORE | `ir.model.data` lookups, `SavepointCase`, `Environment.manage` (§2, §5) |
+| `http-rpc-mail.md` | CORE | mail template Jinja→QWeb, HTTP/binary unchanged (§3, §7) |
+| `security.md` | CORE | `res.groups` unchanged in 14→15 (§6) |
+| `upgrade-code.md` | CORE | zero codemod; `migrations/15.0/` workflow (§9) |
+| `models-mapping.md` | CORE+CE | framework maps (Text→Html, `ir.asset`) + business models (stock/account/product/hr) (§8, §10) |
+
+Note: 14→15 has **no EE-exclusive** breaking change, so no reference is tagged `EE`
+(the cookbook's EE zone is a placeholder confirmation, §11).
+
 ## Verified against source
 
 Every claim here was re-checked against the Odoo CE 14.0 / 15.0 tree (model-set

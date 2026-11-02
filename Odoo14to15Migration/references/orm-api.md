@@ -1,5 +1,7 @@
 # 14→15 ORM / 模型 API / 测试映射表（源码核对版）
 
+> Zone: CORE
+
 > 来源：Odoo CE 14.0 / 15.0 源码树复核（`ir_model.py`、`odoo/tests/common.py`、`odoo/api.py`）。
 > odoo/odoo 提交号仅作查证入口，结论以源码为准。
 > 作用域：仅 14→15。
