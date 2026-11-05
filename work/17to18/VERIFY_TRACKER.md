@@ -1,6 +1,6 @@
 # 17→18 核实追踪表（中间产物 · 修订时复用）
 
-> 汇总 `Odoo_Migration_Cookbook_17_to_18.md` 与 `OdooMigration/Odoo17to18Migration/references/*.md` 的核实状态。
+> 汇总 `../../cookbooks/Odoo_Migration_Cookbook_17_to_18.md` 与 `odoo-migration/odoo-17-to-18-migration/references/*.md` 的核实状态。
 > 修订 SOP：① 取一项 → ② 本地 `git` 比对 CE `17.0`/`18.0`（EE 项对照 EE 同分支）→ ③ 确认后同步改 Cookbook 与 references 两边 → ④ 跑 `python3 work/17to18/check_cookbook_consistency.py`。
 >
 > **本轮（2026-11-01）方法升级**：不再依赖 GitHub raw / changelog 二手，改为**本地仓库 `git show` 逐行取证**（CE `/Volumes/ssd-1tb/_repos/odoo`、EE `/Volumes/ssd-1tb/_repos/odoo-enterprise`）。所有 CONFIRMED 项均带 `文件:行号`。
@@ -108,8 +108,8 @@
 ## E. 三区域重排（本轮结构变更）
 
 本卷由「按主题排序」改成 **Core / CE / EE 三段编排**（规则见
-`MigrationKnowledgeForge/references/cookbook-zoning.md`），机械重编号由
-`MigrationKnowledgeForge/scripts/retrofit_zones.py` 完成，配置在 `work/17to18/zone-layout.json`。
+`migration-knowledge-forge/references/cookbook-zoning.md`），机械重编号由
+`migration-knowledge-forge/scripts/retrofit_zones.py` 完成，配置在 `work/17to18/zone-layout.json`。
 事实未变，只动顺序、编号与指针。
 
 | 区域 | 章 | 来源（旧章） |
@@ -132,7 +132,7 @@
 
 | 项 | 命令 | 结果 |
 |---|---|---|
-| 三区域结构 | `check_zones.py Odoo_Migration_Cookbook_17_to_18.md` | 0 违例 |
+| 三区域结构 | `check_zones.py ../../cookbooks/Odoo_Migration_Cookbook_17_to_18.md` | 0 违例 |
 | 区域对齐 | `work/17to18/check_cookbook_consistency.py` | 49 token 一致；9 份参考表；CE×1 / CE+EE×2 / CORE×6 |
 | Markdown | `check_markdown.py <cookbook>` | 0 issue |
 | 正文零丢失 | 旧/新正文行多重集比对 | 4 处"消失"全部是含引用的行，无内容丢失 |

@@ -1,10 +1,10 @@
 # 19→20 核实追踪表（中间产物 · 修订时复用）
 
-> 本表记录 `Odoo_Migration_Cookbook_19_to_20.md` 与 `OdooMigration/Odoo19to20Migration/references/*.md` 的**取证轨迹**：哪些结论已被源码钉死、哪些还开着、哪些是旧版写错后被本轮推翻的。
+> 本表记录 `../../cookbooks/Odoo_Migration_Cookbook_19_to_20.md` 与 `odoo-migration/odoo-19-to-20-migration/references/*.md` 的**取证轨迹**：哪些结论已被源码钉死、哪些还开着、哪些是旧版写错后被本轮推翻的。
 >
 > **核实方法**：全部结论回到本地 **CE `/Volumes/ssd-1tb/_repos/odoo`** 与 **EE `/Volumes/ssd-1tb/_repos/odoo-enterprise`** 的 `19.0` / `20.0` 分支直读（`git show` / `git grep` / `git archive` 落地实测），**不采信社区文章作为结论**。社区说法只出现在 D 表的「推翻」栏里。
 >
-> 修订 SOP：① 取一项 → ② 到两个本地树比对 → ③ 确认后改写 Cookbook **与** references 两边 → ④ 跑 `python3 work/19to20/check_cookbook_consistency.py`（须 EXIT=0）→ ⑤ 跑 `python3 OdooMigration/Odoo19to20Migration/scripts/scan_addon.py --self-test`（须 `SELF-TEST OK`）→ ⑥ 用 20.0 树做误报冒烟。
+> 修订 SOP：① 取一项 → ② 到两个本地树比对 → ③ 确认后改写 Cookbook **与** references 两边 → ④ 跑 `python3 work/19to20/check_cookbook_consistency.py`（须 EXIT=0）→ ⑤ 跑 `python3 odoo-migration/odoo-19-to-20-migration/scripts/scan_addon.py --self-test`（须 `SELF-TEST OK`）→ ⑥ 用 20.0 树做误报冒烟。
 
 ## A. 红线（任何时候都不能违反）
 
@@ -90,18 +90,18 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| 扫描器自检 | `python3 OdooMigration/Odoo19to20Migration/scripts/scan_addon.py --self-test` | `SELF-TEST OK`（66/66 规则触发，正向样本 0 误报） |
+| 扫描器自检 | `python3 odoo-migration/odoo-19-to-20-migration/scripts/scan_addon.py --self-test` | `SELF-TEST OK`（66/66 规则触发，正向样本 0 误报） |
 | 文档一致性 | `python3 work/19to20/check_cookbook_consistency.py` | 78 token 双向一致；11 份参考表无孤儿 |
-| Markdown lint | `python3 OdooMigration/Odoo19to20Migration/scripts/check_markdown.py <cookbook> <SKILL> references/*.md` | 全部 0 issue |
-| 三区域结构 | `python3 MigrationKnowledgeForge/scripts/check_zones.py Odoo_Migration_Cookbook_19_to_20.md` | 0 违例（3 部分 / 区域账本 / 章 0–14 连续 / 小节无空洞） |
-| 区域门禁自检 | `python3 MigrationKnowledgeForge/scripts/check_zones.py --self-test` | `SELF-TEST OK`（正向样本 0 违例，6 类反例全部命中） |
+| Markdown lint | `python3 odoo-migration/odoo-19-to-20-migration/scripts/check_markdown.py <cookbook> <SKILL> references/*.md` | 全部 0 issue |
+| 三区域结构 | `python3 migration-knowledge-forge/scripts/check_zones.py ../../cookbooks/Odoo_Migration_Cookbook_19_to_20.md` | 0 违例（3 部分 / 区域账本 / 章 0–14 连续 / 小节无空洞） |
+| 区域门禁自检 | `python3 migration-knowledge-forge/scripts/check_zones.py --self-test` | `SELF-TEST OK`（正向样本 0 违例，6 类反例全部命中） |
 | 区域对齐 | `check_cookbook_consistency.py` 第 4 项 | 附录 C 的 `区域` 列 vs 11 份参考表 `> Zone:` 逐份一致 |
 | 误报冒烟（20.0 树） | `scan_addon.py /tmp/smoke20` | 3 findings（全为真实遗留，见 R10） |
 | 召回冒烟（19.0 树） | `scan_addon.py /tmp/smoke19` | 3152 findings / 36 条规则命中 |
 
 ## F. 三区域归属裁定（本轮结构变更）
 
-Cookbook 改为 **Core / CE / EE** 三段编排（规则见 `MigrationKnowledgeForge/references/cookbook-zoning.md`）。
+Cookbook 改为 **Core / CE / EE** 三段编排（规则见 `migration-knowledge-forge/references/cookbook-zoning.md`）。
 判据按顺序命中即止：**符号种类** → **基础设施模块（`base`/`web`/`mail` 属 Core）** → **仓库**（EE-only → EE，否则 CE）→ 兜底 CE。
 
 `base`/`web`/`mail` 归 Core 是本轮的明确裁定：它们住在 addons 目录里，却是所有业务模型的底座

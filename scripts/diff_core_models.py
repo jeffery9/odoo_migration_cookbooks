@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Diff Odoo core business models between two version refs (pipeline G tool).
 
-A model/field-level companion to MigrationKnowledgeForge/scripts/branch_diff.py.
+A model/field-level companion to migration-knowledge-forge/scripts/branch_diff.py.
 Two data sources:
 
   1. LOCAL GIT (preferred) — point --repo at a checked-out odoo/odoo or

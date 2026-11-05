@@ -1,7 +1,7 @@
 # 7→8 待核实追踪表（VERIFY_TRACKER）
 
 > 修订 SOP：每完成一项核实，把对应行从"待核实"移到下方"已关闭"，并在 `RESEARCH_SOURCES.md`
-> 与交付物（`Odoo_Migration_Cookbook_7_to_8.md` + `OdooMigration/Odoo7to8Migration/references/*`）同步更新，
+> 与交付物（`../../cookbooks/Odoo_Migration_Cookbook_7_to_8.md` + `odoo-migration/odoo-7-to-8-migration/references/*`）同步更新，
 > 最后重跑 `check_cookbook_consistency.py` 确保零漂移。
 
 ## 待核实（[verify]）

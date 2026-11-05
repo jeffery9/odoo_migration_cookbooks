@@ -1,6 +1,6 @@
 # 19→20 研究来源查证地图（中间产物 · 修订时复用）
 
-> 本文件是 19→20 迁移 **Cookbook（`Odoo_Migration_Cookbook_19_to_20.md`）** 与 **Skill（`OdooMigration/Odoo19to20Migration/`）** 的"查证地图"。将来修订（关闭待核项、补内容、渲染 PDF）时按图复核，不必从零检索。
+> 本文件是 19→20 迁移 **Cookbook（`../../cookbooks/Odoo_Migration_Cookbook_19_to_20.md`）** 与 **Skill（`odoo-migration/odoo-19-to-20-migration/`）** 的"查证地图"。将来修订（关闭待核项、补内容、渲染 PDF）时按图复核，不必从零检索。
 >
 > 原则：**结论只认本地源码**。社区文章一律降级为"待验证线索"，写进 B 表逐条裁定，不进入结论。
 
@@ -112,7 +112,7 @@ git archive 19.0 addons/sale addons/account addons/stock addons/hr addons/hr_hol
   addons/payment addons/website_sale addons/mail | tar -x -C /tmp/smoke19
 git archive 20.0 addons/sale addons/account addons/stock addons/hr addons/hr_holidays \
   addons/payment addons/website_sale addons/mail | tar -x -C /tmp/smoke20
-cd /Users/jeffery/_project/odoo_19_to_20_migration/OdooMigration/Odoo19to20Migration/scripts
+cd /Users/jeffery/_project/odoo_19_to_20_migration/odoo-migration/odoo-19-to-20-migration/scripts
 python3 scan_addon.py /tmp/smoke19 --json > /tmp/fp19.json   # 3152 findings / 36 条规则
 python3 scan_addon.py /tmp/smoke20 --json > /tmp/fp20.json   # 3 findings
 ```

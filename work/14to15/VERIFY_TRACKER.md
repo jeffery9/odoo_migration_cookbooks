@@ -1,7 +1,7 @@
 # 14→15 待核实追踪表（VERIFY_TRACKER）
 
 > 修订 SOP：每完成一项核实，把对应行从"待核实"移到下方"已关闭"，并在 `RESEARCH_SOURCES.md`
-> 与交付物（`Odoo_Migration_Cookbook_14_to_15.md` + `OdooMigration/Odoo14to15Migration/references/*`）同步更新，
+> 与交付物（`../../cookbooks/Odoo_Migration_Cookbook_14_to_15.md` + `odoo-migration/odoo-14-to-15-migration/references/*`）同步更新，
 > 最后重跑 `check_cookbook_consistency.py` 确保零漂移。
 
 ## 待核实（[verify]）
@@ -26,6 +26,6 @@
 - 每次修订后运行：`python3 work/14to15/check_cookbook_consistency.py`
 - 期望：`CONSISTENCY OK`，所有 token 在 Cookbook↔references 零漂移。
 - 任何新引入的 `[verify]` 项必须同时出现在 Cookbook 与至少一个 reference 中。
-- 扫描器门禁：`python3 OdooMigration/Odoo14to15Migration/scripts/scan_addon.py /path/to/addons` → 修复后期望退出码 0。
+- 扫描器门禁：`python3 odoo-migration/odoo-14-to-15-migration/scripts/scan_addon.py /path/to/addons` → 修复后期望退出码 0。
 - 本轮已移除扫描器的 `subtype-xmlid` 规则（该变更属 13→14），新增 5 条核心模型规则
   （`payment-method-m2m`/`amount-by-group`/`tax-exigible`/`stock-inventory`/`phone-validation-mixin`）。

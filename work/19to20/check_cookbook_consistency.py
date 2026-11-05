@@ -7,7 +7,7 @@
 与 18to19 版本的区别：TOKENS 按"断裂类型"分组，而不是按章节顺序罗列——19->20
 的头号断裂是安全模型重写，其次是人力与视图层，分组能让漂移一眼定位到责任章节。
 本轮新增第 4 项：**区域一致性**——Cookbook 附录 C 的 `区域` 列必须与各参考表头部的
-`> Zone:` 声明逐份对齐（三区域结构见 MigrationKnowledgeForge/references/cookbook-zoning.md）。
+`> Zone:` 声明逐份对齐（三区域结构见 migration-knowledge-forge/references/cookbook-zoning.md）。
 
 用法：
     python3 work/19to20/check_cookbook_consistency.py
@@ -18,8 +18,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-COOKBOOK = os.path.join(ROOT, "Odoo_Migration_Cookbook_19_to_20.md")
-REF_DIR = os.path.join(ROOT, "OdooMigration/Odoo19to20Migration", "references")
+COOKBOOK = os.path.join(ROOT, "cookbooks/Odoo_Migration_Cookbook_19_to_20.md")
+REF_DIR = os.path.join(ROOT, "odoo-migration/odoo-19-to-20-migration", "references")
 
 # 19->20 核心变更 token：必须同时出现在 Cookbook 与 references 中。
 TOKENS = [

@@ -1,6 +1,6 @@
 # 18→19 研究来源查证地图（中间产物 · 修订时复用）
 
-> 本文件是 18→19 迁移 **Cookbook（`Odoo_Migration_Cookbook_18_to_19.md`）** 与 **Skill（`OdooMigration/Odoo18to19Migration/`）** 的"查证地图"。将来修订（关闭待核项、补内容、渲染 PDF）时按图复核，不必从零检索。
+> 本文件是 18→19 迁移 **Cookbook（`../../cookbooks/Odoo_Migration_Cookbook_18_to_19.md`）** 与 **Skill（`odoo-migration/odoo-18-to-19-migration/`）** 的"查证地图"。将来修订（关闭待核项、补内容、渲染 PDF）时按图复核，不必从零检索。
 >
 > 原则：**结论只认本地源码**。社区文章一律降级为"待验证线索"，写进 B 表并逐条裁定。
 

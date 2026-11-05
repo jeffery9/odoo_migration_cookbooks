@@ -13,7 +13,7 @@
 |---|---|---|
 | **本文件** | 框架 / API / 模型层 | 变更 → 归属哪个版本对（含反例） + 分支结构矩阵 |
 | [`Core_Models_Changelog.md`](./Core_Models_Changelog.md) | 核心业务模型层 | 逐条（模型, 变更, 版本对）事件表 + 每对摘要 |
-| `Odoo_Migration_Cookbook_X_to_Y.md` | 单个版本对 | 事实源（背景 + Before/After + 源码取证） |
+| `cookbooks/Odoo_Migration_Cookbook_X_to_Y.md` | 单个版本对 | 事实源（背景 + Before/After + 源码取证） |
 | `OdooXXtoYYMigration/references/` | 单个版本对 | 烹饪书的可执行压缩（映射表 + 扫描规则） |
 
 冲突时的优先级：**源码 > 烹饪书 > 版本技能 references > 本文件 > changelog 索引**。本文件与 changelog 都是索引层，被上游推翻时必须回补。
@@ -34,7 +34,7 @@
 
 ## 2. 分支结构矩阵
 
-`MigrationKnowledgeForge` 是 pair-parameterized 的，但"某个分支长什么样"属版本事实，记在这里；怎么用矩阵去实例化一对版本，见 `MigrationKnowledgeForge/references/pair-instantiation.md`。
+`migration-knowledge-forge` 是 pair-parameterized 的，但"某个分支长什么样"属版本事实，记在这里；怎么用矩阵去实例化一对版本，见 `migration-knowledge-forge/references/pair-instantiation.md`。
 
 | 分支 | `odoo/models` | `odoo/orm` 包 | `odoo/osv` | `odoo/http` | `odoo/upgrade_code` | 视图类型 | Python 下限 |
 |---|---|---|---|---|---|---|---|
@@ -69,7 +69,7 @@
 
 ### 2.1 `branch_diff.py` 取证预设（按版本对）
 
-路径迁移是版本事实，因此预设记在这里；怎么跑见 `MigrationKnowledgeForge/references/source-diff-mining.md`。
+路径迁移是版本事实，因此预设记在这里；怎么跑见 `migration-knowledge-forge/references/source-diff-mining.md`。
 
 - **17→18**：
   `--pairs "odoo/addons/base/models/ir_ui_view.py,odoo/tools/__init__.py,setup.py"`
@@ -82,7 +82,7 @@
 手写时代（≤17）改用本地树直读：
 
 ```bash
-python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> \
+python3 migration-knowledge-forge/scripts/diff_core_models.py --repo <local-odoo> \
     --ref-a <x> --ref-b <y> --model <model>        # 或 --scan-modules <module>
 ```
 
@@ -102,27 +102,27 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 
 | 断裂性变更 | 归属 | 证据 / 取证位置 |
 |---|---|---|
-| `__terp__.py` → `__openerp__.py`；`init_xml`/`update_xml`/`demo_xml` → `data`/`demo`/`test` | **5 → 6** | `OdooMigration/Odoo5to6Migration/` 扫描器 `terp-manifest` + `manifest-keys` |
-| `osv.osv` → `osv.Model` 基类改名（起始） | **6 → 7** | `OdooMigration/Odoo6to7Migration/references/` |
-| `res.partner.address` 模型**移除** | **6 → 7** | `OdooMigration/Odoo6to7Migration/` 扫描器 `partner-address` |
-| manifest `update_xml` → `data` 收尾；视图 bootstrap class 变化 | **6 → 7** | `OdooMigration/Odoo6to7Migration/` 扫描器 `manifest-keys`/`view-bootstrap` |
-| `osv` → `models` 导入；完整 New API（`self.env`、`@api.*`、recordset） | **7 → 8** | `OdooMigration/Odoo7to8Migration/references/models-mapping.md` |
-| `osv.except_osv` → `UserError`；字段改为类属性 | **7 → 8** | `OdooMigration/Odoo7to8Migration/` 扫描器 `except-osv`/`fields-attr` |
-| Community / Enterprise **拆分**开始；`osv_memory` → `transient` | **8 → 9** | `OdooMigration/Odoo8to9Migration/` 扫描器 `enterprise-split`/`osv-memory-field` |
-| `base.group_*` 模块化（group 迁移） | **8 → 9** | `OdooMigration/Odoo8to9Migration/` 扫描器 `group-move` |
-| `openerp` → `odoo` **包改名** | **9 → 10** | `OdooMigration/Odoo9to10Migration/` 扫描器 `openerp-import` + `manifest-rename` |
-| `__openerp__.py` → `__manifest__.py` | **9 → 10** | `OdooMigration/Odoo9to10Migration/`（文件名规则） |
-| `select`/`copy` 装饰器与 `xml` 选择器 manifest 变化 | **9 → 10** | `OdooMigration/Odoo9to10Migration/` 扫描器 `select-index`/`copy-decorator`/`xml-selector` |
-| **Python 3 强制**；**Workflow 完全移除** | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `py2-syntax`/`workflow` |
-| QWeb 报表 API 重写（`render_html` → `get_report_values`） | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `report-api` |
-| `ir.cron` `model` → `model_id`；模块改名/合并（`sale`→`sale_management`、`account_tax_cash_basis`→`account`） | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `ir-cron-model`/`module-rename`/`module-merge` |
-| `base.group_configuration` → `base.group_system` | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `group-config` |
-| `@api.one` **移除**（头号断裂）；`fields.Date` 运行时对象化 | **11 → 12** | `OdooMigration/Odoo11to12Migration/` |
-| `@api.model_create_multi`、`_parent_store`；`ir.actions.act_window.view` 移除 | **11 → 12** | `OdooMigration/Odoo11to12Migration/` |
-| `t-field-options` → `t-options` | **11 → 12** | `OdooMigration/Odoo11to12Migration/`（视图参考） |
-| `account.invoice` / `account.invoice.line` → `account.move` / `account.move.line` | **12 → 13** | `OdooMigration/Odoo12to13Migration/references/accounting-models.md` |
-| `account.voucher` → 并入 `account.move` | **12 → 13** | `OdooMigration/Odoo12to13Migration/` |
-| `stock.picking` 模型增删（补货报表、`stock.orderpoint.snooze`；`stock.picking.responsible` 移除）——**不是** `move_lines`→`move_ids_without_package` 改名（两者自 ≤12.0 共存，源码核实） | **13 → 14** | `OdooMigration/Odoo13to14Migration/`；用 `diff_core_models.py --repo <local> --model stock.picking` 复核 |
+| `__terp__.py` → `__openerp__.py`；`init_xml`/`update_xml`/`demo_xml` → `data`/`demo`/`test` | **5 → 6** | `odoo-migration/odoo-5-to-6-migration/` 扫描器 `terp-manifest` + `manifest-keys` |
+| `osv.osv` → `osv.Model` 基类改名（起始） | **6 → 7** | `odoo-migration/odoo-6-to-7-migration/references/` |
+| `res.partner.address` 模型**移除** | **6 → 7** | `odoo-migration/odoo-6-to-7-migration/` 扫描器 `partner-address` |
+| manifest `update_xml` → `data` 收尾；视图 bootstrap class 变化 | **6 → 7** | `odoo-migration/odoo-6-to-7-migration/` 扫描器 `manifest-keys`/`view-bootstrap` |
+| `osv` → `models` 导入；完整 New API（`self.env`、`@api.*`、recordset） | **7 → 8** | `odoo-migration/odoo-7-to-8-migration/references/models-mapping.md` |
+| `osv.except_osv` → `UserError`；字段改为类属性 | **7 → 8** | `odoo-migration/odoo-7-to-8-migration/` 扫描器 `except-osv`/`fields-attr` |
+| Community / Enterprise **拆分**开始；`osv_memory` → `transient` | **8 → 9** | `odoo-migration/odoo-8-to-9-migration/` 扫描器 `enterprise-split`/`osv-memory-field` |
+| `base.group_*` 模块化（group 迁移） | **8 → 9** | `odoo-migration/odoo-8-to-9-migration/` 扫描器 `group-move` |
+| `openerp` → `odoo` **包改名** | **9 → 10** | `odoo-migration/odoo-9-to-10-migration/` 扫描器 `openerp-import` + `manifest-rename` |
+| `__openerp__.py` → `__manifest__.py` | **9 → 10** | `odoo-migration/odoo-9-to-10-migration/`（文件名规则） |
+| `select`/`copy` 装饰器与 `xml` 选择器 manifest 变化 | **9 → 10** | `odoo-migration/odoo-9-to-10-migration/` 扫描器 `select-index`/`copy-decorator`/`xml-selector` |
+| **Python 3 强制**；**Workflow 完全移除** | **10 → 11** | `odoo-migration/odoo-10-to-11-migration/` 扫描器 `py2-syntax`/`workflow` |
+| QWeb 报表 API 重写（`render_html` → `get_report_values`） | **10 → 11** | `odoo-migration/odoo-10-to-11-migration/` 扫描器 `report-api` |
+| `ir.cron` `model` → `model_id`；模块改名/合并（`sale`→`sale_management`、`account_tax_cash_basis`→`account`） | **10 → 11** | `odoo-migration/odoo-10-to-11-migration/` 扫描器 `ir-cron-model`/`module-rename`/`module-merge` |
+| `base.group_configuration` → `base.group_system` | **10 → 11** | `odoo-migration/odoo-10-to-11-migration/` 扫描器 `group-config` |
+| `@api.one` **移除**（头号断裂）；`fields.Date` 运行时对象化 | **11 → 12** | `odoo-migration/odoo-11-to-12-migration/` |
+| `@api.model_create_multi`、`_parent_store`；`ir.actions.act_window.view` 移除 | **11 → 12** | `odoo-migration/odoo-11-to-12-migration/` |
+| `t-field-options` → `t-options` | **11 → 12** | `odoo-migration/odoo-11-to-12-migration/`（视图参考） |
+| `account.invoice` / `account.invoice.line` → `account.move` / `account.move.line` | **12 → 13** | `odoo-migration/odoo-12-to-13-migration/references/accounting-models.md` |
+| `account.voucher` → 并入 `account.move` | **12 → 13** | `odoo-migration/odoo-12-to-13-migration/` |
+| `stock.picking` 模型增删（补货报表、`stock.orderpoint.snooze`；`stock.picking.responsible` 移除）——**不是** `move_lines`→`move_ids_without_package` 改名（两者自 ≤12.0 共存，源码核实） | **13 → 14** | `odoo-migration/odoo-13-to-14-migration/`；用 `diff_core_models.py --repo <local> --model stock.picking` 复核 |
 | `stock.inventory` / `stock.inventory.line` 模型**移除**（盘点迁到 `stock.quant` + `stock.inventory.adjustment.name`） | **14 → 15** | 源码：14.0 存在，15.0 不存在 |
 | `product.template.detailed_type` **新增**（18.0 再次移除，见 17→18 行） | **14 → 15** | 源码：14.0 无，15.0 有 |
 | `project.milestone` / `project.update`、`hr.work.location`、`stock.storage.category` 模型新增 | **14 → 15** | 源码：模型集 diff |
@@ -343,7 +343,7 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 
 ## 5. 维护 SOP
 
-1. **新增条目**：确认归属（S1–S3，见 `MigrationKnowledgeForge/references/source-diff-mining.md`）后写进 §3，附归属版本对与取证位置。
+1. **新增条目**：确认归属（S1–S3，见 `migration-knowledge-forge/references/source-diff-mining.md`）后写进 §3，附归属版本对与取证位置。
 2. **改归属**：若发现某变更其实属别的版本对，先改 §3，再把出错的烹饪书/技能回补（遵守"Forge 产物契约"的先书后技能顺序），并把原说法搬进 §4 反例表。
 3. **同步下游**：`Core_Models_Changelog.md` 与各版本对 references 只摘录、不另立标准；两者与本文件冲突时以本文件 + 源码为准。
-4. **不改方法论**：本文件只写"事实是什么"，不写"怎么造产物"。造产物的流程在 `MigrationKnowledgeForge/`，两者的边界见 §0。
+4. **不改方法论**：本文件只写"事实是什么"，不写"怎么造产物"。造产物的流程在 `migration-knowledge-forge/`，两者的边界见 §0。

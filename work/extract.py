@@ -3,7 +3,7 @@
 import pymupdf, json
 from collections import defaultdict
 
-DOC = 'uploads/Odoo_Migration_Cookbook_19_to_20.pdf'
+DOC = 'uploads/../Odoo_Migration_Cookbook_19_to_20.pdf'
 CLIP_X = 545.3
 
 CODE_BG   = (0.071, 0.11, 0.157)
