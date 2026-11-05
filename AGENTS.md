@@ -40,6 +40,7 @@
 | `Odoo7to8Migration/` | 已完成的 7→8 技能 + 配套 `Odoo_Migration_Cookbook_7_to_8.md`（**8.0 无 upgrade_code codemod；New API/osv→models/osv.Model 手工**） |
 | `Odoo6to7Migration/` | 已完成的 6→7 技能 + 配套 `Odoo_Migration_Cookbook_6_to_7.md`（**7.0 无 upgrade_code codemod；res.partner.address 移除/update_xml→data 手工**） |
 | `Odoo5to6Migration/` | 已完成的 5→6 技能 + 配套 `Odoo_Migration_Cookbook_5_to_6.md`（**6.0 无 upgrade_code codemod；__terp__→__openerp__/init_xml 等合并手工**） |
+| `OdooMigrationRouter/` | **路由技能**：在 15 个 `Odoo{X}to{Y}Migration` 技能之上做派发。解析源/目标主版本、校验 5–20 范围与「仅升级」、把多跳升级拆成连续单版本跳（如 14→20 = 6 跳）、逐跳派发到对应 `Odoo{X}to{X+1}Migration/`；本身不含迁移事实。含 `scripts/route.py`（版本解析 + 跳数规划 + 目录存在性校验） |
 | `Odoo_Migration_Cookbook_19_to_20.md` + `*.pdf` | 19→20 烹饪书（Markdown 统一卷 + 卷一修复版 + 卷二） |
 | `Odoo_Version_Knowledge.md` | **版本知识库（事实层）**：分支结构矩阵、变更权威归属表（谁拥有哪个断裂，5→20）、反例表、维护 SOP——版本作用域的唯一权威 |
 | `Core_Models_Changelog.md` | **核心业务模型跨版本(5→20)变更追踪总表**：模型改名 / 字段增删 / 废弃 / 行为变化全局索引，含可信度；红线表是知识库 §4 的业务模型层摘录 |
