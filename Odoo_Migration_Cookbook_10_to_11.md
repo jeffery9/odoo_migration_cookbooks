@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：10.0 → 11.0
 
-> 配套技能：`Odoo10to11Migration/`（SKILL + 6 份参考表 + 扫描器）
+> 配套技能：`OdooMigration/Odoo10to11Migration/`（SKILL + 6 份参考表 + 扫描器）
 > 作用域：仅 **10.0 → 11.0** 破坏性变更。更晚改动（如 11→12 的 `@api.one` 移除、`fields.Date` 运行时对象化、`parent_path` 等）一律不在本卷。
 
 ## 目录
@@ -43,12 +43,12 @@ Odoo **11.0（2017-10）** 是第一个 **仅支持 Python 3** 的 LTS 版本（
 
 ### 配套技能参考表（skill references）
 
-- `Odoo10to11Migration/references/orm-api.md` —— Python 3 语法、包命名空间、Workflow 移除、报表 API。
-- `Odoo10to11Migration/references/views-qweb.md` —— 视图 / QWeb / 前端变更。
-- `Odoo10to11Migration/references/models-mapping.md` —— 模块重命名 / 合并映射表。
-- `Odoo10to11Migration/references/security.md` —— `res.groups` 微调（`base.group_configuration` → `base.group_system`）。
-- `Odoo10to11Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
-- `Odoo10to11Migration/references/upgrade-code.md` —— 11.0 无 `upgrade_code` codemod，全部手工。
+- `OdooMigration/Odoo10to11Migration/references/orm-api.md` —— Python 3 语法、包命名空间、Workflow 移除、报表 API。
+- `OdooMigration/Odoo10to11Migration/references/views-qweb.md` —— 视图 / QWeb / 前端变更。
+- `OdooMigration/Odoo10to11Migration/references/models-mapping.md` —— 模块重命名 / 合并映射表。
+- `OdooMigration/Odoo10to11Migration/references/security.md` —— `res.groups` 微调（`base.group_configuration` → `base.group_system`）。
+- `OdooMigration/Odoo10to11Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
+- `OdooMigration/Odoo10to11Migration/references/upgrade-code.md` —— 11.0 无 `upgrade_code` codemod，全部手工。
 
 ---
 
@@ -361,7 +361,7 @@ class ReportJournal(models.AbstractModel):
 ## 13. 测试与校验
 
 1. 用 **Python 3.5+** 解释器启动 11.0 实例；`python2 odoo-bin` 直接失败。
-2. `python3 Odoo10to11Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `workflow` / `report-api` / `ir-cron-model` / `module-rename` / `openerp-import` / `py2-syntax` 发现项（全部 `manual`，无 codemod）。
+2. `python3 OdooMigration/Odoo10to11Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `workflow` / `report-api` / `ir-cron-model` / `module-rename` / `openerp-import` / `py2-syntax` 发现项（全部 `manual`，无 codemod）。
 3. 安装模块：先清 `ImportError`（`openerp` 包、`print` 语句、`iteritems` 等）；再清 `AttributeError`（`signal_workflow`、`render_html`）。
 4. `python3 -m py_compile **/*.py` 全量编译，确保无 Python 3 语法错误。
 5. `odoo-bin -u <module> --test-tags /<module>` 跑测试；`--dev=all` 下清除 `DeprecationWarning`。

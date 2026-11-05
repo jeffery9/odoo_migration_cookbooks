@@ -65,8 +65,8 @@ Odoo17to18Migration/
 ## Scanner contract
 
 ```bash
-python3 Odoo17to18Migration/scripts/scan_addon.py /path/to/addons
-python3 Odoo17to18Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
+python3 OdooMigration/Odoo17to18Migration/scripts/scan_addon.py /path/to/addons
+python3 OdooMigration/Odoo17to18Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
 # exit code 1 = findings, 0 = clean
 ```
 
@@ -91,7 +91,7 @@ Deliberately **not** flagged, because they are not 17→18 changes: `colors=`,
 ## Use
 
 1. Triage an addons tree:
-   `python3 Odoo17to18Migration/scripts/scan_addon.py /path/to/addons`.
+   `python3 OdooMigration/Odoo17to18Migration/scripts/scan_addon.py /path/to/addons`.
 2. Ask the agent: *"migrate addon `my_module` from 17 to 18 using the
    odoo_17_to_18_migration skill"* — the skill drives: snapshot data → scan →
    codemod (`odoo-bin upgrade_code --from 17.0`, only `17.5-01-tree-to-list`) →

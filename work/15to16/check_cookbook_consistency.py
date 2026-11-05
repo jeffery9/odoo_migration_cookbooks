@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bidirectional consistency check: Odoo_Migration_Cookbook_15_to_16.md <-> Odoo15to16Migration/references/*.md
+"""Bidirectional consistency check: Odoo_Migration_Cookbook_15_to_16.md <-> OdooMigration/Odoo15to16Migration/references/*.md
 
 Verifies that every core 15->16 breaking-surface token appears in BOTH the
 cookbook (the human-readable fact baseline) and at least one reference file
@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COOKBOOK = ROOT / "Odoo_Migration_Cookbook_15_to_16.md"
-REF_DIR = ROOT / "Odoo15to16Migration" / "references"
+REF_DIR = ROOT / "OdooMigration/Odoo15to16Migration" / "references"
 
 # Each concept: a label and a list of regex alternatives. The concept passes only
 # if at least one alternative is found in the cookbook AND in >=1 reference file.

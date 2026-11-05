@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：11.0 → 12.0
 
-> 本烹饪书是 **11→12** 迁移的事实基准（Fact Baseline）。配套技能见 `Odoo11to12Migration/`。
+> 本烹饪书是 **11→12** 迁移的事实基准（Fact Baseline）。配套技能见 `OdooMigration/Odoo11to12Migration/`。
 > 它专为**自定义模块**（CE 与 EE）从 Odoo 11 升级到 12 编写，覆盖所有破坏性（breaking）变更，
 > 并明确**版本作用域**——只收 11→12 区间内真实发生的变更，更晚版本的改动一律排除（见第 1 章红线）。
 >
@@ -52,7 +52,7 @@ Odoo 12.0（2018-10）是一次**"新 API 收尾 + 日期类型下沉"**的版�
 
 ### 配套技能参考表（skill references）
 
-本烹饪书的事实基准由 `Odoo11to12Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
+本烹饪书的事实基准由 `OdooMigration/Odoo11to12Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
 `references/orm-api.md`（api.one / from_string / model_create_multi / parent_path / do_notify）、
 `references/views-qweb.md`（act_window.view 移除 / t-field-options）、
 `references/models-mapping.md`（11→12 字段模型映射 + 红线排除）、
@@ -336,7 +336,7 @@ QWeb 模板中 `t-field-options` 重命名为 `t-options`。
 
 ## 13. 迁移实战清单
 
-1. **扫描（triage）**：用 `Odoo11to12Migration/scripts/scan_addon.py` 找出 `@api.one`、`from_string`、
+1. **扫描（triage）**：用 `OdooMigration/Odoo11to12Migration/scripts/scan_addon.py` 找出 `@api.one`、`from_string`、
    `ir.actions.act_window.view`、`do_notify`/`do_warning`、`t-field-options`、`parent_left`/`parent_right`。
 2. **装饰器**：`@api.one` → 去装饰器 + 显式 `for record in self:`；覆写 `create` 加 `@api.model_create_multi`。
 3. **日期类型**：`from_string/to_string` → `to_date/to_datetime`；删除对日期字段做字符串处理的旧逻辑。

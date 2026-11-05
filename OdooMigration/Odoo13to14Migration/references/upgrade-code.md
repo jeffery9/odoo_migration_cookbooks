@@ -15,7 +15,7 @@
 - ⚠️ **勿让用户跑 `odoo-bin upgrade_code --from 13.0`**——14.0 安装中该命令不存在，会报命令未找到。
 - 所有 13→14 断裂（`ir.actions.*` 访问、invisible/readonly 动态表达式、_name_search 返回 ids、
   name_get、`force_company`、`Char` size、`selection_add` ondelete、TransientModel ACL）均为**手工**改动，
-  由 `Odoo13to14Migration/references/*` 映射表承接。
+  由 `OdooMigration/Odoo13to14Migration/references/*` 映射表承接。
 - 数据库级变更（selection 选项迁移等）写模块内 `migrations/14.0/` 脚本，由 OpenUpgrade 框架执行。
 
 ## 3. 工作流

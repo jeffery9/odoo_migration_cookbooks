@@ -181,7 +181,7 @@ parses as YAML; consistency script ⇒ Cookbook ↔ `references/` no drift.
 
 - **15 version pairs, 5.0 → 20.0** — each ships the two-artifact contract (Cookbook +
   `OdooXXtoYYMigration/` skill with 6 references + scanner): `Odoo_Migration_Cookbook_*_to_*.md`
-  plus `Odoo5to6Migration/` … `Odoo19to20Migration/`. Pairs ≤17 are **pure-hand** (no
+  plus `OdooMigration/Odoo5to6Migration/` … `OdooMigration/Odoo19to20Migration/`. Pairs ≤17 are **pure-hand** (no
   `upgrade_code`); 18→20 ship codemods (see `Odoo_Version_Knowledge.md` §2).
 - `Odoo_Migration_Cookbook_19_to_20.md` — the **first zoned book** (v1.2 contract):
   14 chapters in three parts + one cross-zone chapter, zone ledger in §0.3, `check_zones.py`
@@ -189,7 +189,7 @@ parses as YAML; consistency script ⇒ Cookbook ↔ `references/` no drift.
   factual claim, not a layout choice.
 - `pdf/Odoo_Migration_Cookbook_19_to_20_fixed.pdf` — pipeline A (45 clipped spans restored).
 - `pdf/Odoo_Migration_Cookbook_19_to_20_Vol2_Closing_the_Gaps.pdf` — pipelines B+C (8 chapters).
-- `Odoo19to20Migration/` — pipeline D (skill with 6 references + scanner).
+- `OdooMigration/Odoo19to20Migration/` — pipeline D (skill with 6 references + scanner).
 - `Core_Models_Changelog.md` + `scripts/diff_core_models.py` — pipeline G: the cross-version
   core-model index (5→20) and its model/field diff tool.
 

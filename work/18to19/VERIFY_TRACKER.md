@@ -1,6 +1,6 @@
 # 18→19 核实追踪表（中间产物 · 修订时复用）
 
-> 本表记录 `Odoo_Migration_Cookbook_18_to_19.md` 与 `Odoo18to19Migration/references/*.md` 的**取证轨迹**：哪些结论已被源码钉死、哪些还开着、哪些是旧版写错后被本轮推翻的。
+> 本表记录 `Odoo_Migration_Cookbook_18_to_19.md` 与 `OdooMigration/Odoo18to19Migration/references/*.md` 的**取证轨迹**：哪些结论已被源码钉死、哪些还开着、哪些是旧版写错后被本轮推翻的。
 >
 > **本轮核实（2026-11-01）方法**：全部结论回到本地 **CE `/Volumes/ssd-1tb/_repos/odoo`** 与 **EE `/Volumes/ssd-1tb/_repos/odoo-enterprise`** 的 `18.0` / `19.0` 分支直读（`git show` / `git grep`），**不采信社区文章作为结论**。社区说法只出现在 D 表的"推翻"栏里。
 >

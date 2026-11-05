@@ -13,7 +13,7 @@
 每个版本对（如 `18.0 → 19.0`）**严格产出两份产物，且顺序不可颠倒**：
 
 1. **Cookbook（迁移烹饪书）**——人读权威文档，先产出，是事实的唯一基准。
-2. **Migration Skill（迁移技能，如 `Odoo18to19Migration/`）**——Cookbook 的"可执行压缩版"，
+2. **Migration Skill（迁移技能，如 `OdooMigration/Odoo18to19Migration/`）**——Cookbook 的"可执行压缩版"，
    后产出，必须与 Cookbook **事实对齐**（不得引入 Cookbook 之外的断言）。
 
 两者冲突时，以 **Cookbook + 上游源（S1–S3）** 为准，并回填 Skill。
@@ -25,22 +25,22 @@
 | 路径 | 作用 |
 |---|---|
 | `MigrationKnowledgeForge/` | **元技能**：构建任一版本对产物的方法论 + 脚本（pipeline A–G）。**只放方法论，不放 Odoo 版本事实** |
-| `Odoo19to20Migration/` | 已完成的 19→20 技能（SKILL 20.2.0 + 11 份 references + 66 条规则扫描器） |
-| `Odoo18to19Migration/` | 已完成的 18→19 技能 + 配套 `Odoo_Migration_Cookbook_18_to_19.md` |
-| `Odoo17to18Migration/` | 已完成的 17→18 技能 + 配套 `Odoo_Migration_Cookbook_17_to_18.md` |
-| `Odoo16to17Migration/` | 已完成的 16→17 技能 + 配套 `Odoo_Migration_Cookbook_16_to_17.md`（**17.0 无 upgrade_code codemod，纯手工**；9 份 references 均带 `> Zone:` 声明；烹饪书三区域 Core 1–4 / CE 5–8 / EE 9 / 跨区 10 + 附录 A/B/C） |
-| `Odoo15to16Migration/` | 已完成的 15→16 技能 + 配套 `Odoo_Migration_Cookbook_15_to_16.md`（**16.0 无 upgrade_code codemod；DB 重命名由 OpenUpgrade 处理，支付/优惠券/模型改名手工**；8 份 references 均带 `> Zone:` 声明） |
-| `Odoo14to15Migration/` | 已完成的 14→15 技能 + 配套 `Odoo_Migration_Cookbook_14_to_15.md`（**15.0 无 upgrade_code codemod；t-raw/ir.model*/Jinja/esm/资产/SavepointCase/Environment.manage/subtype 手工**；6 份 references 均带 `> Zone:` 声明） |
-| `Odoo13to14Migration/` | 已完成的 13→14 技能 + 配套 `Odoo_Migration_Cookbook_13_to_14.md`（**14.0 无 upgrade_code codemod；ir.actions*/attrs/_name_search/name_get/force_company/Char-size/selection_add/TransientModel 手工**） |
-| `Odoo12to13Migration/` | 已完成的 12→13 技能 + 配套 `Odoo_Migration_Cookbook_12_to_13.md`（**13.0 无 upgrade_code codemod；account.move/装饰器/customer_rank/binding/精度/tracking 手工**） |
-| `Odoo11to12Migration/` | 已完成的 11→12 技能 + 配套 `Odoo_Migration_Cookbook_11_to_12.md`（**12.0 无 upgrade_code codemod；@api.one/fields.Date/model_create_multi/act_window.view 手工**） |
-| `Odoo10to11Migration/` | 已完成的 10→11 技能 + 配套 `Odoo_Migration_Cookbook_10_to_11.md`（**11.0 无 upgrade_code codemod；Python3/Workflow 移除/报表 API 重写/模块改名手工**） |
-| `Odoo9to10Migration/` | 已完成的 9→10 技能 + 配套 `Odoo_Migration_Cookbook_9_to_10.md`（**10.0 无 upgrade_code codemod；openerp→odoo/__openerp__→__manifest__ 手工**） |
-| `Odoo8to9Migration/` | 已完成的 8→9 技能 + 配套 `Odoo_Migration_Cookbook_8_to_9.md`（**9.0 无 upgrade_code codemod；CE/EE 拆分/except_osv→UserError/osv_memory→transient 手工**） |
-| `Odoo7to8Migration/` | 已完成的 7→8 技能 + 配套 `Odoo_Migration_Cookbook_7_to_8.md`（**8.0 无 upgrade_code codemod；New API/osv→models/osv.Model 手工**） |
-| `Odoo6to7Migration/` | 已完成的 6→7 技能 + 配套 `Odoo_Migration_Cookbook_6_to_7.md`（**7.0 无 upgrade_code codemod；res.partner.address 移除/update_xml→data 手工**） |
-| `Odoo5to6Migration/` | 已完成的 5→6 技能 + 配套 `Odoo_Migration_Cookbook_5_to_6.md`（**6.0 无 upgrade_code codemod；__terp__→__openerp__/init_xml 等合并手工**） |
-| `OdooMigrationRouter/` | **路由技能**：在 15 个 `Odoo{X}to{Y}Migration` 技能之上做派发。解析源/目标主版本、校验 5–20 范围与「仅升级」、把多跳升级拆成连续单版本跳（如 14→20 = 6 跳）、逐跳派发到对应 `Odoo{X}to{X+1}Migration/`；本身不含迁移事实。含 `scripts/route.py`（版本解析 + 跳数规划 + 目录存在性校验） |
+| `OdooMigration/Odoo19to20Migration/` | 已完成的 19→20 技能（SKILL 20.2.0 + 11 份 references + 66 条规则扫描器） |
+| `OdooMigration/Odoo18to19Migration/` | 已完成的 18→19 技能 + 配套 `Odoo_Migration_Cookbook_18_to_19.md` |
+| `OdooMigration/Odoo17to18Migration/` | 已完成的 17→18 技能 + 配套 `Odoo_Migration_Cookbook_17_to_18.md` |
+| `OdooMigration/Odoo16to17Migration/` | 已完成的 16→17 技能 + 配套 `Odoo_Migration_Cookbook_16_to_17.md`（**17.0 无 upgrade_code codemod，纯手工**；9 份 references 均带 `> Zone:` 声明；烹饪书三区域 Core 1–4 / CE 5–8 / EE 9 / 跨区 10 + 附录 A/B/C） |
+| `OdooMigration/Odoo15to16Migration/` | 已完成的 15→16 技能 + 配套 `Odoo_Migration_Cookbook_15_to_16.md`（**16.0 无 upgrade_code codemod；DB 重命名由 OpenUpgrade 处理，支付/优惠券/模型改名手工**；8 份 references 均带 `> Zone:` 声明） |
+| `OdooMigration/Odoo14to15Migration/` | 已完成的 14→15 技能 + 配套 `Odoo_Migration_Cookbook_14_to_15.md`（**15.0 无 upgrade_code codemod；t-raw/ir.model*/Jinja/esm/资产/SavepointCase/Environment.manage/subtype 手工**；6 份 references 均带 `> Zone:` 声明） |
+| `OdooMigration/Odoo13to14Migration/` | 已完成的 13→14 技能 + 配套 `Odoo_Migration_Cookbook_13_to_14.md`（**14.0 无 upgrade_code codemod；ir.actions*/attrs/_name_search/name_get/force_company/Char-size/selection_add/TransientModel 手工**） |
+| `OdooMigration/Odoo12to13Migration/` | 已完成的 12→13 技能 + 配套 `Odoo_Migration_Cookbook_12_to_13.md`（**13.0 无 upgrade_code codemod；account.move/装饰器/customer_rank/binding/精度/tracking 手工**） |
+| `OdooMigration/Odoo11to12Migration/` | 已完成的 11→12 技能 + 配套 `Odoo_Migration_Cookbook_11_to_12.md`（**12.0 无 upgrade_code codemod；@api.one/fields.Date/model_create_multi/act_window.view 手工**） |
+| `OdooMigration/Odoo10to11Migration/` | 已完成的 10→11 技能 + 配套 `Odoo_Migration_Cookbook_10_to_11.md`（**11.0 无 upgrade_code codemod；Python3/Workflow 移除/报表 API 重写/模块改名手工**） |
+| `OdooMigration/Odoo9to10Migration/` | 已完成的 9→10 技能 + 配套 `Odoo_Migration_Cookbook_9_to_10.md`（**10.0 无 upgrade_code codemod；openerp→odoo/__openerp__→__manifest__ 手工**） |
+| `OdooMigration/Odoo8to9Migration/` | 已完成的 8→9 技能 + 配套 `Odoo_Migration_Cookbook_8_to_9.md`（**9.0 无 upgrade_code codemod；CE/EE 拆分/except_osv→UserError/osv_memory→transient 手工**） |
+| `OdooMigration/Odoo7to8Migration/` | 已完成的 7→8 技能 + 配套 `Odoo_Migration_Cookbook_7_to_8.md`（**8.0 无 upgrade_code codemod；New API/osv→models/osv.Model 手工**） |
+| `OdooMigration/Odoo6to7Migration/` | 已完成的 6→7 技能 + 配套 `Odoo_Migration_Cookbook_6_to_7.md`（**7.0 无 upgrade_code codemod；res.partner.address 移除/update_xml→data 手工**） |
+| `OdooMigration/Odoo5to6Migration/` | 已完成的 5→6 技能 + 配套 `Odoo_Migration_Cookbook_5_to_6.md`（**6.0 无 upgrade_code codemod；__terp__→__openerp__/init_xml 等合并手工**） |
+| `OdooMigration/` | **路由技能**：在 15 个 `Odoo{X}to{Y}Migration` 技能之上做派发。解析源/目标主版本、校验 5–20 范围与「仅升级」、把多跳升级拆成连续单版本跳（如 14→20 = 6 跳）、逐跳派发到对应 `Odoo{X}to{X+1}Migration/`；本身不含迁移事实。含 `scripts/route.py`（版本解析 + 跳数规划 + 目录存在性校验） |
 | `Odoo_Migration_Cookbook_19_to_20.md` + `*.pdf` | 19→20 烹饪书（Markdown 统一卷 + 卷一修复版 + 卷二） |
 | `Odoo_Version_Knowledge.md` | **版本知识库（事实层）**：分支结构矩阵、变更权威归属表（谁拥有哪个断裂，5→20）、反例表、维护 SOP——版本作用域的唯一权威 |
 | `Core_Models_Changelog.md` | **核心业务模型跨版本(5→20)变更追踪总表**：模型改名 / 字段增删 / 废弃 / 行为变化全局索引，含可信度；红线表是知识库 §4 的业务模型层摘录 |

@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：13.0 → 14.0
 
-> 本烹饪书是 **13→14** 迁移的事实基准（Fact Baseline）。配套技能见 `Odoo13to14Migration/`。
+> 本烹饪书是 **13→14** 迁移的事实基准（Fact Baseline）。配套技能见 `OdooMigration/Odoo13to14Migration/`。
 > 它专为**自定义模块**（CE 与 EE）从 Odoo 13 升级到 14 编写，覆盖所有破坏性（breaking）变更，
 > 并明确**版本作用域**——只收 13→14 区间内真实发生的变更，更晚版本的改动一律排除（见第 1 章红线）。
 >
@@ -53,7 +53,7 @@ Odoo 14.0（2020-10）是一次**"视图表达式收紧 + 动作访问 sudo 化 
 
 ### 配套技能参考表（skill references）
 
-本烹饪书的事实基准由 `Odoo13to14Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
+本烹饪书的事实基准由 `OdooMigration/Odoo13to14Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
 `references/orm-api.md`（_name_search / name_get / with_company / Char size / TransientModel / 记录规则）、
 `references/views-qweb.md`（ir.actions.* 访问移除、invisible/readonly→attrs、前端）、
 `references/models-mapping.md`（selection_add ondelete、string 属性、stock.picking [verify]）、
@@ -321,7 +321,7 @@ picking.move_ids_without_package   # 14.0（[verify]）
 
 ## 12. 迁移实战清单
 
-1. **扫描（triage）**：用 `Odoo13to14Migration/scripts/scan_addon.py` 找出 `ir.actions.*` 直接访问、
+1. **扫描（triage）**：用 `OdooMigration/Odoo13to14Migration/scripts/scan_addon.py` 找出 `ir.actions.*` 直接访问、
    `invisible`/`readonly` 动态表达式、`_name_search`、`_compute_display_name`、
    `force_company`、`Char` 的 `size`、`selection_add`、`stock.picking` 旧字段名。
 2. **动作访问**：直接读 `ir.actions.*` → `_for_xml_id()` 或 `sudo()`；前端走 `/web/action/load`。

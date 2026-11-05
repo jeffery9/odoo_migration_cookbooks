@@ -8,8 +8,9 @@ this script:
   2. Validates the request (range 5..20, upgrade-only, both present).
   3. Decomposes a multi-hop upgrade into sequential single-version hops
      (14->16 => 14->15, 15->16).
-  4. Maps every hop to its concrete skill folder `Odoo{X}to{Y}Migration`
-     and verifies the folder (and its SKILL.md) actually exists.
+  4. Maps every hop to its concrete skill folder
+     `OdooMigration/Odoo{X}to{Y}Migration` and verifies the folder (and its
+     SKILL.md) actually exists.
 
 Exit code 0  => a valid plan was produced.
 Exit code 1  => invalid request (out of range / downgrade / missing pair).
@@ -29,9 +30,14 @@ from pathlib import Path
 MIN_VER = 5
 MAX_VER = 20
 
-# Locate the workspace root (the folder that contains Odoo*to*Migration dirs).
+# Locate the workspace root (the folder that contains OdooMigration/).
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent.parent  # OdooMigrationRouter/scripts -> workspace root
+ROOT = HERE.parent.parent  # OdooMigration/scripts -> workspace root
+
+
+def skill_root() -> Path:
+    """Folder that holds the per-version skill folders."""
+    return ROOT / "OdooMigration"
 
 
 def parse_versions(spec: str) -> tuple[int, int] | None:
@@ -65,7 +71,7 @@ def plan_hops(src: int, tgt: int) -> list[tuple[int, int]]:
 
 
 def folder_for(a: int, b: int) -> Path:
-    return ROOT / f"Odoo{a}to{b}Migration"
+    return skill_root() / f"Odoo{a}to{b}Migration"
 
 
 def main(argv: list[str]) -> int:

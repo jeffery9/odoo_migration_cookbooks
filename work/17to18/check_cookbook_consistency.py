@@ -14,7 +14,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COOKBOOK = os.path.join(ROOT, "Odoo_Migration_Cookbook_17_to_18.md")
-REF_DIR = os.path.join(ROOT, "Odoo17to18Migration", "references")
+REF_DIR = os.path.join(ROOT, "OdooMigration/Odoo17to18Migration", "references")
 
 # 17->18 核心变更 token：必须同时出现在 Cookbook 与 references 中。
 # 分 8 组，便于定位漂移来源。修订时若新增/移除核心变更，同步维护此列表。

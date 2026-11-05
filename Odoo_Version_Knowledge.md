@@ -102,27 +102,27 @@ python3 MigrationKnowledgeForge/scripts/diff_core_models.py --repo <local-odoo> 
 
 | 断裂性变更 | 归属 | 证据 / 取证位置 |
 |---|---|---|
-| `__terp__.py` → `__openerp__.py`；`init_xml`/`update_xml`/`demo_xml` → `data`/`demo`/`test` | **5 → 6** | `Odoo5to6Migration/` 扫描器 `terp-manifest` + `manifest-keys` |
-| `osv.osv` → `osv.Model` 基类改名（起始） | **6 → 7** | `Odoo6to7Migration/references/` |
-| `res.partner.address` 模型**移除** | **6 → 7** | `Odoo6to7Migration/` 扫描器 `partner-address` |
-| manifest `update_xml` → `data` 收尾；视图 bootstrap class 变化 | **6 → 7** | `Odoo6to7Migration/` 扫描器 `manifest-keys`/`view-bootstrap` |
-| `osv` → `models` 导入；完整 New API（`self.env`、`@api.*`、recordset） | **7 → 8** | `Odoo7to8Migration/references/models-mapping.md` |
-| `osv.except_osv` → `UserError`；字段改为类属性 | **7 → 8** | `Odoo7to8Migration/` 扫描器 `except-osv`/`fields-attr` |
-| Community / Enterprise **拆分**开始；`osv_memory` → `transient` | **8 → 9** | `Odoo8to9Migration/` 扫描器 `enterprise-split`/`osv-memory-field` |
-| `base.group_*` 模块化（group 迁移） | **8 → 9** | `Odoo8to9Migration/` 扫描器 `group-move` |
-| `openerp` → `odoo` **包改名** | **9 → 10** | `Odoo9to10Migration/` 扫描器 `openerp-import` + `manifest-rename` |
-| `__openerp__.py` → `__manifest__.py` | **9 → 10** | `Odoo9to10Migration/`（文件名规则） |
-| `select`/`copy` 装饰器与 `xml` 选择器 manifest 变化 | **9 → 10** | `Odoo9to10Migration/` 扫描器 `select-index`/`copy-decorator`/`xml-selector` |
-| **Python 3 强制**；**Workflow 完全移除** | **10 → 11** | `Odoo10to11Migration/` 扫描器 `py2-syntax`/`workflow` |
-| QWeb 报表 API 重写（`render_html` → `get_report_values`） | **10 → 11** | `Odoo10to11Migration/` 扫描器 `report-api` |
-| `ir.cron` `model` → `model_id`；模块改名/合并（`sale`→`sale_management`、`account_tax_cash_basis`→`account`） | **10 → 11** | `Odoo10to11Migration/` 扫描器 `ir-cron-model`/`module-rename`/`module-merge` |
-| `base.group_configuration` → `base.group_system` | **10 → 11** | `Odoo10to11Migration/` 扫描器 `group-config` |
-| `@api.one` **移除**（头号断裂）；`fields.Date` 运行时对象化 | **11 → 12** | `Odoo11to12Migration/` |
-| `@api.model_create_multi`、`_parent_store`；`ir.actions.act_window.view` 移除 | **11 → 12** | `Odoo11to12Migration/` |
-| `t-field-options` → `t-options` | **11 → 12** | `Odoo11to12Migration/`（视图参考） |
-| `account.invoice` / `account.invoice.line` → `account.move` / `account.move.line` | **12 → 13** | `Odoo12to13Migration/references/accounting-models.md` |
-| `account.voucher` → 并入 `account.move` | **12 → 13** | `Odoo12to13Migration/` |
-| `stock.picking` 模型增删（补货报表、`stock.orderpoint.snooze`；`stock.picking.responsible` 移除）——**不是** `move_lines`→`move_ids_without_package` 改名（两者自 ≤12.0 共存，源码核实） | **13 → 14** | `Odoo13to14Migration/`；用 `diff_core_models.py --repo <local> --model stock.picking` 复核 |
+| `__terp__.py` → `__openerp__.py`；`init_xml`/`update_xml`/`demo_xml` → `data`/`demo`/`test` | **5 → 6** | `OdooMigration/Odoo5to6Migration/` 扫描器 `terp-manifest` + `manifest-keys` |
+| `osv.osv` → `osv.Model` 基类改名（起始） | **6 → 7** | `OdooMigration/Odoo6to7Migration/references/` |
+| `res.partner.address` 模型**移除** | **6 → 7** | `OdooMigration/Odoo6to7Migration/` 扫描器 `partner-address` |
+| manifest `update_xml` → `data` 收尾；视图 bootstrap class 变化 | **6 → 7** | `OdooMigration/Odoo6to7Migration/` 扫描器 `manifest-keys`/`view-bootstrap` |
+| `osv` → `models` 导入；完整 New API（`self.env`、`@api.*`、recordset） | **7 → 8** | `OdooMigration/Odoo7to8Migration/references/models-mapping.md` |
+| `osv.except_osv` → `UserError`；字段改为类属性 | **7 → 8** | `OdooMigration/Odoo7to8Migration/` 扫描器 `except-osv`/`fields-attr` |
+| Community / Enterprise **拆分**开始；`osv_memory` → `transient` | **8 → 9** | `OdooMigration/Odoo8to9Migration/` 扫描器 `enterprise-split`/`osv-memory-field` |
+| `base.group_*` 模块化（group 迁移） | **8 → 9** | `OdooMigration/Odoo8to9Migration/` 扫描器 `group-move` |
+| `openerp` → `odoo` **包改名** | **9 → 10** | `OdooMigration/Odoo9to10Migration/` 扫描器 `openerp-import` + `manifest-rename` |
+| `__openerp__.py` → `__manifest__.py` | **9 → 10** | `OdooMigration/Odoo9to10Migration/`（文件名规则） |
+| `select`/`copy` 装饰器与 `xml` 选择器 manifest 变化 | **9 → 10** | `OdooMigration/Odoo9to10Migration/` 扫描器 `select-index`/`copy-decorator`/`xml-selector` |
+| **Python 3 强制**；**Workflow 完全移除** | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `py2-syntax`/`workflow` |
+| QWeb 报表 API 重写（`render_html` → `get_report_values`） | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `report-api` |
+| `ir.cron` `model` → `model_id`；模块改名/合并（`sale`→`sale_management`、`account_tax_cash_basis`→`account`） | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `ir-cron-model`/`module-rename`/`module-merge` |
+| `base.group_configuration` → `base.group_system` | **10 → 11** | `OdooMigration/Odoo10to11Migration/` 扫描器 `group-config` |
+| `@api.one` **移除**（头号断裂）；`fields.Date` 运行时对象化 | **11 → 12** | `OdooMigration/Odoo11to12Migration/` |
+| `@api.model_create_multi`、`_parent_store`；`ir.actions.act_window.view` 移除 | **11 → 12** | `OdooMigration/Odoo11to12Migration/` |
+| `t-field-options` → `t-options` | **11 → 12** | `OdooMigration/Odoo11to12Migration/`（视图参考） |
+| `account.invoice` / `account.invoice.line` → `account.move` / `account.move.line` | **12 → 13** | `OdooMigration/Odoo12to13Migration/references/accounting-models.md` |
+| `account.voucher` → 并入 `account.move` | **12 → 13** | `OdooMigration/Odoo12to13Migration/` |
+| `stock.picking` 模型增删（补货报表、`stock.orderpoint.snooze`；`stock.picking.responsible` 移除）——**不是** `move_lines`→`move_ids_without_package` 改名（两者自 ≤12.0 共存，源码核实） | **13 → 14** | `OdooMigration/Odoo13to14Migration/`；用 `diff_core_models.py --repo <local> --model stock.picking` 复核 |
 | `stock.inventory` / `stock.inventory.line` 模型**移除**（盘点迁到 `stock.quant` + `stock.inventory.adjustment.name`） | **14 → 15** | 源码：14.0 存在，15.0 不存在 |
 | `product.template.detailed_type` **新增**（18.0 再次移除，见 17→18 行） | **14 → 15** | 源码：14.0 无，15.0 有 |
 | `project.milestone` / `project.update`、`hr.work.location`、`stock.storage.category` 模型新增 | **14 → 15** | 源码：模型集 diff |

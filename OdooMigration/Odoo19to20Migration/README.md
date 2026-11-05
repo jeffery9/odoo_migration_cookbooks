@@ -56,7 +56,7 @@ to the EE rows of `business-models` / `modules-mapping`.
 ## Use
 
 1. Triage an addons tree:
-   `python3 Odoo19to20Migration/scripts/scan_addon.py /path/to/addons`
+   `python3 OdooMigration/Odoo19to20Migration/scripts/scan_addon.py /path/to/addons`
    (`--addon my_module`, `--json`, `--quiet`; exit 1 = findings).
 2. Ask the agent: *"migrate addon `my_module` from 19 to 20 using the
    odoo_19_to_20_migration skill"* — the skill drives: scan → codemod
