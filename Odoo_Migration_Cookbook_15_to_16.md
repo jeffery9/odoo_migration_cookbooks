@@ -6,11 +6,11 @@
 > 同名分支）——所有结论均由 `git grep` / `git show` 直接比对两个分支得出，行号即取证位置。
 > 社区来源（OCA `maintainer-tools` 16.0 清单、OCU 结构差异统计、oejia《Odoo 16 关键变化》、
 > DeployMonkey）仅作旁证；**凡与源码冲突处一律以源码为准，并在第 13.3 节列出被推翻的流传说法**。
-> 本书与同目录 `Odoo15to16Migration/` 的机器可读映射表（Skill）保持事实一致。
+> 本书与同目录 `OdooMigration/Odoo15to16Migration/` 的机器可读映射表（Skill）保持事实一致。
 > **可信度标记**：`CONFIRMED` = 已在 15.0/16.0 双分支源码坐实（附文件行号）；
 > `[verify]` = 单一社区来源或来源间有分歧、待实机复核；`[EE-verify]` = 需对照 EE 16.0 树复核。
 >
-> **配套技能**：`Odoo15to16Migration/`——`references/` 下 8 份映射表
+> **配套技能**：`OdooMigration/Odoo15to16Migration/`——`references/` 下 8 份映射表
 > （`models-mapping.md`、`account-analytic-reports.md`、`payment-loyalty.md`、
 > `ee-sales-service.md`、`orm-api.md`、`views-qweb.md`、`security.md`、`upgrade-code.md`）
 > 与 `scripts/scan_addon.py` 扫描器。本书为可读叙事，技能可被 agent 直接调用，两者事实一致。
@@ -803,7 +803,7 @@ sale.subscription.wizard (+ .option)
 ### 13.6 Scanner 契约
 
 ```bash
-python3 Odoo15to16Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
+python3 OdooMigration/Odoo15to16Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
 # 退出码 1 = 有发现项；所有项均为 manual（16.0 无 codemod）
 ```
 
@@ -917,14 +917,14 @@ name_get / get_resource_path                  → 【15→16 不用改】属 17�
 优惠券→忠诚度（含礼品卡并入、字段跨模型搬家）、EE 订阅与预约重写（`sale.subscription`→`sale.order` 族、
 `calendar.appointment`→`appointment`）、翻译存储重构（`ir.translation`→jsonb）、
 以及 `tax_totals_json`/`get_access_action`/`fields_view_get` 三处静默失效的 API 改名。
-机器可读映射表与扫描器见同目录 `Odoo15to16Migration/`。下一跳 16→17（`attrs`/`states` 硬拒、
+机器可读映射表与扫描器见同目录 `OdooMigration/Odoo15to16Migration/`。下一跳 16→17（`attrs`/`states` 硬拒、
 `get_resource_path` 移除、Python ≥3.10）由对应技能处理。*
 
 ## 附录 C · 模块/模型/字段映射总表（15→16）
 
 
 > 下表为**源码实测**，不是二手统计。完整机器可读版见
-> `Odoo15to16Migration/references/models-mapping.md`。
+> `OdooMigration/Odoo15to16Migration/references/models-mapping.md`。
 
 ### C.1 模型改名 / 移除 / 新增（业务相关）
 

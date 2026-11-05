@@ -19,7 +19,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COOKBOOK = os.path.join(ROOT, "Odoo_Migration_Cookbook_19_to_20.md")
-REF_DIR = os.path.join(ROOT, "Odoo19to20Migration", "references")
+REF_DIR = os.path.join(ROOT, "OdooMigration/Odoo19to20Migration", "references")
 
 # 19->20 核心变更 token：必须同时出现在 Cookbook 与 references 中。
 TOKENS = [

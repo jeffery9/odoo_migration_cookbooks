@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：9.0 → 10.0
 
-> 配套技能：`Odoo9to10Migration/`（SKILL + 6 份参考表 + 扫描器）
+> 配套技能：`OdooMigration/Odoo9to10Migration/`（SKILL + 6 份参考表 + 扫描器）
 > 作用域：仅 **9.0 → 10.0** 破坏性变更。更晚改动（如 10→11 的 Python 3 强制、工作流移除、报表 API 重写，或 11→12 的 `@api.one` 移除、`fields.Date` 运行时对象化）一律不在本卷。
 
 ## 目录
@@ -42,12 +42,12 @@ Odoo **10.0（2016-10）** 是一次"命名与结构清理"版本：框架 Pytho
 
 ### 配套技能参考表（skill references）
 
-- `Odoo9to10Migration/references/orm-api.md` —— 包改名、`__manifest__.py`、`select`→`index`、`copy` 装饰器、`@api.one`+`@api.onchange` 警告。
-- `Odoo9to10Migration/references/views-qweb.md` —— 视图 / XML 选择器清理、`<openerp>`/`<data>`→`<odoo>`。
-- `Odoo9to10Migration/references/models-mapping.md` —— 模块 / 模型 / 字段映射（9→10 无大规模重命名）。
-- `Odoo9to10Migration/references/security.md` —— `base.group_configuration`→`base.group_system` + 安全组模块化（group-move）。
-- `Odoo9to10Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变，`openerp.http`→`odoo.http` 随主改名）。
-- `Odoo9to10Migration/references/upgrade-code.md` —— 10.0 及更早无 `upgrade_code` codemod，全部手工。
+- `OdooMigration/Odoo9to10Migration/references/orm-api.md` —— 包改名、`__manifest__.py`、`select`→`index`、`copy` 装饰器、`@api.one`+`@api.onchange` 警告。
+- `OdooMigration/Odoo9to10Migration/references/views-qweb.md` —— 视图 / XML 选择器清理、`<openerp>`/`<data>`→`<odoo>`。
+- `OdooMigration/Odoo9to10Migration/references/models-mapping.md` —— 模块 / 模型 / 字段映射（9→10 无大规模重命名）。
+- `OdooMigration/Odoo9to10Migration/references/security.md` —— `base.group_configuration`→`base.group_system` + 安全组模块化（group-move）。
+- `OdooMigration/Odoo9to10Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变，`openerp.http`→`odoo.http` 随主改名）。
+- `OdooMigration/Odoo9to10Migration/references/upgrade-code.md` —— 10.0 及更早无 `upgrade_code` codemod，全部手工。
 
 ---
 
@@ -329,7 +329,7 @@ OCA 10.0 将若干原本挂在 `base` 模块下的安全组 / 菜单 / 记录迁
 ## 12. 测试与校验
 
 1. 用 **10.0** 源码（已是 `odoo` 包）启动实例；9.0 的 `openerp` 包不存在。
-2. `python3 Odoo9to10Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `openerp-import` / `manifest-rename` / `select-index` / `xml-selector` / `group-config` / `copy-decorator` / `group-move` 发现项（全部 `manual`，无 codemod）。
+2. `python3 OdooMigration/Odoo9to10Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `openerp-import` / `manifest-rename` / `select-index` / `xml-selector` / `group-config` / `copy-decorator` / `group-move` 发现项（全部 `manual`，无 codemod）。
 3. 安装模块：先清 `ImportError`（`openerp` 包、`__openerp__.py` 缺失）；再清 `External ID not found`（`base.group_configuration`、旧 `base.group_*` ID）。
 4. `python3 -m py_compile **/*.py` 全量编译，确保无语法错误。
 5. `odoo-bin -u <module> --test-tags /<module>` 跑测试；`--dev=all` 下清除 `DeprecationWarning`。

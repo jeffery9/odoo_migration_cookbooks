@@ -2,7 +2,7 @@
 
 > **适用范围**：Odoo **19.0 → 20.0** 自定义插件（CE 与 EE）升级。
 > **核实基准**：`/Volumes/ssd-1tb/_repos/odoo`（CE）与 `…/odoo-enterprise`（EE）的 **19.0 / 20.0** 两个分支，`git show` / `git grep` 逐条取证，基准日 2026-11-01。文中 `路径:行号` 均指对应分支上的真实位置，可直接 `git show "20.0:path" | sed -n 'N,Mp'` 复核。
-> **体例**：本卷为原创单卷，按 **Core / CE / EE 三区域**编排（判据见 §0.3），与同目录 `Odoo19to20Migration/`（Skill，11 份 references）保持事实一致；本书可读性强，Skill 可被 agent 直接调用。
+> **体例**：本卷为原创单卷，按 **Core / CE / EE 三区域**编排（判据见 §0.3），与同目录 `OdooMigration/Odoo19to20Migration/`（Skill，11 份 references）保持事实一致；本书可读性强，Skill 可被 agent 直接调用。
 > **可信度标记**：`CONFIRMED` = 已用 19.0/20.0 源码逐行核实；`[verify]` = 单一二手来源、源码未坐实；`[EE-verify]` = Enterprise 专属、必须对照 EE 20.0 树复核，部署前不得当作已验证内容呈现。
 > **红线**：绝不臆造 XML-ID 或方法名；查不到的标识符一律标 `[verify]` / `[EE-verify]`；只收录首次出现在 **[19.0, 20.0]** 的变更。
 
@@ -1198,7 +1198,7 @@ XML-id 与新模板（`[verify]` 具体名称按 20.0 `website_sale` 树核）�
 ### 14.1 六步执行顺序
 
 1. **底座**：Python 3.12（≤3.14）、PostgreSQL 16、拉 20.0 源码与插件树，建干净分支。
-2. **扫描**：`python3 Odoo19to20Migration/scripts/scan_addon.py /path/to/addons`（exit 1 = 有发现）。先看 `depends` 类命中的**已删模块**，那是装不上的硬伤。
+2. **扫描**：`python3 OdooMigration/Odoo19to20Migration/scripts/scan_addon.py /path/to/addons`（exit 1 = 有发现）。先看 `depends` 类命中的**已删模块**，那是装不上的硬伤。
 3. **codemod 先跑**：`--dry-run` → 真跑 → `git diff` 逐文件 review。**重点看 `19.4-00-ir-access` 的输出**，并回读日志里所有 `WARNING` / `ERROR` 行。
 4. **人工映射**（scanner 标 `manual` 的项 + codemod 日志标 `WARNING`/`ERROR` 的项）：
    - 安全文件：残留自定义域、`active=False` 记录、跨模块 `modified_by`、代码里的 `env['ir.rule']`（§2）；
@@ -1282,7 +1282,7 @@ XML-id 与新模板（`[verify]` 具体名称按 20.0 `website_sale` 树核）�
 | V8 | `account.payment.state` 取值 `in_process`/`paid` → `paid`/`reconciled` | 二手来源，未核 |
 | V9 | `crm.lead.currency_id` → `company_currency` | 二手来源，未核 |
 
-## 附录 C · 11 份参考表索引（`Odoo19to20Migration/references/`）
+## 附录 C · 11 份参考表索引（`OdooMigration/Odoo19to20Migration/references/`）
 
 按本书的三区域排列；`区域` 列与各文件头部的 `> Zone:` 声明一致。
 

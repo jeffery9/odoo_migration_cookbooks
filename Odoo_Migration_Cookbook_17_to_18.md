@@ -921,4 +921,4 @@ account_lock / account_audit_trail  → 删依赖，逻辑已在 account
 
 ---
 
-*本烹饪书覆盖 17.0 → 18.0：存储层（`ir.property` → jsonb）、视图层（tree→list）、ORM API（`name_get`/`_name_search`/权限/`_has_cycle`/`aggregator`）、产品与会计字段重排、`ir.cron` 调度、邮件设备、支付模块收缩、EE 四大子系统（预算/文档/合并/证书）、前端 `html_editor`。机器可读映射与扫描器见同目录 `Odoo17to18Migration/`。下一跳 18→19（OWL 3 / ORM 包拆分）由对应技能处理。*
+*本烹饪书覆盖 17.0 → 18.0：存储层（`ir.property` → jsonb）、视图层（tree→list）、ORM API（`name_get`/`_name_search`/权限/`_has_cycle`/`aggregator`）、产品与会计字段重排、`ir.cron` 调度、邮件设备、支付模块收缩、EE 四大子系统（预算/文档/合并/证书）、前端 `html_editor`。机器可读映射与扫描器见同目录 `OdooMigration/Odoo17to18Migration/`。下一跳 18→19（OWL 3 / ORM 包拆分）由对应技能处理。*

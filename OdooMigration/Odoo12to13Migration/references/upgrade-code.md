@@ -24,7 +24,7 @@
 - ⚠️ **勿让用户跑 `odoo-bin upgrade_code --from 12.0`**——13.0 安装中该命令不存在，会报命令未找到。
 - 所有 12→13 断裂（account.move、`@api.multi`、`dp.get_precision`、`track_visibility`、`oldname`、
   `src_model`、`binding_view_types`、computed 赋值、`with_user`、`.env.company`）均为**手工**改动，
-  由 `Odoo12to13Migration/references/*` 映射表承接。
+  由 `OdooMigration/Odoo12to13Migration/references/*` 映射表承接。
 - 数据库级变更（account.move 数据搬移、`oldname` 重命名字段、Binary 附件落库）写模块内
   `migrations/13.0/` 脚本，由 OpenUpgrade 框架执行。
 

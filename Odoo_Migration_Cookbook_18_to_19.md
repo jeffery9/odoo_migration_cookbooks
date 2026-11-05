@@ -804,7 +804,7 @@ authenticate(db, ...)          → authenticate(credential, ...)（第 6.2）
 
 ### 14.5 端到端
 
-1. **Triage**：`python3 Odoo18to19Migration/scripts/scan_addon.py /path/to/addons`。
+1. **Triage**：`python3 OdooMigration/Odoo18to19Migration/scripts/scan_addon.py /path/to/addons`。
 2. **Codemod**：干净分支 + dry-run + 逐文件 `git diff` 审查 + 提交。
 3. **人工映射**：按 13.4 的表逐项落。
 4. **数据迁移**：`migrations/19.0/` 里至少写三个——估值（`stock.valuation.layer` → `stock.move.value`）、权限组（category → privilege）、单位（category → relative 树）。**这三条没有厂商脚本**。
@@ -896,4 +896,4 @@ authenticate(db, ...)          → authenticate(credential, ...)（第 6.2）
 
 ---
 
-*本卷覆盖 18.0 → 19.0 的框架、约束、ORM、安全、单位、库存估值、会计、人力、销售/会员、前端、HTTP、EE 与 codemod。机器可读映射与扫描器见同目录 `Odoo18to19Migration/`。*
+*本卷覆盖 18.0 → 19.0 的框架、约束、ORM、安全、单位、库存估值、会计、人力、销售/会员、前端、HTTP、EE 与 codemod。机器可读映射与扫描器见同目录 `OdooMigration/Odoo18to19Migration/`。*

@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：7.0 → 8.0（新 API 落地）
 
-> 本烹饪书是 **7→8** 迁移的事实基准（Fact Baseline）。配套技能见 `Odoo7to8Migration/`。
+> 本烹饪书是 **7→8** 迁移的事实基准（Fact Baseline）。配套技能见 `OdooMigration/Odoo7to8Migration/`。
 > 它专为**自定义模块**（CE 与 EE）从 Odoo 7 升级到 8 编写，覆盖所有破坏性（breaking）变更，
 > 并明确**版本作用域**——只收 7→8 区间内真实发生的变更（即 Odoo 8.0 完成的 "new API" 落地），
 > 更晚版本的改动一律排除（见第 1 章红线）。
@@ -62,7 +62,7 @@ Odoo **8.0（2014-09）** 是 "new API" 正式落地的一次大版本：Odoo 7.
 
 ### 配套技能参考表（skill references）
 
-本烹饪书的事实基准由 `Odoo7to8Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
+本烹饪书的事实基准由 `OdooMigration/Odoo7to8Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
 `references/orm-api.md`（装饰器 / self.env / osv.Model / except_osv / 字段属性）、
 `references/views-qweb.md`（QWeb 报表 / Bootstrap / 视图兼容）、
 `references/models-mapping.md`（字段类型映射 + 红线排除）、
@@ -270,7 +270,7 @@ Odoo 8.0 把报表引擎重心从 RML / OpenOffice / Mako 转向 **QWeb**（HTML
 ## 12. 测试与校验
 
 1. 用 **Python 2.7**（7/8 仍是 Python 2 时代；Python 3 强制是 11.0 的事）启动 8.0 实例。
-2. `python3 Odoo7to8Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理
+2. `python3 OdooMigration/Odoo7to8Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理
    `api-decorators` / `self-pool` / `osv-model` / `except-osv` / `fields-attr` / `qweb-report`
    发现项（全部 `manual`，无 codemod）。
 3. 安装模块：先清 `ImportError`（`osv` 基类、 `osv.except_osv`、 `from openerp.osv import orm`）；

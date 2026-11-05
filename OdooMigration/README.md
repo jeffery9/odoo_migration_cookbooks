@@ -14,21 +14,21 @@ Source and target must both be within **5.0 – 20.0**, upgrade-only (target > s
 
 | Source → Target | Folder | Skill name |
 |---|---|---|
-| 5 → 6 | `Odoo5to6Migration/` | `odoo_5_to_6_migration` |
-| 6 → 7 | `Odoo6to7Migration/` | `odoo_6_to_7_migration` |
-| 7 → 8 | `Odoo7to8Migration/` | `odoo_7_to_8_migration` |
-| 8 → 9 | `Odoo8to9Migration/` | `odoo_8_to_9_migration` |
-| 9 → 10 | `Odoo9to10Migration/` | `odoo_9_to_10_migration` |
-| 10 → 11 | `Odoo10to11Migration/` | `odoo_10_to_11_migration` |
-| 11 → 12 | `Odoo11to12Migration/` | `odoo_11_to_12_migration` |
-| 12 → 13 | `Odoo12to13Migration/` | `odoo_12_to_13_migration` |
-| 13 → 14 | `Odoo13to14Migration/` | `odoo_13_to_14_migration` |
-| 14 → 15 | `Odoo14to15Migration/` | `odoo_14_to_15_migration` |
-| 15 → 16 | `Odoo15to16Migration/` | `odoo_15_to_16_migration` |
-| 16 → 17 | `Odoo16to17Migration/` | `odoo_16_to_17_migration` |
-| 17 → 18 | `Odoo17to18Migration/` | `odoo_17_to_18_migration` |
-| 18 → 19 | `Odoo18to19Migration/` | `odoo_18_to_19_migration` |
-| 19 → 20 | `Odoo19to20Migration/` | `odoo_19_to_20_migration` |
+| 5 → 6 | `OdooMigration/Odoo5to6Migration/` | `odoo_5_to_6_migration` |
+| 6 → 7 | `OdooMigration/Odoo6to7Migration/` | `odoo_6_to_7_migration` |
+| 7 → 8 | `OdooMigration/Odoo7to8Migration/` | `odoo_7_to_8_migration` |
+| 8 → 9 | `OdooMigration/Odoo8to9Migration/` | `odoo_8_to_9_migration` |
+| 9 → 10 | `OdooMigration/Odoo9to10Migration/` | `odoo_9_to_10_migration` |
+| 10 → 11 | `OdooMigration/Odoo10to11Migration/` | `odoo_10_to_11_migration` |
+| 11 → 12 | `OdooMigration/Odoo11to12Migration/` | `odoo_11_to_12_migration` |
+| 12 → 13 | `OdooMigration/Odoo12to13Migration/` | `odoo_12_to_13_migration` |
+| 13 → 14 | `OdooMigration/Odoo13to14Migration/` | `odoo_13_to_14_migration` |
+| 14 → 15 | `OdooMigration/Odoo14to15Migration/` | `odoo_14_to_15_migration` |
+| 15 → 16 | `OdooMigration/Odoo15to16Migration/` | `odoo_15_to_16_migration` |
+| 16 → 17 | `OdooMigration/Odoo16to17Migration/` | `odoo_16_to_17_migration` |
+| 17 → 18 | `OdooMigration/Odoo17to18Migration/` | `odoo_17_to_18_migration` |
+| 18 → 19 | `OdooMigration/Odoo18to19Migration/` | `odoo_18_to_19_migration` |
+| 19 → 20 | `OdooMigration/Odoo19to20Migration/` | `odoo_19_to_20_migration` |
 
 ## Multi-hop example
 
@@ -45,7 +45,7 @@ the next. Do not skip intermediate hops.
 
 ```bash
 # Plan a migration and verify every target folder exists
-python3 OdooMigrationRouter/scripts/route.py "14->16"
+python3 OdooMigration/scripts/route.py "14->16"
 ```
 
 Outputs one JSON line per hop (`from`, `to`, `folder`, `skill_name`,

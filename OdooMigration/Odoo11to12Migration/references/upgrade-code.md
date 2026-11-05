@@ -14,7 +14,7 @@
 
 - ⚠️ **勿让用户跑 `odoo-bin upgrade_code --from 11.0`**——12.0 安装中该命令不存在，会报命令未找到。
 - 所有 11→12 断裂（`@api.one`、`from_string`、`act_window.view`、`do_notify`、`t-field-options`、
-  `parent_left/right`）均为**手工**改动，由 `Odoo11to12Migration/references/*` 映射表承接。
+  `parent_left/right`）均为**手工**改动，由 `OdooMigration/Odoo11to12Migration/references/*` 映射表承接。
 - 数据库级变更（如 `parent_path` 填充）写模块内 `migrations/12.0/` 脚本，由 OpenUpgrade 框架执行。
 
 ## 3. 工作流

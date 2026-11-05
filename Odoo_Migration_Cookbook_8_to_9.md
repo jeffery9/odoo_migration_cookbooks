@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：8.0 → 9.0
 
-> 配套技能：`Odoo8to9Migration/`（SKILL + 6 份参考表 + 扫描器）
+> 配套技能：`OdooMigration/Odoo8to9Migration/`（SKILL + 6 份参考表 + 扫描器）
 > 作用域：仅 **8.0 → 9.0** 破坏性变更。更晚改动（如 9→10 的 `openerp`→`odoo` 包改名、11→12 的 `@api.one` 移除 / `fields.Date` 运行时对象化 / `parent_path` 等）一律不在本卷。
 
 ## 目录
@@ -42,12 +42,12 @@ Odoo **9.0（2015-10）** 引入了 **Community（社区版）/ Enterprise（企
 
 ### 配套技能参考表（skill references）
 
-- `Odoo8to9Migration/references/orm-api.md` —— 异常替换、`ir.model` osv_memory→transient、`ir_autovacuum`、`ir.cron` method_direct_trigger、旧 API 转换。
-- `Odoo8to9Migration/references/views-qweb.md` —— 视图 / QWeb / 前端（Material Design 注记）。
-- `Odoo8to9Migration/references/models-mapping.md` —— Community/Enterprise 拆分涉及的模块重映射。
-- `Odoo8to9Migration/references/security.md` —— `res.groups` / 访问权限在 8→9 基本不变。
-- `Odoo8to9Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
-- `Odoo8to9Migration/references/upgrade-code.md` —— 9.0 无 `upgrade_code` codemod，全部手工。
+- `OdooMigration/Odoo8to9Migration/references/orm-api.md` —— 异常替换、`ir.model` osv_memory→transient、`ir_autovacuum`、`ir.cron` method_direct_trigger、旧 API 转换。
+- `OdooMigration/Odoo8to9Migration/references/views-qweb.md` —— 视图 / QWeb / 前端（Material Design 注记）。
+- `OdooMigration/Odoo8to9Migration/references/models-mapping.md` —— Community/Enterprise 拆分涉及的模块重映射。
+- `OdooMigration/Odoo8to9Migration/references/security.md` —— `res.groups` / 访问权限在 8→9 基本不变。
+- `OdooMigration/Odoo8to9Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
+- `OdooMigration/Odoo8to9Migration/references/upgrade-code.md` —— 9.0 无 `upgrade_code` codemod，全部手工。
 
 ---
 
@@ -230,7 +230,7 @@ self.env.ref('my_module.my_cron').method_direct_trigger()
 ## 12. 测试与校验
 
 1. 用 **Python 2.7**（8.0/9.0 均为 Python 2）启动 9.0 实例；注意 9.0 仍非 Python 3。
-2. `python3 Odoo8to9Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `enterprise-split` / `except-osv` / `osv-memory-field` / `autovacuum` 发现项（全部 `manual`，无 codemod）。
+2. `python3 OdooMigration/Odoo8to9Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `enterprise-split` / `except-osv` / `osv-memory-field` / `autovacuum` 发现项（全部 `manual`，无 codemod）。
 3. 安装模块：先清 `ImportError`（`osv.except_osv` 引用）；再清 `AttributeError`（`_is_osv_memory` / `osv_memory_autovacuum` 调用）。
 4. `python2 -m py_compile **/*.py` 全量编译（9.0 仍是 Python 2）。
 5. `openerp-bin -u <module> --test-enable` 跑测试；`--debug` 下清除 `DeprecationWarning`。

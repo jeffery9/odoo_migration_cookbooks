@@ -4,7 +4,7 @@
 > **体例**：本烹饪书为原创，无外部 PDF 底本。全部结论以本地仓库源码为准：CE `/Volumes/ssd-1tb/_repos/odoo`（分支 `16.0` / `17.0`）、EE `/Volumes/ssd-1tb/_repos/odoo-enterprise`（同分支），取证方法与行号见附录 A。OCA `maintainer-tools` 的框架清单（PR #104741、#106425、#122085、#135607、b4a7996、daf05d48）作为线索来源，**凡与源码冲突处以源码为准**（第 0.4节列出 12 条被本轮推翻的说法）。
 > **可信度标记**：`CONFIRMED` = 本地源码直接核实（附 `文件:行号`）；`[verify]` = 单一社区来源或来源分歧、源码无法定论，需实机复核；`[EE-verify]` = Enterprise 专属，需对照 EE 17.0 树复核。
 >
-> **配套技能**：同目录 `Odoo16to17Migration/`（`SKILL.md` + 9 份 `references/` + `scripts/scan_addon.py`）。本书是叙事与判断，技能是机器可读映射表，两者事实一致（由 `work/16to17/check_cookbook_consistency.py` 校验）。
+> **配套技能**：同目录 `OdooMigration/Odoo16to17Migration/`（`SKILL.md` + 9 份 `references/` + `scripts/scan_addon.py`）。本书是叙事与判断，技能是机器可读映射表，两者事实一致（由 `work/16to17/check_cookbook_consistency.py` 校验）。
 
 ---
 
@@ -82,7 +82,7 @@
 
 ### 0.5 推荐工作流
 
-1. **扫描（triage）** → `python3 Odoo16to17Migration/scripts/scan_addon.py <addons>`。
+1. **扫描（triage）** → `python3 OdooMigration/Odoo16to17Migration/scripts/scan_addon.py <addons>`。
 2. **先修硬拒**（不修就装不上）：视图 `attrs`/`states`。
 3. **再修整族重写**（不修能装上、但运行错）：讨论、支付、科目表、维修、笔记、短信。
 4. **补数据迁移**：模块内 `migrations/17.0/`（`pre-` / `post-` / `end-`）。
@@ -834,7 +834,7 @@ website_sale_loyalty_delivery  website_sale_stock_product_configurator
 ### 10.3 Scanner 契约
 
 ```bash
-python3 Odoo16to17Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
+python3 OdooMigration/Odoo16to17Migration/scripts/scan_addon.py /path/to/addons --addon my_module --json
 # 退出码 1 = 有发现项
 ```
 
@@ -1005,7 +1005,7 @@ ir.model.access.csv       → 17.0 格式不变（0.3）
 
 ## 附录 C · 配套参考表索引
 
-机器可读映射在 `Odoo16to17Migration/references/`，共 9 份，与本书逐章对应：
+机器可读映射在 `OdooMigration/Odoo16to17Migration/references/`，共 9 份，与本书逐章对应：
 
 | 参考表 | 覆盖章节 | 内容 |
 |---|---|---|
@@ -1023,4 +1023,4 @@ ir.model.access.csv       → 17.0 格式不变（0.3）
 
 ---
 
-*本书覆盖 16.0 → 17.0 的视图声明语法革命（`attrs`/`states` 硬拒、表达式求值、`<setting>`）、框架底座（Python 3.10、钩子 `env`、`file_path`、`name_get` 弃用）、四个业务域整族重写（讨论频道、支付方式、科目表模板、维修）、两个应用消失（`note`、`hr.plan`）、以及"零 codemod、全手工"的迁移现实。下一跳 17→18（`tree`→`list`、`name_get` 移除等）由 `Odoo17to18Migration/` 处理。*
+*本书覆盖 16.0 → 17.0 的视图声明语法革命（`attrs`/`states` 硬拒、表达式求值、`<setting>`）、框架底座（Python 3.10、钩子 `env`、`file_path`、`name_get` 弃用）、四个业务域整族重写（讨论频道、支付方式、科目表模板、维修）、两个应用消失（`note`、`hr.plan`）、以及"零 codemod、全手工"的迁移现实。下一跳 17→18（`tree`→`list`、`name_get` 移除等）由 `OdooMigration/Odoo17to18Migration/` 处理。*

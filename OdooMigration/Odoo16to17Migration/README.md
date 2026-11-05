@@ -80,7 +80,7 @@ which zone(s) it supports:
 
 ```bash
 # 1. scan
-python3 Odoo16to17Migration/scripts/scan_addon.py /path/to/addons --addon my_module
+python3 OdooMigration/Odoo16to17Migration/scripts/scan_addon.py /path/to/addons --addon my_module
 # 2. fix view attrs/states first — nothing else is testable until views install
 # 3. work through the family rewrites (discuss / accounting / payment / business models)
 # 4. write data migrations in my_module/migrations/17.0/

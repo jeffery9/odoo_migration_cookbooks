@@ -18,7 +18,7 @@
 - ⚠️ **勿让用户跑 `odoo-bin upgrade_code --from 7.0`**——8.0 安装中该命令不存在，会报命令未找到。
 - 所有 7→8 断裂（new-API 装饰器、 `self.env` 取代 `self.pool`、 `osv.Model`→`models.Model`、
   `osv.except_osv`→`UserError`、 `_columns`→类属性字段、 `qweb-report` 引入）均为**手工**改动，
-  由 `Odoo7to8Migration/references/*` 映射表承接。
+  由 `OdooMigration/Odoo7to8Migration/references/*` 映射表承接。
 - 数据库级变更（少量列/结构微调）写模块内 `migrations/8.0/` 脚本，由 **OpenUpgrade** 框架执行。
 - 8.0 及更早**没有** `upgrade_code` 自动化引擎；不要假设任何批量重写脚本存在。
 

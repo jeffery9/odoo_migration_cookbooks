@@ -64,7 +64,7 @@ Odoo18to19Migration/
 ## Use
 
 1. Triage an addons tree:
-   `python3 Odoo18to19Migration/scripts/scan_addon.py /path/to/addons`
+   `python3 OdooMigration/Odoo18to19Migration/scripts/scan_addon.py /path/to/addons`
    (`--addon my_module`, `--json`, `--quiet`; exit 1 = findings).
 2. Ask the agent: *"migrate addon `my_module` from 18 to 19 using the odoo_18_to_19_migration skill"* — the skill drives scan → codemod (`upgrade_code --from 18.0`) → manual mappings from `references/` → `migrations/19.0/` → validate → report.
 

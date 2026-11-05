@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：6.0 → 7.0（OpenERP 6.0 → OpenERP 7.0）
 
-> 配套技能：`Odoo6to7Migration/`（SKILL + 6 份参考表 + 扫描器）
+> 配套技能：`OdooMigration/Odoo6to7Migration/`（SKILL + 6 份参考表 + 扫描器）
 > 作用域：仅 **6.0 → 7.0** 破坏性变更。更晚改动（如 7→8 的 `@api.*` / `models.Model` / `self.env`、`openerp`→`odoo` 改名、`__openerp__.py`→`__manifest__.py`、`@api.one` 移除、`fields.Date` 对象化）一律不在本卷。
 
 ## 目录
@@ -39,12 +39,12 @@ OpenERP **7.0（2012-12）** 被官方称为"not just an update"——它重写�
 
 ### 配套技能参考表（skill references）
 
-- `Odoo6to7Migration/references/orm-api.md` —— `osv.osv`→`osv.Model`、旧 API 签名、ORM 基类。
-- `Odoo6to7Migration/references/views-qweb.md` —— 视图 `version="7.0"`、`sheet`/`header`/`footer`、前端 Bootstrap。
-- `Odoo6to7Migration/references/models-mapping.md` —— `res.partner.address` 合并、`update_xml`→`data` 等清单/模型映射。
-- `Odoo6to7Migration/references/security.md` —— `res.groups` / 访问权在 6→7 不变。
-- `Odoo6to7Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
-- `Odoo6to7Migration/references/upgrade-code.md` —— 7.0 无 `upgrade_code` codemod，全部手工。
+- `OdooMigration/Odoo6to7Migration/references/orm-api.md` —— `osv.osv`→`osv.Model`、旧 API 签名、ORM 基类。
+- `OdooMigration/Odoo6to7Migration/references/views-qweb.md` —— 视图 `version="7.0"`、`sheet`/`header`/`footer`、前端 Bootstrap。
+- `OdooMigration/Odoo6to7Migration/references/models-mapping.md` —— `res.partner.address` 合并、`update_xml`→`data` 等清单/模型映射。
+- `OdooMigration/Odoo6to7Migration/references/security.md` —— `res.groups` / 访问权在 6→7 不变。
+- `OdooMigration/Odoo6to7Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
+- `OdooMigration/Odoo6to7Migration/references/upgrade-code.md` —— 7.0 无 `upgrade_code` codemod，全部手工。
 
 ---
 
@@ -283,7 +283,7 @@ def action_confirm(self, cr, uid, ids, context=None):
 ## 10. 测试与校验
 
 1. 在 7.0 实例上启动；6.0 模块先清 `ImportError`（`osv.osv` 基类已可用但仍建议改写，残留 `res.partner.address` 模型会报模型不存在）。
-2. `python3 Odoo6to7Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `osv-base` / `partner-address` / `manifest-keys` / `view-bootstrap` 发现项（全部 `manual`，无 codemod）。
+2. `python3 OdooMigration/Odoo6to7Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `osv-base` / `partner-address` / `manifest-keys` / `view-bootstrap` 发现项（全部 `manual`，无 codemod）。
 3. 安装模块：清 `ImportError`（`res.partner.address` 模型缺失）/ 清单键告警；再清 `AttributeError`（旧 `address_*` 方法）。
 4. `python3 -m py_compile **/*.py` 全量编译，确保 Python 语法无误（6/7 仍是 Python 2.x）。
 5. `openerp-server -u <module> --test-enable` 在 7.0 沙箱跑测试；逐步清 `DeprecationWarning`（`osv.osv` 弃用）。

@@ -1,6 +1,6 @@
 # 17→18 核实追踪表（中间产物 · 修订时复用）
 
-> 汇总 `Odoo_Migration_Cookbook_17_to_18.md` 与 `Odoo17to18Migration/references/*.md` 的核实状态。
+> 汇总 `Odoo_Migration_Cookbook_17_to_18.md` 与 `OdooMigration/Odoo17to18Migration/references/*.md` 的核实状态。
 > 修订 SOP：① 取一项 → ② 本地 `git` 比对 CE `17.0`/`18.0`（EE 项对照 EE 同分支）→ ③ 确认后同步改 Cookbook 与 references 两边 → ④ 跑 `python3 work/17to18/check_cookbook_consistency.py`。
 >
 > **本轮（2026-11-01）方法升级**：不再依赖 GitHub raw / changelog 二手，改为**本地仓库 `git show` 逐行取证**（CE `/Volumes/ssd-1tb/_repos/odoo`、EE `/Volumes/ssd-1tb/_repos/odoo-enterprise`）。所有 CONFIRMED 项均带 `文件:行号`。

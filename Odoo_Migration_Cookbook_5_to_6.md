@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：OpenERP 5.0 → 6.0
 
-> 配套技能：`Odoo5to6Migration/`（SKILL + 6 份参考表 + 扫描器）
+> 配套技能：`OdooMigration/Odoo5to6Migration/`（SKILL + 6 份参考表 + 扫描器）
 > 作用域：仅 **OpenERP 5.0 → 6.0** 破坏性变更。更晚改动（如 6→7 的 `osv.osv`→`osv.Model`、`res.partner.address` 移除，9→10 的 `__openerp__.py`→`__manifest__.py` / `openerp`→`odoo`，12→13 的 `account.invoice`→`account.move`）一律不在本卷。
 
 ## 目录
@@ -40,12 +40,12 @@ OpenERP **6.0（2011）** 是一次重大 UX  overhauled + 引入了新的默认
 
 ### 配套技能参考表（skill references）
 
-- `Odoo5to6Migration/references/orm-api.md` —— ORM / Python 旧式写法（5→6 不变）+ 红线（osv.osv 改名属 6→7）。
-- `Odoo5to6Migration/references/views-qweb.md` —— 视图 / QWeb / 前端（web client 成为默认）。
-- `Odoo5to6Migration/references/models-mapping.md` —— 清单文件名 / 清单键 / 模块结构（`report/` / `static/`）映射表。
-- `Odoo5to6Migration/references/security.md` —— `res.groups` / 访问权限（5→6 基本不变）。
-- `Odoo5to6Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
-- `Odoo5to6Migration/references/upgrade-code.md` —— 6.0 及更早**无** `upgrade_code` codemod，全部手工。
+- `OdooMigration/Odoo5to6Migration/references/orm-api.md` —— ORM / Python 旧式写法（5→6 不变）+ 红线（osv.osv 改名属 6→7）。
+- `OdooMigration/Odoo5to6Migration/references/views-qweb.md` —— 视图 / QWeb / 前端（web client 成为默认）。
+- `OdooMigration/Odoo5to6Migration/references/models-mapping.md` —— 清单文件名 / 清单键 / 模块结构（`report/` / `static/`）映射表。
+- `OdooMigration/Odoo5to6Migration/references/security.md` —— `res.groups` / 访问权限（5→6 基本不变）。
+- `OdooMigration/Odoo5to6Migration/references/http-rpc-mail.md` —— 控制器 / 邮件 / 二进制（基本不变）。
+- `OdooMigration/Odoo5to6Migration/references/upgrade-code.md` —— 6.0 及更早**无** `upgrade_code` codemod，全部手工。
 
 ---
 
@@ -181,7 +181,7 @@ OpenERP **6.0（2011）** 是一次重大 UX  overhauled + 引入了新的默认
 ## 10. 测试与校验
 
 1. 用 6.0 源码（`openerp-server`）启动；确认模块能被发现。`__terp__.py` 残留虽被兼容，但建议改名。
-2. `python3 Odoo5to6Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `terp-manifest` / `manifest-keys` 发现项（全部 `manual`，无 codemod）。
+2. `python3 OdooMigration/Odoo5to6Migration/scripts/scan_addon.py /path/to/addons` 跑扫描，逐条处理 `terp-manifest` / `manifest-keys` 发现项（全部 `manual`，无 codemod）。
 3. 安装/更新模块：先清 `ImportError` / 清单加载错误（文件名与键）；再确认视图、数据、演示 XML 被正确加载。
 4. 在 6.0 沙箱中 `-u <module>` 更新模块，确认无 `__terp__.py` 弃用告警、无 `init_xml`/`update_xml`/`demo_xml` 弃用告警。
 

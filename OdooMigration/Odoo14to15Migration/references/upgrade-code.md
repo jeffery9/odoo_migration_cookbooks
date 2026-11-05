@@ -22,7 +22,7 @@
 - ⚠️ **勿让用户跑 `odoo-bin upgrade_code --from 14.0`**——15.0 安装中该命令不存在，会报命令未找到。
 - 所有 14→15 断裂（`t-raw`→`t-out`/`t-esc`、`ir.model*` 访问、`@odoo-module`→`.esm.js`、资产进 manifest、
   `SavepointCase`→`TransactionCase`、`Environment.manage` 移除、Jinja→QWeb 邮件）均为**手工**改动，
-  由 `Odoo14to15Migration/references/*` 映射表承接。
+  由 `OdooMigration/Odoo14to15Migration/references/*` 映射表承接。
 - 数据库级变更写模块内 `migrations/15.0/` 脚本，由 OpenUpgrade 框架执行。
 
 ## 4. 工作流

@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：14.0 → 15.0
 
-> 本烹饪书是 **14→15** 迁移的事实基准（Fact Baseline）。配套技能见 `Odoo14to15Migration/`。
+> 本烹饪书是 **14→15** 迁移的事实基准（Fact Baseline）。配套技能见 `OdooMigration/Odoo14to15Migration/`。
 > 它专为**自定义模块**（CE 与 EE）从 Odoo 14 升级到 15 编写，覆盖所有破坏性（breaking）变更，
 > 并明确**版本作用域**——只收 14→15 区间内真实发生的变更，更晚版本的改动一律排除（见第 0.2 节红线）。
 >
@@ -70,7 +70,7 @@ Odoo 15.0（2021-10）是一次**QWeb 指令换代 + 资产声明入 manifest + 
 
 ### 0.3 配套技能参考表（skill references）
 
-本烹饪书的事实基准由 `Odoo14to15Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
+本烹饪书的事实基准由 `OdooMigration/Odoo14to15Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
 `references/views-qweb.md`（t-raw/t-esc→t-out 及转义陷阱、esm.js、资产 manifest）、
 `references/orm-api.md`（`ir.model.data` 方法私有化、SavepointCase 语义变化、Environment.manage 变 no-op）、
 `references/http-rpc-mail.md`（Jinja→QWeb 引擎、subtype 属 13→14 的反证、其它不变）、

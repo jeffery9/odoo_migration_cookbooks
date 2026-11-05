@@ -1,6 +1,6 @@
 # Odoo 迁移烹饪书：12.0 → 13.0
 
-> 本烹饪书是 **12→13** 迁移的事实基准（Fact Baseline）。配套技能见 `Odoo12to13Migration/`。
+> 本烹饪书是 **12→13** 迁移的事实基准（Fact Baseline）。配套技能见 `OdooMigration/Odoo12to13Migration/`。
 > 它专为**自定义模块**（CE 与 EE）从 Odoo 12 升级到 13 编写，覆盖所有破坏性（breaking）变更，
 > 并明确**版本作用域**——只收 12→13 区间内真实发生的变更，更晚版本的改动一律排除（见第 1 章红线）。
 >
@@ -55,7 +55,7 @@ Odoo 13.0（2019-10）是一次**"会计大合并 + 旧装饰器出清 + 动作/
 
 ### 配套技能参考表（skill references）
 
-本烹饪书的事实基准由 `Odoo12to13Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
+本烹饪书的事实基准由 `OdooMigration/Odoo12to13Migration/references/` 下的六份映射表承载，二者逐条对齐、零漂移：
 `references/orm-api.md`（装饰器清除、`with_user`、多公司、`.env.company`）、
 `references/accounting-models.md`（account.move 重写、`customer_rank`、`account.tax`）、
 `references/views-qweb.md`（view_type 移除、`binding_view_types`、前端）、
@@ -452,7 +452,7 @@ tax.type_tax_use
 
 ## 13. 迁移实战清单
 
-1. **扫描（triage）**：用 `Odoo12to13Migration/scripts/scan_addon.py` 找出 `@api.multi`/`@api.returns`/
+1. **扫描（triage）**：用 `OdooMigration/Odoo12to13Migration/scripts/scan_addon.py` 找出 `@api.multi`/`@api.returns`/
    `@api.cr`/`@api.model_cr`、`dp.get_precision`、`track_visibility`、`oldname`、`account.invoice`、
    `src_model`、动作 `multi`、`view_type`、`sudo(user)`、`.user.company_id`。
 2. **会计重写**：`account.invoice` → `account.move`（含 `move_type`）；`action_invoice_open` → `post()`；

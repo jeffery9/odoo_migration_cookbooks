@@ -53,7 +53,7 @@
 ## D. 修订 SOP
 
 - 任何 `[verify]` 项被实机/源码确认后：① 在 `Odoo_Migration_Cookbook_15_to_16.md` 把标记降级为
-  `CONFIRMED` 并补源码锚点；② 同步更新 `Odoo15to16Migration/references/*.md` 对应段落；
+  `CONFIRMED` 并补源码锚点；② 同步更新 `OdooMigration/Odoo15to16Migration/references/*.md` 对应段落；
   ③ 重跑 `work/15to16/check_cookbook_consistency.py` 确认无漂移；④ 在本文 C 表勾掉该项。
 - 任何新发现需新增 `[verify]`：先入本文 C 表，再进交付物，禁止以确证语气陈述单一来源结论。
 - 作用域红线（A 表）改动需先在 `Odoo_Version_Knowledge.md` §3/§4 修正（唯一权威表），
