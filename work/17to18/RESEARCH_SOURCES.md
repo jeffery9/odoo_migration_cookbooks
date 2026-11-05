@@ -1,6 +1,6 @@
 # 17→18 研究来源查证地图（中间产物 · 修订时复用）
 
-> 本文件是 17→18 迁移 **Cookbook（`Odoo_Migration_Cookbook_17_to_18.md`）** 与 **Skill（`OdooMigration/Odoo17to18Migration/`）** 的"查证地图"。
+> 本文件是 17→18 迁移 **Cookbook（`../../cookbooks/Odoo_Migration_Cookbook_17_to_18.md`）** 与 **Skill（`odoo-migration/odoo-17-to-18-migration/`）** 的"查证地图"。
 > 用途：将来修订（核实 `[verify]` 项、补充内容、或把 Cookbook 渲染成 PDF）时，直接按本图复核，无需从零检索。
 >
 > **来源优先级（本轮确立）**：本地 git 仓库一手源码 > 官方 changelog / PR 号 > 社区文章。

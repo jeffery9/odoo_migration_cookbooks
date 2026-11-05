@@ -1,6 +1,6 @@
 # 16→17 待核实追踪表（work/16to17）
 
-修订 SOP：确认来源 → 回写烹饪书与 `OdooMigration/Odoo16to17Migration/references/*.md` →
+修订 SOP：确认来源 → 回写烹饪书与 `odoo-migration/odoo-16-to-17-migration/references/*.md` →
 跑 `work/16to17/check_cookbook_consistency.py` 复核一致性 → 在下方标记 `[CLOSED]`。
 
 核查日期：2026-11-01（第二轮回溯：源码级全量重写）。

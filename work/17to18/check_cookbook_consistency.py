@@ -13,8 +13,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-COOKBOOK = os.path.join(ROOT, "Odoo_Migration_Cookbook_17_to_18.md")
-REF_DIR = os.path.join(ROOT, "OdooMigration/Odoo17to18Migration", "references")
+COOKBOOK = os.path.join(ROOT, "cookbooks/Odoo_Migration_Cookbook_17_to_18.md")
+REF_DIR = os.path.join(ROOT, "odoo-migration/odoo-17-to-18-migration", "references")
 
 # 17->18 核心变更 token：必须同时出现在 Cookbook 与 references 中。
 # 分 8 组，便于定位漂移来源。修订时若新增/移除核心变更，同步维护此列表。
@@ -131,7 +131,7 @@ def main():
             issues.append(f"[uncited-ref]   {fn} 未出现在 Cookbook 附录 C")
 
     # 3) 区域一致性：附录 C 的「区」列 vs 各参考表头部的 "> Zone:"
-    #    Core/CE/EE 分区（见 MigrationKnowledgeForge/references/cookbook-zoning.md）
+    #    Core/CE/EE 分区（见 migration-knowledge-forge/references/cookbook-zoning.md）
     #    要求"一本书里同一件事只归一个区"，所以附录 C 与文件头必须给同一个答案。
     ZONE_ROW = re.compile(
         r'^\|\s*`([\w./-]+\.md)`\s*\|.*\|\s*(CE\+EE|CORE|CE|EE)\b', re.M)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consistency checker: Odoo_Migration_Cookbook_13_to_14.md  <->  OdooMigration/Odoo13to14Migration/references/*.md
+"""Consistency checker: ../../cookbooks/Odoo_Migration_Cookbook_13_to_14.md  <->  odoo-migration/odoo-13-to-14-migration/references/*.md
 
 Exit 0 when every core token appears in BOTH the cookbook and at least one reference
 file, and all expected reference files exist. Exit 1 otherwise.
@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COOKBOOK = ROOT / "Odoo_Migration_Cookbook_13_to_14.md"
-REFS_DIR = ROOT / "OdooMigration/Odoo13to14Migration" / "references"
+COOKBOOK = ROOT / "cookbooks/Odoo_Migration_Cookbook_13_to_14.md"
+REFS_DIR = ROOT / "odoo-migration/odoo-13-to-14-migration" / "references"
 
 TOKENS = [
     "_for_xml_id", "invisible", "attrs", "readonly", "_name_search", "name_get",

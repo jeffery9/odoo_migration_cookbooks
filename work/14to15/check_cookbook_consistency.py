@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consistency checker: Odoo_Migration_Cookbook_14_to_15.md  <->  OdooMigration/Odoo14to15Migration/references/*.md
+"""Consistency checker: ../../cookbooks/Odoo_Migration_Cookbook_14_to_15.md  <->  odoo-migration/odoo-14-to-15-migration/references/*.md
 
 Exit 0 when every core token appears in BOTH the cookbook and at least one reference
 file, and all expected reference files exist. Exit 1 otherwise.
@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COOKBOOK = ROOT / "Odoo_Migration_Cookbook_14_to_15.md"
-REFS_DIR = ROOT / "OdooMigration/Odoo14to15Migration" / "references"
+COOKBOOK = ROOT / "cookbooks/Odoo_Migration_Cookbook_14_to_15.md"
+REFS_DIR = ROOT / "odoo-migration/odoo-14-to-15-migration" / "references"
 
 TOKENS = [
     # QWeb directives + the escaping trap

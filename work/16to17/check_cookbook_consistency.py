@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bidirectional consistency check: Odoo_Migration_Cookbook_16_to_17.md <-> OdooMigration/Odoo16to17Migration/references/*.md
+"""Bidirectional consistency check: ../../cookbooks/Odoo_Migration_Cookbook_16_to_17.md <-> odoo-migration/odoo-16-to-17-migration/references/*.md
 
 Each canonical 16->17 token must appear in BOTH the cookbook (human narrative)
 and at least one reference file (machine-readable mapping). Case-insensitive.
@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COOKBOOK = ROOT / "Odoo_Migration_Cookbook_16_to_17.md"
-REFS_DIR = ROOT / "OdooMigration/Odoo16to17Migration" / "references"
+COOKBOOK = ROOT / "cookbooks/Odoo_Migration_Cookbook_16_to_17.md"
+REFS_DIR = ROOT / "odoo-migration/odoo-16-to-17-migration" / "references"
 
 # Tokens (lowercased) that MUST appear in both the cookbook and the references.
 # They encode the verified 16->17 breaking surface plus the red lines that keep
