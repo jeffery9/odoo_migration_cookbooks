@@ -70,9 +70,9 @@ and the Skill README ships a reference → zone → cookbook-chapter table.
 | PDF whose tables/code are clipped at a container edge | A. Repair & rebuild | `scripts/pdf_extract.py` → completion pass → `scripts/booklib.py` → `scripts/verify_pdf.py`; procedure in `references/cookbook-pipeline.md` |
 | Two version branches (git refs) of a product | B. Mine verified deltas | `scripts/branch_diff.py` + rules in `references/source-diff-mining.md` |
 | Verified delta notes that must become a book | C. Author a cookbook volume | `scripts/booklib.py` (design system in `references/design-system.md`) + three-zone structure in `references/cookbook-zoning.md` |
-| Verified delta notes that must become an agent skill | D. Forge a skill | `scripts/skill_scaffold.py` + conventions in `references/skill-authoring.md` |
+| Verified delta notes that must become an agent skill | D. Forge a skill | `scripts/skill_scaffold.py` (Odoo one-shot `--odoo --versions "X.0,Y.0"` builds cookbook skeleton + skill + consistency gate) + conventions in `references/skill-authoring.md` |
 | Any markdown/PDF artifact produced here | E. QA gate | `scripts/check_markdown.py`, `scripts/normalize_markdown.py`, `scripts/check_zones.py`, `scripts/verify_pdf.py` |
-| A new Odoo version pair (5→6 … 19→20) | F. Instantiate pair | `references/pair-instantiation.md` (procedure, presets, codemod-target rule) + `scripts/branch_diff.py`; branch facts in `Odoo_Version_Knowledge.md` §2 |
+| A new Odoo version pair (5→6 … 19→20, or any future pair) | F. Instantiate pair | `references/pair-instantiation.md` (procedure, presets, codemod-target rule) + `scripts/skill_scaffold.py --odoo` (one-shot cookbook+skill+gate) + `scripts/branch_diff.py`; branch facts in `Odoo_Version_Knowledge.md` §2 |
 | Cross-version core-model tracking (≥2 pairs exist) | G. Cross-version index | `references/cross-version-models.md` + `scripts/diff_core_models.py`; ownership rulings in `Odoo_Version_Knowledge.md` §3/§4 |
 
 ## Scope boundary — what this skill does NOT hold
@@ -99,9 +99,13 @@ accumulating version knowledge has stopped being reusable across pairs.
    orm/osv/http package era, upgrade_code availability, view type, Python floor).
 2. Run the pair preset of `scripts/branch_diff.py` (old-path:new-path pairs where modules moved).
 3. Codemods: always run `upgrade_code` from the **target** branch; no codemods for targets ≤17.
-4. Continue with pipelines **B → C (cookbook first) → D (skill second)** using
-   `--versions "<old>,<new>"` everywhere. If a cookbook already exists, B → D suffices.
-   The Skill must derive from the Cookbook — never authored independently.
+4. Continue with pipelines **B → C (cookbook first) → D (skill second)**. The fastest
+   correct start is the one-shot scaffold `scripts/skill_scaffold.py --odoo --versions
+   "<old>.0,<new>.0"` (step 6 of `references/pair-instantiation.md`): it materialises
+   the zoned cookbook skeleton, the skill folder, and the consistency gate in one command,
+   with the folder/`name:` auto-derived as `odoo-<old>-to-<new>-migration`. Then fill the
+   cookbook first and derive the skill `references/` from it. If a cookbook already exists,
+   B → D suffices. The Skill must derive from the Cookbook — never authored independently.
 5. Split the cookbook into the three zones before writing prose: sort the mined changes
    through the Core/CE/EE tests (`references/cookbook-zoning.md` §2), then fill chapters
    in dependency order inside each zone. Retrofitting a topic-ordered book means

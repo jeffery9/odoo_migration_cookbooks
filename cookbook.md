@@ -1,7 +1,7 @@
 # Odoo 迁移烹饪书导航 · Cookbook Index
 
 本目录（仓库根）下 **15 本版本对烹饪书（Cookbook）** 是 Odoo 自定义模块迁移事实的**唯一权威基准**。
-每本烹饪书由对应的可执行技能 `odoo-migration/Odoo{X}to{Y}Migration/`（压缩版，须同源）配套，
+每本烹饪书由对应的可执行技能 `odoo-migration/odoo-{X}-to-{Y}-migration/`（压缩版，须同源）配套，
 两者冲突时以本目录的烹饪书 + 上游源为准。
 
 > 文件位置：所有烹饪书现统一收纳于 [`cookbooks/`](cookbooks/) 子目录；本文件是它们的中央导航。
@@ -14,7 +14,7 @@
 2. 在下方总表中找到对应行，点开烹饪书全文。
 3. 跨多个大版本（如 14 → 20）请拆分为连续单版本跳，**逐本顺序执行**（见文末「多跳升级」）。
 4. 需要自动派发到具体技能时，交给路由技能 [`odoo-migration/`](odoo-migration/)（`name: odoo-migration`）——
-   它会解析源/目标版本、校验范围、拆多跳，并指向对应的 `Odoo{X}to{Y}Migration/`。
+   它会解析源/目标版本、校验范围、拆多跳，并指向对应的 `odoo-{X}-to-{Y}-migration/`。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: odoo-migration
-description: Routes an Odoo addon migration request to the correct concrete migration skill (odoo-migration/Odoo{X}to{Y}Migration). Use whenever a user asks to migrate, upgrade, or port Odoo custom modules/addons across major versions — e.g. "migrate from 14 to 15", "upgrade 16→17", "port my 14.0 modules to 20.0", "fix 17.0 hard breaks after upgrading from 16". Detects the source and target major versions, validates the pair against the covered 5.0–20.0 range, decomposes multi-hop upgrades into sequential single-version hops (14→16 becomes 14→15 then 15→16), and dispatches each hop to the matching odoo-migration/Odoo{X}to{X+1}Migration skill folder. Rejects downgrades and out-of-range versions. It does NOT hold migration facts itself — it only routes to the authoritative per-version skill.
+description: Routes an Odoo addon migration request to the correct concrete migration skill (odoo-migration/odoo-{X}-to-{Y}-migration). Use whenever a user asks to migrate, upgrade, or port Odoo custom modules/addons across major versions — e.g. "migrate from 14 to 15", "upgrade 16→17", "port my 14.0 modules to 20.0", "fix 17.0 hard breaks after upgrading from 16". Detects the source and target major versions, validates the pair against the covered 5.0–20.0 range, decomposes multi-hop upgrades into sequential single-version hops (14→16 becomes 14→15 then 15→16), and dispatches each hop to the matching odoo-migration/odoo-{X}-to-{X+1}-migration skill folder. Rejects downgrades and out-of-range versions. It does NOT hold migration facts itself — it only routes to the authoritative per-version skill.
 version: 1.0.0
 author: Independent (companion to the Odoo Migration Cookbook series)
 category: migration
@@ -19,7 +19,7 @@ custom addons from one major version to another, you:
 2. Validate the request (covered range, upgrade-only, both ends present).
 3. Decompose a multi-hop upgrade into **sequential single-version hops**.
 4. For each hop, dispatch to the matching concrete skill
-   `odoo-migration/Odoo{X}to{X+1}Migration/` and let *it* own the actual migration work.
+   `odoo-migration/odoo-{X}-to-{X+1}-migration/` and let *it* own the actual migration work.
 
 All migration rules, code mappings, and red lines live in the per-version
 skills and their cookbooks — this router holds none of them. Never invent
@@ -85,7 +85,7 @@ source as described above. If neither is present, ask the user.
 - **Upgrade only:** target must be **greater** than source. Equal → "nothing
   to migrate". Lower → reject: these skills cover upgrades, not downgrades.
 - **Contiguity:** every intermediate single-version pair `v→v+1` for
-  `v = src..tgt-1` must have a folder `Odoo{v}to{v+1}Migration/`. For the
+  `v = src..tgt-1` must have a folder `odoo-{v}-to-{v+1}-migration/`. For the
   covered 5–20 range all consecutive pairs exist; if one is somehow missing,
   report it and stop rather than guessing.
 
@@ -97,7 +97,7 @@ For a request `src → tgt` (tgt > src), the hop list is:
 (src, src+1), (src+1, src+2), ..., (tgt-1, tgt)
 ```
 
-Each hop maps to exactly one folder `odoo-migration/Odoo{X}to{X+1}Migration` and one skill
+Each hop maps to exactly one folder `odoo-migration/odoo-{X}-to-{X+1}-migration` and one skill
 name `odoo_{X}_to_{X+1}_migration`.
 
 ### Step 4 — Dispatch each hop
@@ -106,7 +106,7 @@ For every hop, in order:
 
 1. **Load the concrete skill.** Prefer the Skill tool with the skill name
    `odoo_{X}_to_{X+1}_migration` if it is registered in the session. If it is
-   not registered, **Read** `<workspace>/odoo-migration/Odoo{X}to{X+1}Migration/SKILL.md`
+   not registered, **Read** `<workspace>/odoo-migration/odoo-{X}-to-{X+1}-migration/SKILL.md`
    (and any `references/` it points to) and follow its instructions directly.
 2. **Execute** that hop's migration against the current addon set. The output
    of hop *k* (the migrated code / upgraded database) is the input to hop
@@ -164,5 +164,5 @@ Multi-hop example: **14 → 20** =
 
 - `scripts/route.py` — version parser + hop planner + folder-existence check.
 - `README.md` — same mapping table, quick-reference form.
-- Each `odoo-migration/Odoo{X}to{Y}Migration/` folder owns the real migration knowledge and its
+- Each `odoo-migration/odoo-{X}-to-{Y}-migration/` folder owns the real migration knowledge and its
   `references/` (each carrying a `> Zone:` header for Core/CE/EE alignment).

@@ -36,7 +36,7 @@ migration-knowledge-forge/
     ├── booklib.py                  # design system + HTML emitters + WeasyPrint render
     ├── verify_pdf.py               # overflow-span + required-string QA gate
     ├── branch_diff.py              # defs/classes/exports/grep diffs between two refs
-    ├── skill_scaffold.py           # new skill folder skeleton (+ QA scripts copied in)
+    ├── skill_scaffold.py           # new skill folder skeleton (+ QA scripts copied in); Odoo one-shot --odoo builds cookbook+skill+consistency gate
     ├── check_markdown.py           # markdown compatibility linter (strict renderers)
     ├── check_zones.py              # three-zone structure gate (parts, ledger, section numbering)
     ├── normalize_markdown.py       # blank-line boundary normalizer (idempotent)
@@ -59,6 +59,7 @@ python3 scripts/pdf_extract.py --pdf broken.pdf --out model.json
 python3 scripts/branch_diff.py --repo odoo/odoo --a 19.0 --b 20.0 --pairs "odoo/tools/__init__.py" --kind exports
 python3 scripts/diff_core_models.py --repo /path/to/odoo --ref-a 19.0 --ref-b 20.0 --model res.partner   # local git, no network
 python3 scripts/skill_scaffold.py --dir ./NewSkill --name new_migration --title "New 1→2" --description "…"
+python3 scripts/skill_scaffold.py --odoo --versions "20.0,21.0"   # one-shot: cookbook skeleton + odoo-20-to-21-migration skill + work/20to21 consistency gate
 python3 scripts/verify_pdf.py --pdf book.pdf --must-file completed.txt
 python3 scripts/check_markdown.py SKILL.md references/*.md
 python3 scripts/check_zones.py ../cookbooks/Odoo_Migration_Cookbook_19_to_20.md   # three-zone gate, exit 1 on violations
