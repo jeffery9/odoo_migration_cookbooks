@@ -9,7 +9,7 @@ this script:
   3. Decomposes a multi-hop upgrade into sequential single-version hops
      (14->16 => 14->15, 15->16).
   4. Maps every hop to its concrete skill folder
-     `odoo-migration/Odoo{X}to{Y}Migration` and verifies the folder (and its
+     `odoo-migration/odoo-{X}-to-{Y}-migration` and verifies the folder (and its
      SKILL.md) actually exists.
 
 Exit code 0  => a valid plan was produced.

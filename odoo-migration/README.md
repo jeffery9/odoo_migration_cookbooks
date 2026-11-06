@@ -1,6 +1,6 @@
 # Odoo Migration Router
 
-A **dispatcher skill** that sits on top of the 15 concrete `Odoo{X}to{Y}Migration`
+A **dispatcher skill** that sits on top of the 15 concrete `odoo-{X}-to-{Y}-migration`
 skills. It detects the source/target Odoo major versions from a request, validates
 the pair, decomposes multi-hop upgrades into sequential single-version hops, and
 routes each hop to the correct concrete skill. It holds **no** migration facts —
@@ -56,6 +56,6 @@ Outputs one JSON line per hop (`from`, `to`, `folder`, `skill_name`,
 
 For each hop, prefer the Skill tool with the skill name (e.g.
 `odoo-16-to-17-migration`) if it is registered; otherwise **Read**
-`Odoo{X}to{X+1}Migration/SKILL.md` and its `references/` and follow those
+`odoo-{X}-to-{X+1}-migration/SKILL.md` and its `references/` and follow those
 instructions directly. Run that skill's quality gates before proceeding to the
 next hop.

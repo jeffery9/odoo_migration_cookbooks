@@ -20,11 +20,19 @@ which break) live in the workspace knowledge base — `Odoo_Version_Knowledge.md
 5. **Codemods:** always run `upgrade_code` from the **target** branch — a release ships the
    scripts for the span that ends in it (per-branch availability: `Odoo_Version_Knowledge.md`
    §2). Targets without `upgrade_code` ⇒ manual mappings only.
-6. **Scaffold:** `scripts/skill_scaffold.py --versions "X.0,Y.0"`; seed the scanner PATTERNS
-   from the breaking rows (`auto` only when the target branch ships a codemod for it;
-   **all `manual` for ≤17**).
-7. **Cookbook** (only if the pair lacks one): author it *first* via `scripts/booklib.py`
-   (version-agnostic; cover/edition strings carry the pair), then derive the skill from it.
+6. **Scaffold (one shot):** `scripts/skill_scaffold.py --odoo --versions "X.0,Y.0"`.
+   This writes *all three* artifacts at once — the zoned **cookbook skeleton**
+   (`cookbooks/Odoo_Migration_Cookbook_X_to_Y.md`, already passes `check_zones.py`),
+   the **skill** (`odoo-migration/odoo-{X}-to-{Y}-migration/` with `SKILL.md`,
+   `README.md`, and three zoned `references/*.md` stubs), and the **consistency gate**
+   (`work/{X}to{Y}/check_cookbook_consistency.py`). The folder name and `name:`
+   frontmatter are auto-derived as `odoo-{X}-to-{Y}-migration` (identical — naming
+   contract). Seed the scanner PATTERNS from the breaking rows (`auto` only when the
+   target branch ships a codemod for it; **all `manual` for ≤17**).
+7. **Cookbook** (fill the skeleton from step 6, *first*, before the skill is finished):
+   author the content into the scaffolded skeleton via `scripts/booklib.py`
+   (version-agnostic; cover/edition strings carry the pair); the skill `references/`
+   are then derived from — and must stay aligned to — the cookbook.
 8. **QA:** `check_markdown.py` 0 issues; `verify_pdf.py` 0 overflow spans (if rendered);
    scanner clean-addon exit 0 and smoke-addon exit 1 with every pattern hit; the pair's
    `check_cookbook_consistency.py` (Cookbook ↔ `references/` zero drift).

@@ -10,12 +10,26 @@
 └── scripts/          # stdlib only; scanner exit-code 1 = findings (CI gate)
 ```
 
-Scaffold with `scripts/skill_scaffold.py` (copies the markdown QA scripts too).
+Scaffold with `scripts/skill_scaffold.py`:
+
+- **Odoo version pair (preferred):** one-shot, contract-compliant build of *both*
+  artifacts plus the consistency gate —
+  `python3 scripts/skill_scaffold.py --odoo --versions "X.0,Y.0"`.
+  It auto-derives the hyphenated folder **and** `name:` as `odoo-{X}-to-{Y}-migration`
+  (the naming contract keeps the two identical), writes the zoned cookbook skeleton
+  (passes `check_zones.py`), the skill (`SKILL.md` + `README.md` + three zoned
+  `references/*.md` stubs), and `work/{X}to{Y}/check_cookbook_consistency.py`
+  (Zone-aligned). Fill the cookbook first, then align the skill `references/` to it.
+- **Generic (any product):** `python3 scripts/skill_scaffold.py --dir ./NewSkill
+  --name new_migration --title "New 1→2" --versions "1.0,2.0" --description "…"`
+  (the explicit `--dir` keeps it out of Odoo auto-detection).
 
 ## SKILL.md frontmatter
 
-`name` (snake), `description` (starts with the job, lists trigger phrases and
-concrete APIs so retrieval hits), `version`, `author`, `category: migration`,
+`name` — **Odoo version-pair skills use the hyphenated contract
+`odoo-{X}-to-{Y}-migration`** (folder and `name:` identical); a *generic* skill uses
+snake_case. `description` (starts with the job, lists trigger phrases and concrete
+APIs so retrieval hits), `version`, `author`, `category: migration`,
 `odoo_versions`/product versions, `tags`. Body stays ≤ ~60 lines: workflow steps
 point into `references/`, never duplicate them.
 
