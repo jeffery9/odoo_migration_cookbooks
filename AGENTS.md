@@ -46,7 +46,7 @@
 | `Core_Models_Changelog.md` | **核心业务模型跨版本(5→20)变更追踪总表**：模型改名 / 字段增删 / 废弃 / 行为变化全局索引，含可信度；红线表是知识库 §4 的业务模型层摘录 |
 | `scripts/diff_core_models.py` | 跨版本模型/字段 diff 工具（本地 git 优先：`--repo`+`--ref-a/--ref-b`+`--scan-modules`/`--model`，自动定位模块目录；网络 `--pairs` 兜底），比对两版本 `_name`/`fields.X` 变化，生成可并入上表的 Markdown 清单 |
 | `work/<version>/` | 各版本对的**中间产物归档**（研究来源、待核实追踪、一致性脚本；现含 `5to6` … `10to11` 与 `11to12` … `18to19`） |
-| `FIX_NOTES.md` | 19→20 卷一 PDF 修复说明（裁切补全 + 信息抹除） |
+| `work/FIX_NOTES.md` | 19→20 卷一 PDF 修复说明（裁切补全 + 信息抹除） |
 
 ---
 
