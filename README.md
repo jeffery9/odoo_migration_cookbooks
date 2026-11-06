@@ -46,7 +46,7 @@
 | `pdf/Odoo_Migration_Cookbook_19_to_20_fixed.pdf` | 19.0 → 20.0 | 第一卷修复版。原版由 HeadlessChrome 打印，表格与代码块置于横向滚动容器内，打印时右边界在 `x ≈ 547.7pt` 处被硬裁切，导致 10 个页面的表格右列内容、4 处代码块行尾被截断。修复版用 PyMuPDF 反向提取文档模型并对裁切单元格/代码行补全，再以 WeasyPrint 重新排版（页宽固定布局 + 单元格内自动换行），全篇 **0 个越界文本 span**（原版 45 处）。 |
 | `pdf/Odoo_Migration_Cookbook_19_to_20_Vol2_Closing_the_Gaps.pdf` | 19.0 → 20.0 | 第二卷《Closing the Gaps》，补齐第一卷未覆盖的运行时/导入、缓存与 SQL、模型 API、字段与测试等差异。 |
 
-详细的裁切原因、补全清单（33 处表格 + 3 处代码行，标注【源码】/【md】/【重构】依据）以及出版商信息抹除记录，见 [`FIX_NOTES.md`](./FIX_NOTES.md)。
+详细的裁切原因、补全清单（33 处表格 + 3 处代码行，标注【源码】/【md】/【重构】依据）以及出版商信息抹除记录，见 [`FIX_NOTES.md`](work/FIX_NOTES.md)。
 
 ## 版本知识库（跨版本事实层）
 
